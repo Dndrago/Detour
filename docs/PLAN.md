@@ -180,3 +180,81 @@ Leaderboard and "How you compare" chart appear on results and on the home page a
 2. Integrate: play.html flow, home page.
 3. Verify: unit tests, headless screenshots at desktop 1440x900, phone 390x844, reduced motion; console clean.
 4. Review pass, fixes, PR.
+
+## Update 2: stars, percentage, secret roads, endless mode
+
+Decided with Divine on 2026-12-26: no distance score. Players compare by **district reached first, then stars**, and
+the results show **"You beat X% of drivers"**. Answers take different kinds of road. Some answers are secret and
+open a hidden road. An **endless mode** sits alongside the daily run.
+
+### Road kinds
+
+Each safe answer takes one of four roads, decided by where it sits in the question's lists:
+
+| Road | Which answers | Reward | Look | Share emoji |
+| --- | --- | --- | --- | --- |
+| `close` Close call | `used[0..2]`, the three most popular safe answers (just below the top three) | 1 star | Fast amber road hugging the jammed main road | 🟧 |
+| `side` Side street | the middle of `used` | none | Normal amber side street | 🟩 |
+| `alley` Back alley | the last third of `used` (only when `used` has 6+ entries) | none | Narrow, winding, dimmer road | 🟦 |
+| `secret` Secret road | an answer in the question's `secret` list | 1 gold star | A skyway that lifts off the street, white-violet `#C9B8FF` glow | ⭐ |
+
+`used` must therefore be ordered most popular first. Brutal questions with short lists: `used[0..1]` are close calls.
+
+### Data additions (`js/data/questions.js`)
+
+- Every question gains `secret`: 1-2 entries (same `'Answer|alias'` format, expanded to `{ answer, aliases }`).
+  A secret answer is a correct, clever, slightly surprising answer that is NOT in `top3` or `used`. Example for
+  "Name a pizza topping": `'Haggis'`.
+- `used` lists reordered by estimated popularity, most popular first.
+- New export `ENDLESS`: ids of 40 extra questions that never appear in `DAYS`, so endless mode cannot spoil a daily
+  run. `QUESTIONS` grows to 70. Endless questions span difficulty 1-4.
+
+### Logic additions (`js/game/`)
+
+- `classifyAnswer` also returns `road`: `'close' | 'side' | 'alley' | 'secret' | null` (null unless safe). Secret
+  answers count as safe. Matching rules are unchanged; exact matches beat fuzzy ones across all lists.
+- `createRun({ questions, mode = 'daily' | 'endless', now })`.
+  - Each answer record gains `road`. `submit` returns `road` too.
+  - `summary()` gains `stars` (close calls), `goldStars` (secret roads), `roads` (array of road per safe answer, in
+    order), `secrets` (array of `'questionId:Answer'` found), `mode`.
+  - Daily: unchanged (10 safe = `'escaped'`).
+  - Endless: never `'escaped'` by count; ends on gridlock or out of fuel; if the question list runs out the status
+    is `'cleared'`. District in endless = `ENDLESS_DISTRICT(safeCount)` = `DISTRICTS[Math.floor(safeCount / 2) % 5]`
+    (loops Downtown to The Pass). Timer in endless = `timeLimitFor(Math.min(index, 9))`.
+- `percentile.js`: `rankScore(summary) = safeCount * 100 + (stars + goldStars) * 10 + goldStars` and
+  `estimatePercentile(summary) -> 1..99`, the share of a fixed, documented model distribution of daily outcomes
+  (roughly matching the home chart: 41% end in Downtown, 27% Back Streets, 16% Overpass, 10% Tunnels, 5% Pass,
+  1% Open Road, with stars spread within each) that this summary beats. It is an estimate until real player data
+  exists in version B; the UI must label it "estimated".
+- `share.js`: one emoji per safe answer by road (🟧 🟩 🟦 ⭐), then 🟥 gridlock or ⏱️ out of fuel, or 🌅 escaped.
+
+  ```
+  Detour #3
+  🟧🟩🟩⭐🟧🟦🟩🟥
+  The Tunnels · 3★ · Beat 72% of drivers
+  ```
+
+  Endless: `Detour Endless` / emoji line (cap at 20 squares, then `+N`) / `14 safe in a row · 3★`.
+- `storage.js`: `addSecrets(keys)`, `secretsFound()` (unique, persisted), `endlessBest()`, `saveEndlessBest(n)`
+  (keeps the max). Endless runs never touch the daily result or streak.
+
+### World additions
+
+- `takeSideStreet(kind = 'side')` with the four looks in the table. `secret` should be the most spectacular beat in
+  the game: the ribbon lifts into the air as a skyway, a burst of white-violet sparkles, ~900ms.
+- `goToDistrict(i)` must handle going backwards (endless loops from The Pass back to Downtown): quick fade to the
+  new district rather than flying back.
+
+### UI additions
+
+- Feedback after a safe answer: "Close call. One star." / "Side street." / "Back alley." / "Secret road. Gold star."
+  The sign colour stays green for safe; the road kind is shown with a small icon and the word.
+- Star counter in the question screen header (stars and gold stars).
+- Results: the headline stays the district; under it "3★ · You beat 72% of drivers (estimated)". The route map
+  marks each answer with its road kind and stars. "Secret roads found: 4 of N" (N = secret entries in daily
+  questions).
+- Endless mode: `play.html?mode=endless`. Entry points: a secondary button under the daily CTA on the home page
+  ("Endless drive") with one line "Keep going until you're caught. Doesn't count for your streak.", a button on
+  the daily results and already-played screens ("Keep driving in Endless"). Endless HUD shows "Safe in a row: N"
+  and the best. Questions drawn from `ENDLESS` shuffled, then the daily questions of past days only (never today's
+  or future days'). Endless results: count, stars, best, share, "Drive again".

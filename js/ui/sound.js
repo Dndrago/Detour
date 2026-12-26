@@ -27,6 +27,10 @@ export const sound = {
   safe() { tone({ freq: 520, to: 780, dur: 0.16, type: 'triangle' }); },
   deadend() { tone({ freq: 220, to: 180, dur: 0.12, type: 'square', gain: 0.03 }); },
   gridlock() { tone({ freq: 180, to: 90, dur: 0.6, type: 'sawtooth', gain: 0.05 }); },
+  star() { tone({ freq: 660, to: 990, dur: 0.12, type: 'triangle' }); tone({ freq: 1320, dur: 0.1, type: 'sine', gain: 0.03, delay: 0.1 }); },
+  secret() {
+    [784, 988, 1175, 1568].forEach((f, i) => tone({ freq: f, dur: 0.22, type: 'sine', gain: 0.045, delay: i * 0.07 }));
+  },
   tick() { tone({ freq: 900, dur: 0.04, type: 'sine', gain: 0.02 }); },
   escape() {
     [523, 659, 784, 1046].forEach((f, i) => tone({ freq: f, dur: 0.35, type: 'triangle', gain: 0.05, delay: i * 0.12 }));

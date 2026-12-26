@@ -63,6 +63,7 @@ export function makeOverlay() {
     uDimAmt: { value: 0 },
     uFade: { value: 0 },
     uWhiteAmt: { value: 0 },
+    uWhiteColor: { value: new THREE.Color(1.0, 0.93, 0.8) },
     uRedColor: { value: new THREE.Color('#E5323F') },
     uAspect: { value: 1 },
   };
@@ -77,6 +78,7 @@ export function makeOverlay() {
     fragmentShader: /* glsl */ `
       uniform float uRedAmt, uDimAmt, uFade, uWhiteAmt, uAspect;
       uniform vec3 uRedColor;
+      uniform vec3 uWhiteColor;
       varying vec2 vUv;
       void main() {
         vec2 p = (vUv - 0.5) * vec2(uAspect, 1.0);
@@ -90,7 +92,7 @@ export function makeOverlay() {
         float dim = uDimAmt * (0.34 + 0.22 * smoothstep(0.3, 1.0, r));
         col = mix(col, vec3(0.04, 0.05, 0.13), dim / max(a + dim, 1e-4)); a = a + dim * (1.0 - a);
         // white bloom for the escape
-        col = mix(col, vec3(1.0, 0.93, 0.8), uWhiteAmt / max(a + uWhiteAmt, 1e-4)); a = a + uWhiteAmt * (1.0 - a);
+        col = mix(col, uWhiteColor, uWhiteAmt / max(a + uWhiteAmt, 1e-4)); a = a + uWhiteAmt * (1.0 - a);
         // full fade used for reduced-motion cuts
         col = mix(col, vec3(0.04, 0.05, 0.12), uFade); a = a + uFade * (1.0 - a);
         gl_FragColor = vec4(col, a);

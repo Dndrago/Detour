@@ -10,6 +10,8 @@
   --red: #E5323F;            /* top three, gridlock */
   --green: #1E6B47;          /* safe signs, white text */
   --warn: #F2C94C;           /* dead-end sign border */
+  --secret: #C9B8FF;         /* secret roads only: the skyway glow */
+  --gold: #FFE49A;           /* gold stars (secret roads) */
   --white: #EEF0F6;          /* reflector white, text */
   --white-soft: #B9BFDA;     /* secondary text, tinted to the sky */
   --white-faint: #8189B3;    /* tertiary text, small labels (large or decorative only) */

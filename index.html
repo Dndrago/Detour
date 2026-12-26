@@ -35,6 +35,10 @@
         <p class="arrival__warn">Most drivers never leave the city.</p>
         <div class="arrival__cta">
           <a class="btn btn--block" href="./play.html" data-cta><span data-cta-label>Play today's run</span></a>
+          <div class="endless-cta">
+            <a class="btn btn--quiet btn--block" href="./play.html?mode=endless"><span>Endless drive</span></a>
+            <p class="endless-cta__line">Keep going until you're caught. Doesn't count for your streak.</p>
+          </div>
         </div>
       </div>
     </section>
@@ -45,6 +49,7 @@
         <div class="rule__copy">
           <h2 class="rule__title" id="rule-title">The crowd is the traffic.</h2>
           <p class="rule__lede">Everyone gets the same question. The answers most people give are the jammed main roads. Find one somebody else found, and you slip down a side street.</p>
+          <p class="rule__star"><span class="star-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 2.8l2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 16.6l-5.4 2.9 1.1-6.1-4.5-4.2 6.1-.8z" fill="currentColor"/></svg></span>Close to the crowd but not in it? That's a close call, and a star.</p>
         </div>
         <div class="billboard" id="billboard">
           <div class="billboard__board">
@@ -57,6 +62,7 @@
           <div class="billboard__try" role="group" aria-label="Try an answer">
             <span class="billboard__try-label">Try one:</span>
             <button class="chip" type="button" data-try="Pepperoni">Pepperoni</button>
+            <button class="chip" type="button" data-try="Ham">Ham</button>
             <button class="chip" type="button" data-try="Pineapple">Pineapple</button>
             <button class="chip" type="button" data-try="Truffle honey">Truffle honey</button>
           </div>
@@ -68,7 +74,7 @@
     <!-- Stop 2: The Overpass, high above the city. How a run works. -->
     <section class="stop stop--how" data-stop="2" aria-labelledby="how-title">
       <div class="how__head">
-        <h2 class="how__title" id="how-title">One run a day. No second go.</h2>
+        <h2 class="how__title" id="how-title">One daily run. No second go.</h2>
         <div class="rail-nav" aria-hidden="false">
           <button class="rail-nav__btn" type="button" data-rail="-1" aria-label="Previous sign"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
           <button class="rail-nav__btn" type="button" data-rail="1" aria-label="Next sign"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
@@ -78,7 +84,7 @@
         <li class="plate">
           <div class="plate__art plate__art--ten" aria-hidden="true"><span>10</span></div>
           <h3 class="plate__title">Ten questions a day</h3>
-          <p class="plate__text">The same ten for everyone, easy to brutal. A new run every midnight.</p>
+          <p class="plate__text">The same ten for everyone, easy to brutal. A new run every midnight. Want more? Endless drive never stops.</p>
         </li>
         <li class="plate">
           <div class="plate__art plate__art--fuel" aria-hidden="true">
@@ -127,9 +133,10 @@
         <p class="open__run"><span class="num" id="run-number">Run #1</span></p>
         <p class="open__next">Next run in <time class="num" id="countdown">0:00:00</time></p>
         <a class="btn btn--block open__cta" href="./play.html" data-cta><span data-cta-label>Play today's run</span></a>
+        <p class="open__endless"><a class="link-btn" href="./play.html?mode=endless">Or take an endless drive</a></p>
         <div class="open__route" id="route-line" aria-label="The six districts, in order"></div>
       </div>
-      <footer class="foot"><p>Detour is a free daily game. Same ten questions for everyone, every day.</p></footer>
+      <footer class="foot"><p>Detour is a free daily game. Same ten questions for everyone, every day. Endless drive is there when one run isn't enough.</p></footer>
     </section>
   </main>
 </body>

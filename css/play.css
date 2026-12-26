@@ -40,7 +40,20 @@
   display: inline-flex; align-items: center; gap: 8px; padding-top: 0.1em;
 }
 .q__district::before { content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--amber); box-shadow: 0 0 0 3px rgba(245, 184, 61, 0.25); margin-top: -0.15em; }
-.q__count { color: var(--white-soft); font-size: var(--t-sm); }
+.q__count { color: var(--white-soft); font-size: var(--t-sm); text-align: right; }
+.q__count strong { color: var(--white); font-family: var(--font-display); font-weight: 800; }
+.q__best { display: block; color: var(--white-soft); font-size: var(--t-xs); margin-top: 2px; }
+.q__meta { display: flex; align-items: baseline; gap: var(--s-4); }
+.q__stars { display: inline-flex; gap: var(--s-3); font-family: var(--font-display); font-weight: 800; font-size: var(--t-md); }
+.q__stars:empty { display: none; }
+.hud-star { display: inline-flex; align-items: center; gap: 4px; padding-top: 0.1em; }
+.hud-star .star-ico { width: 1.05em; height: 1.05em; margin-top: -0.2em; }
+.hud-star--gold { color: var(--gold); }
+.hud-star.is-bump { animation: star-bump 520ms var(--ease-out); }
+@keyframes star-bump { 0% { transform: scale(1); } 30% { transform: scale(1.45) rotate(-8deg); } 100% { transform: none; } }
+@media (max-width: 420px) {
+  .q__meta { flex-direction: column-reverse; align-items: flex-end; gap: 2px; }
+}
 .q__prompt {
   margin-top: clamp(28px, 6vh, 64px);
   font-size: clamp(2.1rem, 1.4rem + 3.4vw, 3.6rem);
@@ -104,6 +117,38 @@
 @keyframes sign-slide { from { opacity: 0; transform: translateX(-18px); } }
 .q__feedback .sign__word { font-size: 1.5rem; }
 
+/* Road kind on the safe sign: icon plus words, the sign stays green. */
+.sign__road { display: inline-flex; align-items: center; gap: 6px; }
+.sign__road .road-ico { width: 18px; height: 18px; }
+.sign .road--close .road-ico { color: var(--amber); }
+.sign .road--side .road-ico, .sign .road--alley .road-ico { color: #fff; }
+.sign .road--secret .road-ico { color: var(--gold); }
+.sign__tagline { font-family: var(--font-text); font-weight: 500; font-size: var(--t-xs); color: var(--secret); margin-top: 2px; letter-spacing: 0; }
+
+/* Secret road: the sign lifts off like the skyway, a ring of glints bursts out once. */
+.sign--road-secret { position: relative; box-shadow: inset 0 0 0 2px var(--sign-bg), inset 0 0 0 4px var(--secret), 0 0 0 2px rgba(201, 184, 255, 0.35), var(--e2); }
+.q__feedback .sign--road-secret { animation: sign-lift 900ms var(--ease-out); }
+@keyframes sign-lift { 0% { opacity: 0; transform: translateY(14px) scale(0.96); } 35% { opacity: 1; transform: translateY(-8px) scale(1.03); } 100% { transform: none; } }
+.burst { position: absolute; left: 50%; top: 50%; width: 0; height: 0; pointer-events: none; }
+.burst i {
+  position: absolute; left: -6px; top: -6px; width: 12px; height: 12px;
+  background: var(--secret);
+  clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%);
+  opacity: 0;
+  animation: glint 1000ms linear forwards 80ms;
+}
+.burst i:nth-child(3n) { background: var(--gold); width: 8px; height: 8px; }
+@keyframes glint {
+  0% { opacity: 0; transform: rotate(var(--a)) translateX(16px) scale(0.5); }
+  12% { opacity: 1; }
+  45% { opacity: 1; transform: rotate(var(--a)) translateX(calc(92px + var(--d))) scale(1.15); }
+  100% { opacity: 0; transform: rotate(calc(var(--a) + 14deg)) translateX(calc(124px + var(--d))) scale(0.6); }
+}
+.play.is-secret .flood {
+  opacity: 1; box-shadow: inset 0 0 16vmin 4vmin rgba(201, 184, 255, 0.28);
+  transition: box-shadow 400ms var(--ease-out);
+}
+
 /* Tutorial callout */
 .callout {
   position: relative;
@@ -135,6 +180,7 @@
 .progress__ticks { display: grid; grid-template-columns: repeat(10, 1fr); gap: 4px; }
 .progress__tick { height: 6px; border-radius: 3px; background: rgba(238, 240, 246, 0.18); transition: background-color var(--dur-ui) var(--ease-out); }
 .progress__tick.is-safe { background: var(--amber); }
+.progress__tick.is-secret { background: var(--secret); }
 .progress__tick.is-now { background: rgba(238, 240, 246, 0.55); }
 .progress__tick.is-gap { margin-left: 6px; }
 .progress__labels { display: flex; justify-content: space-between; margin-top: 8px; color: var(--white-soft); font-size: var(--t-xs); }
@@ -232,6 +278,13 @@
 .r-run { color: var(--white-soft); font-weight: 500; }
 .r-run strong { font-family: var(--font-display); font-weight: 800; color: var(--amber); }
 .r-title { margin-top: var(--s-2); font-size: var(--t-2xl); letter-spacing: var(--track-display); line-height: 0.98; }
+.r-rank { margin-top: var(--s-3); font-size: var(--t-md); color: var(--white); }
+.r-rank strong { font-family: var(--font-display); font-weight: 800; }
+.r-rank__stars { font-family: var(--font-display); font-weight: 800; color: var(--amber); }
+.r-rank__est { color: var(--white-soft); font-size: var(--t-sm); }
+.r-stat__gold { font-size: 0.55em; color: var(--gold); letter-spacing: 0; }
+.r-est-note { margin-top: var(--s-4); color: var(--white-soft); font-size: var(--t-xs); max-width: 60ch; }
+.r-best-badge { display: inline-block; margin-left: 6px; padding: 2px 8px 1px; border-radius: 6px; background: var(--amber); color: var(--amber-ink); font-family: var(--font-display); font-weight: 800; font-size: var(--t-xs); }
 .r-stats { display: flex; flex-wrap: wrap; gap: var(--s-2) var(--s-6); margin-top: var(--s-5); }
 .r-stat dt { color: var(--white-soft); font-size: var(--t-sm); }
 .r-stat dd { margin: 0; font-family: var(--font-display); font-weight: 800; font-size: var(--t-xl); letter-spacing: var(--track-tight); line-height: 1.1; }
@@ -240,6 +293,26 @@
 .routemap__driven { stroke-dasharray: 1; stroke-dashoffset: 1; animation: draw 1400ms var(--ease-out) forwards 200ms; }
 @keyframes draw { to { stroke-dashoffset: 0; } }
 .r-route__ends { display: flex; justify-content: space-between; margin-top: 6px; color: var(--white-soft); font-size: var(--t-xs); }
+.road-legend { display: flex; flex-wrap: wrap; gap: var(--s-2) var(--s-5); margin-top: var(--s-4); font-size: var(--t-sm); }
+.road-legend__item { display: inline-flex; align-items: center; gap: 6px; }
+.road-legend__n { color: var(--white-soft); font-family: var(--font-display); font-weight: 800; }
+
+/* Endless: one mark per safe answer, wrapping like a long road. */
+.strip__marks { display: flex; flex-wrap: wrap; gap: 6px; }
+.strip__mark, .strip__end { width: 30px; height: 30px; border-radius: 8px; display: grid; place-items: center; background: var(--asphalt); box-shadow: inset 0 0 0 1px var(--line); }
+.strip__mark.road--secret { box-shadow: inset 0 0 0 2px var(--secret); }
+.strip__end.is-jam { background: var(--red); }
+.strip__end.is-jam::before, .strip__end.is-jam::after { content: ""; grid-area: 1 / 1; width: 14px; height: 3px; border-radius: 2px; background: #fff; transform: rotate(45deg); }
+.strip__end.is-jam::after { transform: rotate(-45deg); }
+.strip__end.is-fuel { box-shadow: inset 0 0 0 2px var(--warn); }
+.strip__end.is-fuel::before { content: ""; width: 12px; height: 12px; border-radius: 2px; border: 2px solid var(--warn); }
+.strip__end.is-clear { background: var(--amber); }
+
+/* Secret roads collection */
+.r-secrets { display: grid; grid-template-columns: auto 1fr; gap: var(--s-4); align-items: start; }
+.r-secrets__ico { width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center; background: var(--asphalt); box-shadow: inset 0 0 0 2px var(--secret); font-size: 24px; }
+.r-secrets__meter { height: 6px; margin-top: var(--s-3); border-radius: 3px; background: rgba(238, 240, 246, 0.14); overflow: hidden; }
+.r-secrets__meter span { display: block; height: 100%; min-width: 4px; border-radius: 3px; background: var(--secret); }
 .r-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-3) var(--s-4); margin-top: var(--s-6); }
 .r-copied { color: var(--white); font-weight: 700; font-size: var(--t-sm); opacity: 0; transition: opacity var(--dur-ui) var(--ease-out); }
 .r-copied.is-on { opacity: 1; }
@@ -262,6 +335,11 @@
 .tag--deadend { box-shadow: inset 0 0 0 1.5px var(--warn); color: var(--white); }
 .tag--fuel { box-shadow: inset 0 0 0 1.5px var(--line-strong); color: var(--white); }
 .r-next { display: flex; align-items: center; justify-content: space-between; gap: var(--s-4); flex-wrap: wrap; }
+.r-next__go { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-3) var(--s-5); }
+.tag .road-ico { width: 13px; height: 13px; }
+.tag--road-close .road-ico { color: var(--amber); }
+.tag--road-secret { box-shadow: inset 0 0 0 1.5px var(--secret); }
+.tag--road-secret .road-ico { color: var(--gold); }
 .r-next__time { font-family: var(--font-display); font-weight: 800; font-size: var(--t-xl); letter-spacing: var(--track-tight); }
 .r-done-note { color: var(--white-soft); font-size: var(--t-sm); margin-top: 4px; }
 .r-grid { display: grid; gap: var(--s-5); }
@@ -283,6 +361,8 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .hud-star.is-bump, .q__feedback .sign--road-secret { animation: none; }
+  .burst { display: none; }
   .gauge.is-low .gauge__secs { animation: none; }
   .escape__road::after { animation: none; }
   .routemap__driven { animation: none; stroke-dashoffset: 0; }

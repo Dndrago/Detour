@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { DISTRICTS, districtFor, timeLimitFor } from '../js/game/districts.js';
+import { DISTRICTS, ENDLESS_DISTRICT, districtFor, timeLimitFor } from '../js/game/districts.js';
 
 test('six districts in order with ids, names and thresholds', () => {
   assert.deepEqual(
@@ -41,4 +41,15 @@ test('timeLimitFor clamps out-of-range indexes', () => {
 test('DISTRICTS cannot be mutated by callers', () => {
   assert.throws(() => { DISTRICTS[0].name = 'x'; });
   assert.throws(() => { DISTRICTS.push({}); });
+});
+
+test('ENDLESS_DISTRICT loops Downtown to The Pass every two safe answers', () => {
+  const ids = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 17].map((n) => ENDLESS_DISTRICT(n).id);
+  assert.deepEqual(ids, ['downtown', 'downtown', 'backstreets', 'backstreets', 'overpass', 'overpass',
+    'tunnels', 'tunnels', 'pass', 'pass', 'downtown', 'downtown', 'backstreets', 'tunnels']);
+});
+
+test('ENDLESS_DISTRICT tolerates bad input', () => {
+  assert.equal(ENDLESS_DISTRICT(-1).id, 'downtown');
+  assert.equal(ENDLESS_DISTRICT(NaN).id, 'downtown');
 });

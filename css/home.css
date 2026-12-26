@@ -62,6 +62,13 @@ main { position: relative; z-index: 1; }
 }
 .arrival__warn { margin-top: var(--s-3); color: var(--white-soft); font-size: var(--t-md); }
 .arrival__cta { margin-top: var(--s-7); }
+.endless-cta { margin-top: var(--s-4); }
+.endless-cta__line { margin-top: var(--s-2); color: var(--white-soft); font-size: var(--t-sm); max-width: 36ch; }
+.rule__star { margin-top: var(--s-4); display: flex; gap: 10px; align-items: baseline; max-width: 40ch; font-weight: 500; }
+.rule__star .star-ico { flex: none; width: 1.1em; height: 1.1em; vertical-align: -0.15em; }
+.billboard .sign__road { display: inline-flex; align-items: center; gap: 6px; }
+.billboard .sign__road .road-ico { width: 18px; height: 18px; }
+.billboard .sign .road--side .road-ico { color: #fff; }
 
 /* ---------- Stop 1: the rule, on a billboard ---------- */
 .stop--rule { min-height: 100svh; display: grid; align-items: center; }
@@ -235,6 +242,7 @@ main { position: relative; z-index: 1; }
 .open__next { margin-top: var(--s-2); color: var(--white-soft); }
 .open__next time { color: var(--white); font-weight: 700; }
 .open__cta { margin-top: var(--s-6); }
+.open__endless { margin-top: var(--s-3); }
 .open__route { margin-top: var(--s-8); text-align: left; }
 .foot { margin-top: var(--s-8); color: var(--white-soft); font-size: var(--t-xs); text-align: center; text-shadow: 0 1px 8px rgba(10, 12, 32, 0.9); }
 

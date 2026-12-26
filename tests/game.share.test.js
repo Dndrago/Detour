@@ -1,33 +1,74 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { shareText } from '../js/game/share.js';
-import { districtFor } from '../js/game/districts.js';
+import { districtFor, ENDLESS_DISTRICT } from '../js/game/districts.js';
+import { estimatePercentile } from '../js/game/percentile.js';
 
-const summary = (safeCount, status, total = 10) => ({ safeCount, total, status, district: districtFor(safeCount) });
+const daily = (roads, status) => {
+  const stars = roads.filter((r) => r === 'close').length;
+  const goldStars = roads.filter((r) => r === 'secret').length;
+  return { mode: 'daily', safeCount: roads.length, total: 10, status, district: districtFor(roads.length), roads, stars, goldStars };
+};
 
-test('gridlocked run matches the plan example', () => {
-  assert.equal(shareText({ runNumber: 3, summary: summary(7, 'gridlocked'), streak: 3 }),
-    'Detour #3\n🟩🟩🟩🟩🟩🟩🟩🟥\nReached The Tunnels, 7/10 · Streak 3');
+test('daily gridlocked run matches the plan example', () => {
+  const s = daily(['close', 'side', 'side', 'secret', 'close', 'alley', 'side'], 'gridlocked');
+  assert.equal(shareText({ runNumber: 3, summary: s, percentile: 72 }),
+    'Detour #3\n🟧🟩🟩⭐🟧🟦🟩🟥\nThe Tunnels · 3★ · Beat 72% of drivers');
 });
 
-test('out of fuel ends with a stopwatch', () => {
-  assert.equal(shareText({ runNumber: 1, summary: summary(0, 'outoffuel'), streak: 1 }),
-    'Detour #1\n⏱️\nReached Downtown, 0/10 · Streak 1');
+test('daily percentile is estimated from the summary when not given', () => {
+  const s = daily(['close', 'side', 'side', 'secret', 'close', 'alley', 'side'], 'gridlocked');
+  assert.equal(shareText({ runNumber: 3, summary: s }).split('\n')[2],
+    `The Tunnels · 3★ · Beat ${estimatePercentile(s)}% of drivers`);
 });
 
-test('escaped run ends with a sunrise', () => {
-  assert.equal(shareText({ runNumber: 12, summary: summary(10, 'escaped'), streak: 5 }),
-    'Detour #12\n🟩🟩🟩🟩🟩🟩🟩🟩🟩🟩🌅\nLeft the city, 10/10 · Streak 5');
+test('daily out of fuel ends with a stopwatch', () => {
+  assert.equal(shareText({ runNumber: 1, summary: daily([], 'outoffuel'), percentile: 1 }),
+    'Detour #1\n⏱️\nDowntown · 0★ · Beat 1% of drivers');
 });
 
-test('streak is left off when missing or zero', () => {
-  assert.equal(shareText({ runNumber: 2, summary: summary(4, 'gridlocked') }),
-    'Detour #2\n🟩🟩🟩🟩🟥\nReached The Overpass, 4/10');
-  assert.equal(shareText({ runNumber: 2, summary: summary(4, 'gridlocked'), streak: 0 }),
-    'Detour #2\n🟩🟩🟩🟩🟥\nReached The Overpass, 4/10');
+test('daily escaped run ends with a sunrise and says it left the city', () => {
+  const roads = ['close', 'close', 'side', 'side', 'side', 'side', 'alley', 'alley', 'side', 'secret'];
+  assert.equal(shareText({ runNumber: 12, summary: daily(roads, 'escaped'), percentile: 99 }),
+    'Detour #12\n🟧🟧🟩🟩🟩🟩🟦🟦🟩⭐🌅\nLeft the city · 3★ · Beat 99% of drivers');
 });
 
-test('district is derived from safeCount when summary has none', () => {
-  assert.equal(shareText({ runNumber: 2, summary: { safeCount: 2, total: 10, status: 'gridlocked' } }),
-    'Detour #2\n🟩🟩🟥\nReached Back Streets, 2/10');
+test('daily streak is appended when positive, left off when missing or zero', () => {
+  const s = daily(['side', 'side', 'close', 'side'], 'gridlocked');
+  assert.equal(shareText({ runNumber: 2, summary: s, percentile: 60, streak: 4 }),
+    'Detour #2\n🟩🟩🟧🟩🟥\nThe Overpass · 1★ · Beat 60% of drivers · Streak 4');
+  assert.equal(shareText({ runNumber: 2, summary: s, percentile: 60, streak: 0 }),
+    'Detour #2\n🟩🟩🟧🟩🟥\nThe Overpass · 1★ · Beat 60% of drivers');
+});
+
+test('old summaries without roads fall back to green squares and derived district', () => {
+  assert.equal(shareText({ runNumber: 2, summary: { safeCount: 2, total: 10, status: 'gridlocked' }, percentile: 30 }),
+    'Detour #2\n🟩🟩🟥\nBack Streets · 0★ · Beat 30% of drivers');
+});
+
+const endless = (roads, status) => ({
+  mode: 'endless', safeCount: roads.length, total: 60, status, district: ENDLESS_DISTRICT(roads.length), roads,
+  stars: roads.filter((r) => r === 'close').length, goldStars: roads.filter((r) => r === 'secret').length,
+});
+
+test('endless share text', () => {
+  const roads = ['close', 'side', 'secret', 'alley', 'side', 'close'];
+  assert.equal(shareText({ summary: endless(roads, 'gridlocked') }),
+    'Detour Endless\n🟧🟩⭐🟦🟩🟧🟥\n6 safe in a row · 3★');
+});
+
+test('endless caps the emoji line at 20, then +N', () => {
+  const roads = Array.from({ length: 25 }, (_, i) => (i === 0 ? 'close' : 'side'));
+  assert.equal(shareText({ summary: endless(roads, 'outoffuel') }),
+    `Detour Endless\n🟧${'🟩'.repeat(19)}+5⏱️\n25 safe in a row · 1★`);
+});
+
+test('endless at exactly 20 has no +N', () => {
+  const roads = Array(20).fill('side');
+  assert.equal(shareText({ summary: endless(roads, 'gridlocked') }).split('\n')[1], `${'🟩'.repeat(20)}🟥`);
+});
+
+test('endless cleared ends with a sunrise', () => {
+  assert.equal(shareText({ summary: endless(['side'], 'cleared') }),
+    'Detour Endless\n🟩🌅\n1 safe in a row · 0★');
 });

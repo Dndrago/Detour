@@ -30,7 +30,11 @@
   <button data-d="3">Tunnels</button><button data-d="4">Pass</button><button data-d="5">Open Road</button>
   <label><input id="instant" type="checkbox"> instant</label>
   <span style="flex-basis:100%"></span>
-  <button id="side">takeSideStreet</button><button id="dead">deadEnd</button><button id="grid">gridlock</button>
+  <button data-road="close">close call</button><button data-road="side">side street</button>
+  <button data-road="alley">back alley</button><button data-road="secret">secret road</button>
+  <button id="back">Pass → Downtown (backwards)</button>
+  <span style="flex-basis:100%"></span>
+  <button id="side">takeSideStreet()</button><button id="dead">deadEnd</button><button id="grid">gridlock</button>
   <button id="esc">escape</button><button id="dim">setDim</button><button id="pause">setPaused</button>
   <button id="cb">colour-blind</button><button id="reset">reset</button><button id="dispose">dispose</button>
   <a href="?mode=game" style="color:#F5B83D">game mode</a> <a href="?rm=1" style="color:#F5B83D">reduced motion</a>
@@ -60,6 +64,13 @@
     }));
     const log = (name, pr) => { const t = performance.now(); Promise.resolve(pr).then(() => console.log(name, 'done in', Math.round(performance.now() - t), 'ms')); };
     document.getElementById('side').onclick = () => log('takeSideStreet', world.takeSideStreet());
+    document.querySelectorAll('[data-road]').forEach((b) => b.addEventListener('click', () => log(`takeSideStreet(${b.dataset.road})`, world.takeSideStreet(b.dataset.road))));
+    // Endless mode loops from The Pass back to Downtown: jump to the Pass first if needed, then go back.
+    document.getElementById('back').onclick = async () => {
+      if (world.mode !== 'game') console.info('backwards jump is meant for ?mode=game');
+      await world.goToDistrict(4, { instant: true });
+      log('goToDistrict(0) backwards', world.goToDistrict(0));
+    };
     document.getElementById('dead').onclick = () => world.deadEnd();
     document.getElementById('grid').onclick = () => log('gridlock', world.gridlock());
     document.getElementById('esc').onclick = () => log('escape', world.escape());

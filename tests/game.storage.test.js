@@ -112,3 +112,76 @@ test('returned objects are copies', () => {
   s.getResult(1).summary.safeCount = 9;
   assert.equal(s.getResult(1).summary.safeCount, 1);
 });
+
+// --- Update 2: secrets and endless best ---
+
+test('fresh profile has no secrets and no endless best', () => {
+  const s = createStore(memoryBackend());
+  assert.deepEqual(s.secretsFound(), []);
+  assert.equal(s.endlessBest(), 0);
+});
+
+test('addSecrets keeps unique keys, persists, and returns how many were new', () => {
+  const b = memoryBackend();
+  const s = createStore(b);
+  assert.equal(s.addSecrets(['pizza:Haggis', 'colour:Teal', 'pizza:Haggis']), 2);
+  assert.equal(s.addSecrets(['colour:Teal', 'film:Jaws']), 1);
+  assert.deepEqual(createStore(b).secretsFound(), ['pizza:Haggis', 'colour:Teal', 'film:Jaws']);
+});
+
+test('addSecrets ignores bad input', () => {
+  const s = createStore(memoryBackend());
+  assert.equal(s.addSecrets(null), 0);
+  assert.equal(s.addSecrets(['', 4, null, 'a:B']), 1);
+  assert.deepEqual(s.secretsFound(), ['a:B']);
+});
+
+test('saveEndlessBest keeps the maximum and persists', () => {
+  const b = memoryBackend();
+  const s = createStore(b);
+  assert.equal(s.saveEndlessBest(7), 7);
+  assert.equal(s.saveEndlessBest(3), 7);
+  assert.equal(s.saveEndlessBest(12), 12);
+  assert.equal(s.saveEndlessBest('x'), 12);
+  assert.equal(createStore(b).endlessBest(), 12);
+});
+
+test('endless best never touches daily results or streak', () => {
+  const s = createStore(memoryBackend());
+  s.saveResult(1, 'a', summary(3));
+  s.saveEndlessBest(20);
+  s.addSecrets(['q:A']);
+  assert.deepEqual(Object.keys(s.getProfile().results), ['1']);
+  assert.equal(s.streak(), 1);
+  assert.equal(s.bestDistrict().id, 'downtown');
+});
+
+test('corrupt secrets and endless best fields are tolerated', () => {
+  const raw = JSON.stringify({ secrets: 'nope', endlessBest: -4 });
+  const s = createStore(memoryBackend({ 'detour:v1': raw }));
+  assert.deepEqual(s.secretsFound(), []);
+  assert.equal(s.endlessBest(), 0);
+  const raw2 = JSON.stringify({ secrets: ['a:B', 7, 'a:B'], endlessBest: 5.9 });
+  const s2 = createStore(memoryBackend({ 'detour:v1': raw2 }));
+  assert.deepEqual(s2.secretsFound(), ['a:B']);
+  assert.equal(s2.endlessBest(), 5);
+});
+
+test('other profile writes keep secrets and endless best', () => {
+  const b = memoryBackend();
+  const s = createStore(b);
+  s.addSecrets(['q:A']);
+  s.saveEndlessBest(9);
+  s.markTutorialSeen();
+  s.setSettings({ sound: true });
+  s.saveResult(1, 'a', summary(1));
+  assert.deepEqual(createStore(b).secretsFound(), ['q:A']);
+  assert.equal(createStore(b).endlessBest(), 9);
+});
+
+test('secretsFound returns a copy', () => {
+  const s = createStore(memoryBackend());
+  s.addSecrets(['q:A']);
+  s.secretsFound().push('x');
+  assert.deepEqual(s.secretsFound(), ['q:A']);
+});

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { QUESTIONS, DAYS, LAUNCH_DATE } from '../js/data/questions.js';
+import { QUESTIONS, DAYS, ENDLESS, LAUNCH_DATE } from '../js/data/questions.js';
 
 // Local copy of the normalisation rule so this test does not depend on js/game.
 function normalize(str) {
@@ -18,11 +18,37 @@ function singular(s) {
 }
 
 const byId = new Map(QUESTIONS.map((q) => [q.id, q]));
-const entries = (q) => [...q.top3, ...q.used];
+const entries = (q) => [...q.top3, ...q.used, ...q.secret];
 
-test('there are exactly 30 questions with unique ids', () => {
-  assert.equal(QUESTIONS.length, 30);
-  assert.equal(byId.size, 30, 'question ids must be unique');
+test('there are exactly 70 questions with unique ids', () => {
+  assert.equal(QUESTIONS.length, 70);
+  assert.equal(byId.size, 70, 'question ids must be unique');
+});
+
+test('ENDLESS has 40 unique valid ids, disjoint from DAYS', () => {
+  assert.equal(ENDLESS.length, 40);
+  assert.equal(new Set(ENDLESS).size, 40, 'ENDLESS ids must be unique');
+  const daily = new Set(DAYS.flat());
+  for (const id of ENDLESS) {
+    assert.ok(byId.has(id), `unknown endless id ${id}`);
+    assert.ok(!daily.has(id), `${id} is in both ENDLESS and DAYS`);
+  }
+  for (const q of QUESTIONS) {
+    assert.ok(daily.has(q.id) !== ENDLESS.includes(q.id), `${q.id} must be in exactly one of DAYS or ENDLESS`);
+  }
+});
+
+test('endless questions span difficulty 1-4', () => {
+  const diffs = ENDLESS.map((id) => byId.get(id).difficulty);
+  for (const d of diffs) assert.ok(d >= 1 && d <= 4, `endless difficulty ${d}`);
+  for (const d of [1, 2, 3, 4]) assert.ok(diffs.includes(d), `no endless question of difficulty ${d}`);
+});
+
+test('every question has 1-2 secret entries', () => {
+  for (const q of QUESTIONS) {
+    assert.ok(Array.isArray(q.secret), `${q.id}: secret is an array`);
+    assert.ok(q.secret.length >= 1 && q.secret.length <= 2, `${q.id}: needs 1-2 secrets, has ${q.secret.length}`);
+  }
 });
 
 test('launch date is the agreed run #1 date', () => {
@@ -89,7 +115,7 @@ test('used list size matches difficulty', () => {
   }
 });
 
-test('DAYS has 3 days of 10 valid ids, each question used exactly once', () => {
+test('DAYS has 3 days of 10 valid ids, each daily question used exactly once', () => {
   assert.equal(DAYS.length, 3);
   const count = new Map();
   for (const day of DAYS) {
@@ -99,7 +125,11 @@ test('DAYS has 3 days of 10 valid ids, each question used exactly once', () => {
       count.set(id, (count.get(id) || 0) + 1);
     }
   }
-  for (const q of QUESTIONS) assert.equal(count.get(q.id), 1, `${q.id} must appear exactly once`);
+  for (const q of QUESTIONS) {
+    if (ENDLESS.includes(q.id)) continue;
+    assert.equal(count.get(q.id), 1, `${q.id} must appear exactly once`);
+  }
+  assert.equal(count.size, 30);
 });
 
 test('difficulty escalates within each day', () => {

@@ -10,6 +10,7 @@ import { prefersReducedMotion, wait } from './ui/motion.js';
 import { startCountdown } from './ui/countdown.js';
 import { districtLineHTML } from './ui/route.js';
 import { compareChartHTML, leaderboardHTML } from './ui/placeholders.js';
+import { roadIcons } from './ui/icons.js';
 
 const reducedMotion = prefersReducedMotion();
 const store = safeCall(() => createStore(), null) || memoryStore();
@@ -138,10 +139,11 @@ const DEMO = {
   Pepperoni: { kind: 'banned', note: 'Top three. Gridlocked.', rank: 1 },
   Cheese: { kind: 'banned', note: 'Top three. Gridlocked.', rank: 2 },
   Mushroom: { kind: 'banned', note: 'Top three. Gridlocked.', rank: 3 },
-  Pineapple: { kind: 'safe', note: 'Safe. Others said it.' },
+  Ham: { kind: 'safe', road: 'close', note: 'Close call. One star.' },
+  Pineapple: { kind: 'safe', road: 'side', note: 'Side street.' },
   'Truffle honey': { kind: 'deadend', note: "Nobody's said that. Try another." },
 };
-const SEQUENCE = ['Pepperoni', 'Cheese', 'Mushroom', 'Pineapple', 'Truffle honey'];
+const SEQUENCE = ['Pepperoni', 'Cheese', 'Mushroom', 'Ham', 'Pineapple', 'Truffle honey'];
 const board = document.getElementById('billboard');
 const typed = document.getElementById('demo-typed');
 const result = document.getElementById('demo-result');
@@ -154,7 +156,8 @@ function signHTML(answer) {
   }
   const cls = d.kind === 'safe' ? 'sign--safe' : 'sign--banned';
   const word = d.kind === 'banned' ? `#${d.rank} ${answer}` : answer;
-  return `<span class="sign ${cls}"><span class="sign__word">${word}</span><span class="sign__note">${d.note}</span></span>`;
+  const note = d.road ? `<span class="sign__road road--${d.road}"><span class="road-ico">${roadIcons[d.road]}</span>${d.note}</span>` : d.note;
+  return `<span class="sign ${cls}"><span class="sign__word">${word}</span><span class="sign__note">${note}</span></span>`;
 }
 
 async function showAnswer(answer, my, { fast = false } = {}) {

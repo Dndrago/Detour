@@ -34,7 +34,7 @@
       <div class="start">
         <p class="start__date" id="start-date"></p>
         <h1 class="start__title" id="start-title">Run #1</h1>
-        <p class="start__line">Ten questions. Say what others said, never the top three.</p>
+        <p class="start__line" id="start-line">Ten questions. Say what others said, never the top three.</p>
         <button class="btn btn--block start__go" type="button" id="start-go"><span>Start run #1</span></button>
         <button class="link-btn start__practice" type="button" id="start-practice">Practise first</button>
       </div>
@@ -45,7 +45,10 @@
       <div class="q">
         <div class="q__hud">
           <p class="q__district" id="q-district">Downtown</p>
-          <p class="q__count num" id="q-count">Question 1 of 10</p>
+          <div class="q__meta">
+            <p class="q__stars" id="q-stars"></p>
+            <p class="q__count num" id="q-count">Question 1 of 10</p>
+          </div>
         </div>
 
         <div class="callout" id="callout" hidden>

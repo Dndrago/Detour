@@ -1,4 +1,4 @@
-// Classify a player's answer against a question's top three (banned) and used (safe) lists.
+// Classify a player's answer against a question's top three (banned), used and secret (safe) lists.
 import { normalize, singular } from './normalize.js';
 
 const MAX_INPUT = 80;
@@ -43,10 +43,20 @@ export function distance(a, b, max = Infinity) {
   return rows[a.length][b.length];
 }
 
+/** Road kind for the safe answer at index `i` of a used list of length `n` (most popular first). */
+function roadFor(i, n) {
+  const close = n < 6 ? 2 : 3;
+  if (i < close) return 'close';
+  if (n >= 6 && i >= n - Math.floor(n / 3)) return 'alley';
+  return 'side';
+}
+
 function entries(question) {
   const list = [];
-  (question?.top3 || []).forEach((e, i) => list.push({ entry: e, banned: true, rank: i + 1 }));
-  (question?.used || []).forEach((e) => list.push({ entry: e, banned: false, rank: null }));
+  (question?.top3 || []).forEach((e, i) => list.push({ entry: e, banned: true, rank: i + 1, road: null }));
+  const used = question?.used || [];
+  used.forEach((e, i) => list.push({ entry: e, banned: false, rank: null, road: roadFor(i, used.length) }));
+  (question?.secret || []).forEach((e) => list.push({ entry: e, banned: false, rank: null, road: 'secret' }));
   return list.map((item) => {
     const names = [item.entry.answer, ...(item.entry.aliases || [])].map(normalize).filter(Boolean);
     const all = new Set();
@@ -55,19 +65,23 @@ function entries(question) {
   });
 }
 
+const miss = (result) => ({ result, answer: null, rank: null, road: null });
+
 function hit(item) {
   return item.banned
-    ? { result: 'banned', answer: item.entry.answer, rank: item.rank }
-    : { result: 'safe', answer: item.entry.answer, rank: null };
+    ? { result: 'banned', answer: item.entry.answer, rank: item.rank, road: null }
+    : { result: 'safe', answer: item.entry.answer, rank: null, road: item.road };
 }
 
 /**
- * @returns {{ result: 'banned'|'safe'|'deadend'|'empty', answer: string|null, rank: number|null }}
+ * Lists checked: top3 (banned), used (safe, road by position), optional secret (safe, secret road).
+ * @returns {{ result: 'banned'|'safe'|'deadend'|'empty', answer: string|null, rank: number|null,
+ *   road: 'close'|'side'|'alley'|'secret'|null }}
  */
 export function classifyAnswer(input, question) {
   const n = normalize(input);
-  if (!n) return { result: 'empty', answer: null, rank: null };
-  if (n.length > MAX_INPUT) return { result: 'deadend', answer: null, rank: null };
+  if (!n) return miss('empty');
+  if (n.length > MAX_INPUT) return miss('deadend');
 
   const items = entries(question);
   const inputForms = forms(n);
@@ -78,7 +92,7 @@ export function classifyAnswer(input, question) {
   }
 
   // 2. Fuzzy. Inputs under 4 characters never match fuzzily.
-  if (n.replace(/ /g, '').length < 4) return { result: 'deadend', answer: null, rank: null };
+  if (n.replace(/ /g, '').length < 4) return miss('deadend');
   let best = null;
   for (const item of items) {
     let d = Infinity;
@@ -93,5 +107,5 @@ export function classifyAnswer(input, question) {
     if (d === Infinity) continue;
     if (!best || d < best.d || (d === best.d && best.item.banned && !item.banned)) best = { item, d };
   }
-  return best ? hit(best.item) : { result: 'deadend', answer: null, rank: null };
+  return best ? hit(best.item) : miss('deadend');
 }

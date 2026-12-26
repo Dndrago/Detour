@@ -1,4 +1,5 @@
 // Online features that are not live yet. Always labelled as example data.
+// Ranking rule shown here matches js/game/percentile.js: furthest district first, then stars.
 export const EXAMPLE_NOTE = 'Example data. Real stats arrive when online play launches.';
 export const EXAMPLE_NOTE_RANKS = 'Example data. Real rankings arrive when online play launches.';
 
@@ -39,11 +40,11 @@ export function compareChartHTML(districts, { youId = null, title = 'How far dri
 }
 
 const EXAMPLE_BOARD = [
-  { driver: 'Driver 4417', reached: 'Open Road', safe: 10 },
-  { driver: 'Driver 0832', reached: 'The Pass', safe: 9 },
-  { driver: 'Driver 2290', reached: 'The Pass', safe: 8 },
-  { driver: 'Driver 7051', reached: 'The Tunnels', safe: 7 },
-  { driver: 'Driver 1186', reached: 'The Tunnels', safe: 6 },
+  { driver: 'Driver 4417', reached: 'Open Road', safe: 10, stars: 4 },
+  { driver: 'Driver 0832', reached: 'The Pass', safe: 9, stars: 5 },
+  { driver: 'Driver 2290', reached: 'The Pass', safe: 8, stars: 2 },
+  { driver: 'Driver 7051', reached: 'The Tunnels', safe: 7, stars: 3 },
+  { driver: 'Driver 1186', reached: 'The Tunnels', safe: 6, stars: 3 },
 ];
 
 export function leaderboardHTML({ title = "Today's furthest drivers", note = EXAMPLE_NOTE_RANKS } = {}) {
@@ -51,8 +52,8 @@ export function leaderboardHTML({ title = "Today's furthest drivers", note = EXA
     <h3 class="board__title">${title}</h3>
     <p class="example-label">${note}</p>
     <table class="board__table">
-      <thead><tr><th scope="col">Rank</th><th scope="col">Driver</th><th scope="col">Reached</th><th scope="col" class="is-right">Safe</th></tr></thead>
-      <tbody>${EXAMPLE_BOARD.map((r, i) => `<tr><td class="num">${i + 1}</td><td>${r.driver}</td><td>${r.reached}</td><td class="num is-right">${r.safe}/10</td></tr>`).join('')}</tbody>
+      <thead><tr><th scope="col">Rank</th><th scope="col">Driver</th><th scope="col">Reached</th><th scope="col" class="is-right">Safe</th><th scope="col" class="is-right">Stars</th></tr></thead>
+      <tbody>${EXAMPLE_BOARD.map((r, i) => `<tr><td class="num">${i + 1}</td><td>${r.driver}</td><td>${r.reached}</td><td class="num is-right">${r.safe}/10</td><td class="num is-right">${r.stars}★</td></tr>`).join('')}</tbody>
     </table>
   </section>`;
 }

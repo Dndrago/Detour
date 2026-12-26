@@ -58,7 +58,11 @@ export function mountChrome({ store, districts = [], homeHref = './', runNumber 
       <li><span class="dot dot--banned" aria-hidden="true"></span><span><strong>Not a top three answer.</strong> Say one and you're gridlocked. Run over.</span></li>
       <li><span class="dot dot--dead" aria-hidden="true"></span><span><strong>Nobody's said it?</strong> Dead end. Try another while your fuel drains.</span></li>
     </ul>
-    <p style="margin-top:20px;color:var(--white-soft);font-size:var(--t-sm)">Ten questions a day, the same for everyone. The fuel runs out faster the further you get.</p>`);
+    <ul class="rule-lines rule-lines--more">
+      <li><span class="rule-ico rule-ico--star" aria-hidden="true">${icons.star}</span><span><strong>Close to the crowd earns a star.</strong> A popular answer just below the top three is a close call. Some answers open a secret road and a gold star.</span></li>
+      <li><span class="rule-ico" aria-hidden="true">${icons.loop}</span><span><strong>Want more?</strong> Endless drive keeps going until you're caught. It doesn't count for your streak.</span></li>
+    </ul>
+    <p style="margin-top:20px;color:var(--white-soft);font-size:var(--t-sm)">Ten questions a day, the same for everyone. The fuel runs out faster the further you get. Furthest district wins, then stars.</p>`);
 
   const settings = dialog('settings', `
     <div class="sheet__head"><h2 id="settings-title">Settings</h2>${closeBtn}</div>

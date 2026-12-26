@@ -9,6 +9,15 @@ export const DISTRICTS = Object.freeze([
   { id: 'openroad', name: 'Open Road', minSafe: 10 },
 ].map((d, index) => Object.freeze({ ...d, index })));
 
+/**
+ * Endless mode's district: loops Downtown to The Pass, two safe answers per district.
+ * Never Open Road, which is the daily escape.
+ */
+export function ENDLESS_DISTRICT(safeCount) {
+  const n = Number.isFinite(safeCount) && safeCount > 0 ? Math.trunc(safeCount) : 0;
+  return DISTRICTS[Math.floor(n / 2) % 5];
+}
+
 const TIMERS = Object.freeze([15, 15, 15, 15, 13, 13, 12, 12, 10, 10]);
 
 /** The district a player with `safeCount` safe answers is in. */

@@ -1,4 +1,4 @@
-// Local profile: results, streak, tutorial flag and settings under one JSON key.
+// Local profile: daily results, streak, tutorial flag, settings, secrets found and endless best under one JSON key.
 import { DISTRICTS } from './districts.js';
 
 export const STORAGE_KEY = 'detour:v1';
@@ -14,6 +14,7 @@ function defaultBackend() {
 }
 
 const isObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
+const isKey = (v) => typeof v === 'string' && v.length > 0;
 const clone = (v) => (v === undefined ? v : JSON.parse(JSON.stringify(v)));
 
 function sanitize(raw) {
@@ -22,7 +23,9 @@ function sanitize(raw) {
   if (isObj(p.settings)) for (const k of Object.keys(DEFAULT_SETTINGS)) if (typeof p.settings[k] === 'boolean') settings[k] = p.settings[k];
   const results = {};
   if (isObj(p.results)) for (const [k, v] of Object.entries(p.results)) if (isObj(v) && /^\d+$/.test(k)) results[k] = v;
-  return { results, tutorialSeen: p.tutorialSeen === true, settings };
+  const secrets = Array.isArray(p.secrets) ? [...new Set(p.secrets.filter(isKey))] : [];
+  const endlessBest = Number.isFinite(p.endlessBest) && p.endlessBest > 0 ? Math.floor(p.endlessBest) : 0;
+  return { results, tutorialSeen: p.tutorialSeen === true, settings, secrets, endlessBest };
 }
 
 export function createStore(backend = defaultBackend()) {
@@ -75,6 +78,25 @@ export function createStore(backend = defaultBackend()) {
       let best = -1;
       for (const r of Object.values(load().results)) best = Math.max(best, districtIndex(r.summary));
       return best >= 0 ? DISTRICTS[best] : null;
+    },
+    /** Record secret roads found ('questionId:Answer'). Returns how many were new. */
+    addSecrets(keys) {
+      if (!Array.isArray(keys)) return 0;
+      const p = load();
+      const have = new Set(p.secrets);
+      let added = 0;
+      for (const k of keys) if (isKey(k) && !have.has(k)) { have.add(k); p.secrets.push(k); added += 1; }
+      if (added) save(p);
+      return added;
+    },
+    secretsFound: () => [...load().secrets],
+    endlessBest: () => load().endlessBest,
+    /** Keeps the maximum. Never touches daily results or the streak. Returns the best. */
+    saveEndlessBest(n) {
+      const p = load();
+      const v = Number.isFinite(n) ? Math.floor(n) : 0;
+      if (v > p.endlessBest) { p.endlessBest = v; save(p); }
+      return p.endlessBest;
     },
     markTutorialSeen() { const p = load(); p.tutorialSeen = true; save(p); },
     tutorialSeen: () => load().tutorialSeen,
