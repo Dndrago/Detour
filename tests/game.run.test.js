@@ -1,0 +1,166 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { createRun } from '../js/game/run.js';
+
+// Ten copies of one small question with distinct ids/prompts.
+const makeQuestions = (n = 10) => Array.from({ length: n }, (_, i) => ({
+  id: `q${i}`,
+  prompt: `Name a colour ${i}`,
+  top3: [{ answer: 'Red', aliases: [] }, { answer: 'Blue', aliases: [] }, { answer: 'Green', aliases: [] }],
+  used: [{ answer: 'Purple', aliases: [] }, { answer: 'Orange', aliases: [] }],
+}));
+
+const started = (opts = {}) => { const r = createRun({ questions: makeQuestions(), ...opts }); r.start(); return r; };
+
+test('new run is ready at question 0', () => {
+  const r = createRun({ questions: makeQuestions() });
+  assert.deepEqual(r.state, { index: 0, safeCount: 0, status: 'ready', answers: [] });
+  assert.equal(r.current().id, 'q0');
+  r.start();
+  assert.equal(r.state.status, 'playing');
+});
+
+test('createRun rejects an empty question list', () => {
+  assert.throws(() => createRun({ questions: [] }));
+});
+
+test('safe answer advances and counts', () => {
+  const r = started();
+  const res = r.submit('purple');
+  assert.equal(res.result, 'safe');
+  assert.equal(res.answer, 'Purple');
+  assert.equal(res.status, 'playing');
+  assert.equal(r.state.index, 1);
+  assert.equal(r.state.safeCount, 1);
+  assert.equal(r.current().id, 'q1');
+});
+
+test('dead end does not advance or end the run', () => {
+  const r = started();
+  const res = r.submit('beige');
+  assert.equal(res.result, 'deadend');
+  assert.equal(res.status, 'playing');
+  assert.equal(res.districtChanged, false);
+  assert.equal(r.state.index, 0);
+  assert.equal(r.state.safeCount, 0);
+});
+
+test('empty submission does not advance, end, or get recorded', () => {
+  const r = started();
+  const res = r.submit('   ');
+  assert.equal(res.result, 'empty');
+  assert.equal(res.status, 'playing');
+  assert.equal(r.state.index, 0);
+  assert.equal(r.state.answers.length, 0);
+});
+
+test('banned answer ends instantly as gridlocked with the cause', () => {
+  const r = started();
+  r.submit('orange');
+  r.submit('beige');
+  const res = r.submit('Blue');
+  assert.equal(res.result, 'banned');
+  assert.equal(res.rank, 2);
+  assert.equal(res.status, 'gridlocked');
+  const s = r.summary();
+  assert.equal(s.status, 'gridlocked');
+  assert.equal(s.safeCount, 1);
+  assert.equal(s.total, 10);
+  assert.equal(s.district.id, 'downtown');
+  assert.deepEqual(s.endedOn, { prompt: 'Name a colour 1', input: 'Blue', answer: 'Blue', rank: 2 });
+  assert.equal(s.answers.length, 3);
+  assert.deepEqual(s.answers.map((a) => a.result), ['safe', 'deadend', 'banned']);
+});
+
+test('timeout ends the run as out of fuel', () => {
+  const r = started();
+  r.submit('purple');
+  const status = r.timeout();
+  assert.equal(status, 'outoffuel');
+  const s = r.summary();
+  assert.equal(s.status, 'outoffuel');
+  assert.deepEqual(s.endedOn, { prompt: 'Name a colour 1', input: null, answer: null, rank: null });
+});
+
+test('ten safe answers escape the city', () => {
+  const r = started();
+  let res;
+  for (let i = 0; i < 10; i++) res = r.submit(i % 2 ? 'purple' : 'orange');
+  assert.equal(res.status, 'escaped');
+  assert.equal(res.district.id, 'openroad');
+  assert.equal(res.districtChanged, true);
+  const s = r.summary();
+  assert.equal(s.safeCount, 10);
+  assert.equal(s.status, 'escaped');
+  assert.equal(s.endedOn, null);
+  assert.equal(r.current(), null);
+});
+
+test('districtChanged is true only when a safe answer crosses into a new district', () => {
+  const r = started();
+  const flags = [];
+  for (let i = 0; i < 9; i++) {
+    const res = r.submit('purple');
+    flags.push([res.districtChanged, res.district.id]);
+  }
+  assert.deepEqual(flags, [
+    [false, 'downtown'], [true, 'backstreets'], [false, 'backstreets'], [true, 'overpass'], [false, 'overpass'],
+    [true, 'tunnels'], [false, 'tunnels'], [true, 'pass'], [false, 'pass'],
+  ]);
+});
+
+test('submit and timeout after the run ended are no-ops', () => {
+  const r = started();
+  r.submit('red');
+  const before = JSON.stringify(r.summary());
+  const res = r.submit('purple');
+  assert.equal(res.status, 'gridlocked');
+  assert.equal(res.result, null);
+  assert.equal(res.districtChanged, false);
+  assert.equal(r.timeout(), 'gridlocked');
+  assert.equal(JSON.stringify(r.summary()), before);
+});
+
+test('submit before start is a no-op', () => {
+  const r = createRun({ questions: makeQuestions() });
+  const res = r.submit('purple');
+  assert.equal(res.status, 'ready');
+  assert.equal(r.state.index, 0);
+  assert.equal(r.timeout(), 'ready');
+});
+
+test('timeLimit follows the question index', () => {
+  const r = started();
+  const limits = [];
+  for (let i = 0; i < 10; i++) { limits.push(r.timeLimit()); r.submit('purple'); }
+  assert.deepEqual(limits, [15, 15, 15, 15, 13, 13, 12, 12, 10, 10]);
+});
+
+test('answers record elapsed ms from the injected clock', () => {
+  let t = 1000;
+  const r = createRun({ questions: makeQuestions(), now: () => t });
+  r.start();
+  t = 3500;
+  r.submit('beige');
+  t = 4000;
+  r.submit('purple');
+  t = 4200;
+  r.submit('orange');
+  assert.deepEqual(r.state.answers.map((a) => [a.questionIndex, a.ms]), [[0, 2500], [0, 3000], [1, 200]]);
+});
+
+test('state handed out is a copy', () => {
+  const r = started();
+  r.state.safeCount = 9;
+  r.state.answers.push({});
+  assert.equal(r.state.safeCount, 0);
+  assert.equal(r.state.answers.length, 0);
+});
+
+test('a short question list escapes after all its questions', () => {
+  const r = createRun({ questions: makeQuestions(3) });
+  r.start();
+  r.submit('purple'); r.submit('purple');
+  assert.equal(r.submit('purple').status, 'escaped');
+  assert.equal(r.summary().total, 3);
+});

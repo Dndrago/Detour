@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=overlays-content">
+  <title>Today's run · Detour</title>
+  <meta name="description" content="Today's Detour run. Ten questions. Say what others said, never the top three.">
+  <meta name="theme-color" content="#232A56">
+  <link rel="icon" href="./favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;700&family=Overpass:wght@700;800&display=swap">
+  <link rel="stylesheet" href="./css/tokens.css">
+  <link rel="stylesheet" href="./css/base.css">
+  <link rel="stylesheet" href="./css/play.css">
+  <script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
+  <script type="module" src="./js/play.js"></script>
+</head>
+<body class="play">
+  <div class="world-host" aria-hidden="true">
+    <canvas class="world" id="world"></canvas>
+  </div>
+  <div class="veil" aria-hidden="true"></div>
+  <div class="flood" aria-hidden="true"></div>
+
+  <main id="app" class="app">
+    <!-- Loading -->
+    <section class="screen screen--loading" id="screen-loading" aria-label="Loading">
+      <p class="loading">Warming up the engine</p>
+    </section>
+
+    <!-- Start: returning players -->
+    <section class="screen screen--start" id="screen-start" hidden aria-labelledby="start-title">
+      <div class="start">
+        <p class="start__date" id="start-date"></p>
+        <h1 class="start__title" id="start-title">Run #1</h1>
+        <p class="start__line">Ten questions. Say what others said, never the top three.</p>
+        <button class="btn btn--block start__go" type="button" id="start-go"><span>Start run #1</span></button>
+        <button class="link-btn start__practice" type="button" id="start-practice">Practise first</button>
+      </div>
+    </section>
+
+    <!-- Question (also used by the tutorial) -->
+    <section class="screen screen--question" id="screen-question" hidden aria-labelledby="q-prompt">
+      <div class="q">
+        <div class="q__hud">
+          <p class="q__district" id="q-district">Downtown</p>
+          <p class="q__count num" id="q-count">Question 1 of 10</p>
+        </div>
+
+        <div class="callout" id="callout" hidden>
+          <p class="callout__text" id="callout-text"></p>
+          <button class="link-btn callout__skip" type="button" id="tut-skip">Skip, I know how it works</button>
+        </div>
+
+        <h1 class="q__prompt" id="q-prompt" tabindex="-1">Name a pizza topping</h1>
+
+        <form class="q__form" id="q-form" autocomplete="off" novalidate>
+          <label class="sr-only" for="q-input">Your answer</label>
+          <div class="well" id="q-well">
+            <input class="well__input" id="q-input" type="text" name="answer"
+              placeholder="Type your answer" enterkeyhint="go" inputmode="text"
+              autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="60">
+            <button class="well__go" type="submit" id="q-go" aria-label="Submit answer">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h12M12 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </button>
+          </div>
+          <div class="gauge" id="gauge" role="timer" aria-label="Fuel left">
+            <div class="gauge__track"><div class="gauge__fill" id="gauge-fill"></div></div>
+            <span class="gauge__secs num" id="gauge-secs" aria-hidden="true">15</span>
+          </div>
+        </form>
+
+        <div class="q__feedback" id="q-feedback"></div>
+      </div>
+
+      <div class="progress" id="progress" aria-hidden="true"></div>
+    </section>
+
+    <!-- Results -->
+    <section class="screen screen--results" id="screen-results" hidden aria-labelledby="r-title">
+      <div class="results" id="results"></div>
+    </section>
+  </main>
+
+  <!-- Moments that sit over everything -->
+  <div class="moment" id="moment" hidden aria-hidden="true">
+    <p class="moment__small">Entering</p>
+    <p class="moment__name" id="moment-name">The Overpass</p>
+  </div>
+
+  <section class="escape" id="escape" hidden aria-labelledby="escape-title">
+    <div class="escape__sky" aria-hidden="true"><span class="escape__sun"></span><span class="escape__road"></span></div>
+    <div class="escape__copy">
+      <p class="escape__run num" id="escape-run">Run #1</p>
+      <h1 class="escape__title" id="escape-title" tabindex="-1">You left the city.</h1>
+      <p class="escape__line">Ten safe turns. Hardly anyone sees this road.</p>
+      <button class="btn btn--block" type="button" id="escape-go"><span>See your route</span></button>
+    </div>
+  </section>
+</body>
+</html>

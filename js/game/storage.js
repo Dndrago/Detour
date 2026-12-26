@@ -1,0 +1,89 @@
+// Local profile: results, streak, tutorial flag and settings under one JSON key.
+import { DISTRICTS } from './districts.js';
+
+export const STORAGE_KEY = 'detour:v1';
+const DEFAULT_SETTINGS = Object.freeze({ sound: false, colorblind: false });
+
+function memoryBackend() {
+  const data = new Map();
+  return { getItem: (k) => (data.has(k) ? data.get(k) : null), setItem: (k, v) => { data.set(k, String(v)); } };
+}
+
+function defaultBackend() {
+  try { return globalThis.localStorage || null; } catch { return null; }
+}
+
+const isObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
+const clone = (v) => (v === undefined ? v : JSON.parse(JSON.stringify(v)));
+
+function sanitize(raw) {
+  const p = isObj(raw) ? raw : {};
+  const settings = { ...DEFAULT_SETTINGS };
+  if (isObj(p.settings)) for (const k of Object.keys(DEFAULT_SETTINGS)) if (typeof p.settings[k] === 'boolean') settings[k] = p.settings[k];
+  const results = {};
+  if (isObj(p.results)) for (const [k, v] of Object.entries(p.results)) if (isObj(v) && /^\d+$/.test(k)) results[k] = v;
+  return { results, tutorialSeen: p.tutorialSeen === true, settings };
+}
+
+export function createStore(backend = defaultBackend()) {
+  let store = backend && typeof backend.getItem === 'function' && typeof backend.setItem === 'function' ? backend : memoryBackend();
+  const fallback = memoryBackend();
+
+  function load() {
+    let text = null;
+    try { text = store.getItem(STORAGE_KEY); } catch { store = fallback; text = store.getItem(STORAGE_KEY); }
+    if (!text) return sanitize(null);
+    try { return sanitize(JSON.parse(text)); } catch { return sanitize(null); }
+  }
+  function save(profile) {
+    const text = JSON.stringify(profile);
+    try { store.setItem(STORAGE_KEY, text); } catch { store = fallback; store.setItem(STORAGE_KEY, text); }
+  }
+
+  const districtIndex = (summary) => {
+    const id = summary?.district?.id;
+    const found = DISTRICTS.find((d) => d.id === id);
+    return found ? found.index : -1;
+  };
+
+  return {
+    getProfile: () => load(),
+    saveResult(runNumber, dateKey, summary) {
+      const p = load();
+      const key = String(runNumber);
+      if (!p.results[key]) {
+        p.results[key] = { runNumber, dateKey, summary: clone(summary), savedAt: Date.now() };
+        save(p);
+      }
+      return clone(p.results[key]);
+    },
+    getResult(runNumber) {
+      const r = load().results[String(runNumber)];
+      return r ? clone(r) : null;
+    },
+    /** Consecutive run numbers played, ending at the latest. With `currentRun`, 0 if the streak was broken before it. */
+    streak(currentRun) {
+      const played = new Set(Object.keys(load().results).map(Number));
+      if (played.size === 0) return 0;
+      const latest = Math.max(...played);
+      if (Number.isInteger(currentRun) && latest < currentRun - 1) return 0;
+      let n = 0;
+      while (played.has(latest - n)) n += 1;
+      return n;
+    },
+    bestDistrict() {
+      let best = -1;
+      for (const r of Object.values(load().results)) best = Math.max(best, districtIndex(r.summary));
+      return best >= 0 ? DISTRICTS[best] : null;
+    },
+    markTutorialSeen() { const p = load(); p.tutorialSeen = true; save(p); },
+    tutorialSeen: () => load().tutorialSeen,
+    getSettings: () => ({ ...load().settings }),
+    setSettings(patch) {
+      const p = load();
+      if (isObj(patch)) for (const k of Object.keys(DEFAULT_SETTINGS)) if (typeof patch[k] === 'boolean') p.settings[k] = patch[k];
+      save(p);
+      return { ...p.settings };
+    },
+  };
+}

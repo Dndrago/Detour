@@ -75,7 +75,7 @@ js/home.js, js/play.js page controllers
 tests/*.test.js       node:test unit tests for js/game and js/data
 ```
 
-Run tests: `node --test tests/`. Serve locally: `npx serve .` or `python3 -m http.server`.
+Run tests: `npm test` (or `node --test tests/*.test.js`). Serve locally: `npx serve .` or `python3 -m http.server`.
 
 ## Contracts
 

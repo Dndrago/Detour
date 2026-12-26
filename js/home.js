@@ -1,0 +1,234 @@
+// Home controller: scroll drives the city flight, pointer moves the traffic,
+// returning players get a fast lane to today's run.
+import { QUESTIONS, DAYS, LAUNCH_DATE } from './data/questions.js';
+import { getDaily, msUntilNextRun } from './game/daily.js';
+import { DISTRICTS } from './game/districts.js';
+import { createStore } from './game/storage.js';
+import { mountChrome, safeCall, playedRuns } from './ui/chrome.js';
+import { loadWorld } from './ui/fallback.js';
+import { prefersReducedMotion, wait } from './ui/motion.js';
+import { startCountdown } from './ui/countdown.js';
+import { districtLineHTML } from './ui/route.js';
+import { compareChartHTML, leaderboardHTML } from './ui/placeholders.js';
+
+const reducedMotion = prefersReducedMotion();
+const store = safeCall(() => createStore(), null) || memoryStore();
+const daily = safeCall(() => getDaily({ date: new Date(), questions: QUESTIONS, days: DAYS, launchDate: LAUNCH_DATE }), { runNumber: 1 });
+const runNumber = daily.runNumber || 1;
+
+mountChrome({ store, districts: DISTRICTS, runNumber });
+
+/* ---------- Returning players ---------- */
+const todayResult = safeCall(() => store.getResult(runNumber), null);
+const streak = safeCall(() => store.streak(runNumber), 0) || 0;
+const playedBefore = !!todayResult || playedRuns(store) > 0 || streak > 0;
+
+if (todayResult) {
+  document.querySelectorAll('[data-cta-label]').forEach((el) => { el.textContent = 'See your route'; });
+}
+if (playedBefore) {
+  const lane = document.getElementById('fastlane');
+  const text = document.getElementById('fastlane-text');
+  const cta = document.getElementById('fastlane-cta');
+  if (todayResult) {
+    text.innerHTML = `Run <strong class="num">#${runNumber}</strong> is done. Your streak: <strong class="num">${streak}</strong>`;
+    cta.querySelector('span').textContent = 'See your route';
+  } else {
+    text.innerHTML = `Run <strong class="num">#${runNumber}</strong> is ready. Your streak: <strong class="num">${streak}</strong>`;
+  }
+  lane.hidden = false;
+}
+
+/* ---------- Open Road stop ---------- */
+document.getElementById('run-number').textContent = `Run #${runNumber}`;
+startCountdown(document.getElementById('countdown'), (now) => msUntilNextRun(now), () => {
+  setTimeout(() => location.reload(), 1500);
+});
+document.getElementById('route-line').innerHTML = districtLineHTML(DISTRICTS);
+
+/* ---------- The Pass: example compare chart + leaderboard ---------- */
+document.getElementById('compare').innerHTML = compareChartHTML(DISTRICTS);
+document.getElementById('board').innerHTML = leaderboardHTML();
+
+/* ---------- The 3D city ---------- */
+const canvas = document.getElementById('world');
+let world = null;
+const stops = [...document.querySelectorAll('[data-stop]')];
+const tunnels = document.querySelector('.stop--tunnels');
+let anchors = [];
+
+function measure() {
+  const max = Math.max(1, document.documentElement.scrollHeight - innerHeight);
+  anchors = stops.map((el, i) => {
+    const top = el.getBoundingClientRect().top + scrollY;
+    // Tunnels is tall and sticky: arrive a little into it so the dive lands on the line.
+    const a = i === 3 ? top + innerHeight * 0.15 : top;
+    return Math.min(max, Math.max(0, a));
+  });
+  anchors[0] = 0;
+  anchors[anchors.length - 1] = max;
+}
+
+function progressFor(y) {
+  for (let i = 0; i < anchors.length - 1; i++) {
+    const a = anchors[i];
+    const b = anchors[i + 1];
+    if (y <= b || i === anchors.length - 2) {
+      const t = b > a ? Math.min(1, Math.max(0, (y - a) / (b - a))) : 1;
+      return (i + t) / (anchors.length - 1);
+    }
+  }
+  return 1;
+}
+
+let ticking = false;
+function onScroll() {
+  if (ticking) return;
+  ticking = true;
+  requestAnimationFrame(() => {
+    ticking = false;
+    const y = scrollY;
+    const p = progressFor(y);
+    if (world) world.setScroll(p);
+    document.body.classList.toggle('is-past-hero', y > innerHeight * 0.55);
+    // Tunnels: the second line arrives as you sink in.
+    const r = tunnels.getBoundingClientRect();
+    const span = Math.max(1, r.height - innerHeight);
+    const local = Math.min(1, Math.max(0, -r.top / span));
+    const tb = reducedMotion ? 1 : smoothstep(0.05, 0.4, local);
+    tunnels.style.setProperty('--tb', tb.toFixed(3));
+    tunnels.style.setProperty('--tp', (1 - smoothstep(0.55, 0.95, local) * 0.6).toFixed(3));
+  });
+}
+const smoothstep = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+
+measure();
+addEventListener('resize', () => { measure(); onScroll(); });
+addEventListener('scroll', onScroll, { passive: true });
+document.fonts && document.fonts.ready.then(() => { measure(); onScroll(); });
+onScroll();
+
+// Pointer and touch steer the traffic. y is up-positive, like three.js NDC.
+function toNDC(x, y) { return [(x / innerWidth) * 2 - 1, -((y / innerHeight) * 2 - 1)]; }
+addEventListener('pointermove', (e) => {
+  if (!world || e.pointerType === 'touch') return;
+  const [nx, ny] = toNDC(e.clientX, e.clientY);
+  world.setPointer(nx, ny);
+}, { passive: true });
+document.addEventListener('pointerleave', () => world && world.setPointer(null));
+addEventListener('blur', () => world && world.setPointer(null));
+addEventListener('touchstart', touch, { passive: true });
+addEventListener('touchmove', touch, { passive: true });
+addEventListener('touchend', () => world && world.setPointer(null), { passive: true });
+function touch(e) {
+  if (!world || !e.touches[0]) return;
+  const [nx, ny] = toNDC(e.touches[0].clientX, e.touches[0].clientY);
+  world.setPointer(nx, ny);
+}
+
+loadWorld(canvas, { mode: 'home', reducedMotion }).then((w) => {
+  world = w;
+  document.body.classList.toggle('is-fallback', !!w.isFallback);
+  measure();
+  world.setScroll(progressFor(scrollY));
+});
+
+/* ---------- The rule, shown on the billboard ---------- */
+const DEMO = {
+  Pepperoni: { kind: 'banned', note: 'Top three. Gridlocked.', rank: 1 },
+  Cheese: { kind: 'banned', note: 'Top three. Gridlocked.', rank: 2 },
+  Mushroom: { kind: 'banned', note: 'Top three. Gridlocked.', rank: 3 },
+  Pineapple: { kind: 'safe', note: 'Safe. Others said it.' },
+  'Truffle honey': { kind: 'deadend', note: "Nobody's said that. Try another." },
+};
+const SEQUENCE = ['Pepperoni', 'Cheese', 'Mushroom', 'Pineapple', 'Truffle honey'];
+const board = document.getElementById('billboard');
+const typed = document.getElementById('demo-typed');
+const result = document.getElementById('demo-result');
+let token = 0;
+
+function signHTML(answer) {
+  const d = DEMO[answer];
+  if (d.kind === 'deadend') {
+    return `<span class="sign sign--deadend"><span class="sign__word">Dead end</span><span class="sign__note">${answer}: ${d.note}</span></span>`;
+  }
+  const cls = d.kind === 'safe' ? 'sign--safe' : 'sign--banned';
+  const word = d.kind === 'banned' ? `#${d.rank} ${answer}` : answer;
+  return `<span class="sign ${cls}"><span class="sign__word">${word}</span><span class="sign__note">${d.note}</span></span>`;
+}
+
+async function showAnswer(answer, my, { fast = false } = {}) {
+  result.innerHTML = '';
+  board.classList.remove('is-flash');
+  typed.textContent = '';
+  if (!reducedMotion) {
+    for (const ch of answer) {
+      if (my !== token) return false;
+      typed.textContent += ch;
+      await wait(fast ? 38 : 62);
+    }
+    await wait(180);
+  } else {
+    typed.textContent = answer;
+  }
+  if (my !== token) return false;
+  result.innerHTML = signHTML(answer);
+  if (DEMO[answer].kind === 'banned') board.classList.add('is-flash');
+  return true;
+}
+
+async function autoplay() {
+  const my = ++token;
+  while (my === token) {
+    for (const a of SEQUENCE) {
+      const banned = DEMO[a].kind === 'banned';
+      if (!(await showAnswer(a, my, { fast: banned }))) return;
+      await wait(banned ? 900 : 2100);
+      if (my !== token) return;
+    }
+    await wait(1200);
+  }
+}
+
+let demoVisible = false;
+new IntersectionObserver(([entry]) => {
+  const vis = entry.isIntersecting;
+  if (vis === demoVisible) return;
+  demoVisible = vis;
+  if (vis && !board.dataset.manual) autoplay();
+  if (!vis) token++;
+}, { threshold: 0.35 }).observe(board);
+
+board.querySelectorAll('[data-try]').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    board.dataset.manual = '1';
+    board.querySelectorAll('[data-try]').forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
+    showAnswer(btn.dataset.try, ++token, { fast: true });
+  });
+});
+
+/* ---------- Rail of signs ---------- */
+const rail = document.getElementById('rail');
+const railBtns = [...document.querySelectorAll('[data-rail]')];
+function railStep() { const p = rail.querySelector('.plate'); return p ? p.getBoundingClientRect().width + 16 : 300; }
+railBtns.forEach((b) => b.addEventListener('click', () => {
+  rail.scrollBy({ left: Number(b.dataset.rail) * railStep(), behavior: reducedMotion ? 'auto' : 'smooth' });
+}));
+function railState() {
+  const max = rail.scrollWidth - rail.clientWidth - 2;
+  railBtns[0].disabled = rail.scrollLeft <= 2;
+  railBtns[1].disabled = rail.scrollLeft >= max;
+  railBtns[0].parentElement.style.visibility = max <= 0 ? 'hidden' : '';
+}
+addEventListener('resize', railState);
+rail.addEventListener('scroll', railState, { passive: true });
+railState();
+
+function memoryStore() {
+  let settings = { sound: false, colorblind: false };
+  return {
+    getProfile: () => ({}), getResult: () => null, streak: () => 0, bestDistrict: () => null,
+    tutorialSeen: () => false, markTutorialSeen() {}, saveResult() {},
+    getSettings: () => settings, setSettings: (p) => { settings = { ...settings, ...p }; },
+  };
+}
