@@ -20,11 +20,19 @@ test('a synonym of a top-three answer is that top-three answer', () => {
   assert.equal(m('maccies', 'fast-food-chain').result, 'banned');
 });
 
-test('a clear typo of a safe answer is accepted and marked as a typo', () => {
-  const r = m('pinapple', 'pizza-topping');
-  assert.equal(r.result, 'safe');
-  assert.equal(r.answer, 'Pineapple');
-  assert.equal(r.via, 'typo');
+test('every typo asks, safe or top three, so it gives nothing away', () => {
+  const safe = m('pinapple', 'pizza-topping');
+  assert.equal(safe.result, 'unclear');
+  assert.deepEqual(safe.candidates.map((c) => c.answer), ['Pineapple']);
+  const gray = m('colur', 'colour');
+  assert.equal(gray.result === 'unclear' || gray.result === 'deadend', true);
+  // Doubled letters on a safe answer ask too (same as on a top-three one).
+  assert.equal(m('hamm', 'pizza-topping').result, 'unclear');
+});
+
+test('options are in alphabetical order, never safe first', () => {
+  const q = { top3: [{ answer: 'Bake' }, { answer: 'x1' }, { answer: 'x2' }], used: [{ answer: 'Bike' }, { answer: 'Bark' }] };
+  assert.deepEqual(matchAnswer('bkke', q).candidates.map((c) => c.answer), ['Bake', 'Bike']);
 });
 
 test('a typo never lands on a top-three answer without asking', () => {
@@ -65,7 +73,8 @@ test('run: unclear changes nothing, then the chosen answer counts', () => {
   assert.equal(r.result, 'unclear');
   assert.equal(run.state.answers.length, 0);
   assert.equal(run.state.status, 'playing');
-  const safe = run.submit('pinapple');
+  assert.equal(run.submit('pinapple').result, 'unclear');
+  const safe = run.submit('pinapple', { as: 'Pineapple' });
   assert.equal(safe.result, 'safe');
   assert.equal(run.state.index, 1);
   const ban = run.submit('reed', { as: 'Red' });

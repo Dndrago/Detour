@@ -57,7 +57,8 @@ test('redemption blocks an alias or typo of a previously given answer', () => {
   assert.equal(res.result, 'blocked');
   assert.equal(res.status, 'playing');
   assert.equal(r.state.index, 0);
-  assert.equal(r.submit('purpel').result, 'blocked');
+  assert.equal(r.submit('purpel').result, 'unclear');
+  assert.equal(r.submit('purpel', { as: 'Purple' }).result, 'blocked');
   assert.equal(r.state.answers.length, 0);
   assert.equal(r.submit('orange').result, 'safe');
   assert.equal(r.submit('Navy').result, 'blocked');

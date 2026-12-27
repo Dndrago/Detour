@@ -491,6 +491,10 @@ $('start-practice').addEventListener('click', startTutorial);
 
 // Counted during a run for the hall of shame.
 let crashesThisQuestion = 0;
+/** "Did you mean…?" pauses the fuel once per question, for a few seconds only. */
+const DYM_PAUSE_MS = 3000;
+let dymPauseUsed = false;
+let dymTimer = 0;
 let runCtx = { maxCrashes: 0, blockedTries: 0 };
 
 function beginRun() {
@@ -513,6 +517,7 @@ function nextQuestion() {
   const q = run.current();
   const s = run.state;
   crashesThisQuestion = 0;
+  dymPauseUsed = false;
   el.district.textContent = districtObj(districtOf(s.safeCount)).name;
   safeCall(() => startHum(districtObj(districtOf(s.safeCount)).id));
   el.count.innerHTML = hudCount(s);
@@ -632,25 +637,33 @@ async function runSubmit(value, opts) {
 
 /** "Did you mean…?" The fuel stops until the player picks. Nothing is lost by saying no. */
 function askDidYouMean(value, candidates) {
-  timer.pause();
+  const pausing = !dymPauseUsed;
+  dymPauseUsed = true;
+  clearTimeout(dymTimer);
+  if (pausing) {
+    timer.pause();
+    dymTimer = setTimeout(() => { timer.resume(); const n = el.feedback.querySelector('.dym__note'); if (n) n.textContent = 'Fuel running again.'; }, DYM_PAUSE_MS);
+  }
   lockInput(true);
   const opts = candidates.map((c, i) => `<button class="btn dym__opt" type="button" data-i="${i}"><span>${esc(c.answer)}</span></button>`).join('');
   el.feedback.innerHTML = `<div class="dym" role="group" aria-labelledby="dym-q">
     <p class="dym__q" id="dym-q">Did you mean${candidates.length > 1 ? ' one of these' : ''}?</p>
     <div class="dym__opts">${opts}</div>
     <button class="dym__none" type="button">No, I'll try something else</button>
-    <p class="dym__note">Fuel paused while you choose.</p>
+    <p class="dym__note">${pausing ? 'Fuel paused for 3 seconds.' : 'Fuel still running.'}</p>
   </div>`;
   const first = candidates[0]?.answer;
-  announce(`Did you mean ${candidates.map((c) => c.answer).join(' or ')}? Fuel paused.`);
+  announce(`Did you mean ${candidates.map((c) => c.answer).join(' or ')}? ${pausing ? 'Fuel paused for 3 seconds.' : 'Fuel still running.'}`);
   el.feedback.querySelectorAll('.dym__opt').forEach((b) => b.addEventListener('click', () => {
     const pick = candidates[Number(b.dataset.i)];
+    clearTimeout(dymTimer);
     el.feedback.innerHTML = '';
     timer.resume();
     lockInput(false);
     runSubmit(value, { as: pick.answer });
   }, { once: true }));
   el.feedback.querySelector('.dym__none').addEventListener('click', () => {
+    clearTimeout(dymTimer);
     el.feedback.innerHTML = '';
     timer.resume();
     lockInput(false);
@@ -688,6 +701,7 @@ function secretMoment(odds) {
 
 function onOutOfFuel() {
   if (!run || run.state.status !== 'playing') return;
+  clearTimeout(dymTimer);
   const q = run.current();
   busy = true;
   lockInput(true);

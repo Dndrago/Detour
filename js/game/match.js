@@ -3,6 +3,8 @@ import { normalize, singular } from './normalize.js';
 import { SYNONYMS, NUMBERS, FILLERS } from '../data/synonyms.js';
 
 const MAX_INPUT = 80;
+/** "seven" and "7" are the same word, both ways. */
+const NUMBER_SWAP = new Map(NUMBERS.flatMap((w, i) => [[w, String(i)], [String(i), w]]));
 
 /** Matching forms of one normalised string: itself, singular, an "-es" strip, and space-free versions. */
 function forms(n) {
@@ -10,6 +12,10 @@ function forms(n) {
   const words = n.split(' ');
   const last = words[words.length - 1];
   if (last.length > 3 && last.endsWith('es')) out.add([...words.slice(0, -1), last.slice(0, -2)].join(' '));
+  for (const f of [...out]) {
+    const swapped = f.split(' ').map((w) => NUMBER_SWAP.get(w) ?? w).join(' ');
+    if (swapped !== f) out.add(swapped);
+  }
   for (const f of [...out]) if (f.includes(' ')) out.add(f.replace(/ /g, ''));
   return out;
 }
@@ -145,6 +151,8 @@ function askTolerance(len) {
   return 3;
 }
 
+/** Order options by spelling only, never by safe or banned. */
+const shuffleSafe = (list) => [...list].sort((a, b) => a.item.entry.answer.localeCompare(b.item.entry.answer));
 const asCandidate = (c) => ({ answer: c.item.entry.answer, banned: c.item.banned, rank: c.item.rank, d: c.d });
 const better = (a, b) => a.d - b.d || (a.item.banned === b.item.banned ? a.i - b.i : a.item.banned ? 1 : -1);
 
@@ -168,13 +176,14 @@ export function matchAnswer(input, question) {
   for (const item of items) for (const f of inputForms) if (item.forms.has(f)) return { ...hit(item), via: 'exact' };
 
   // 2. Loose spelling and synonyms, only where they point at one answer.
-  const loose = items.filter((item) => [...inputLoose].some((f) => item.loose.has(f)));
+  const loose = items.filter((item) => [...inputLoose].some((f) => item.loose.has(f) || item.forms.has(f)));
   if (loose.length === 1) {
     const item = loose[0];
     const bySynonym = [...inputForms].some((f) => item.syn.has(f));
-    if (bySynonym || !item.banned) return { ...hit(item), via: bySynonym ? 'synonym' : 'typo' };
-    // Only a spelling slip away from a top-three answer: check first.
-    return { ...miss('unclear'), via: 'typo', candidates: [asCandidate({ item, d: 0 })], auto: 0, tol: 0 };
+    if (bySynonym) return { ...hit(item), via: 'synonym' };
+    // A spelling slip: always check first, safe or not, so the question gives nothing away.
+    const c = asCandidate({ item, d: 0 });
+    return { ...miss('unclear'), via: 'typo', candidates: [c], tol: 0, best: c };
   }
 
   // 3. Typos.
@@ -199,9 +208,9 @@ export function matchAnswer(input, question) {
   if (scored.length) {
     const best = scored[0];
     const near = scored.filter((c) => c.d <= best.d + 1).slice(0, 3);
-    const rival = near.some((c) => c !== best && (c.item.banned || c.d === best.d));
-    if (best.d <= best.tol && !best.item.banned && !rival) return { ...hit(best.item), via: 'typo', d: best.d, tol: best.tol };
-    return { ...miss('unclear'), via: 'typo', candidates: near.map(asCandidate), auto: best.d <= best.tol ? 0 : -1, tol: best.tol };
+    // Every typo asks, safe or top three, and the options are in alphabetical order,
+    // so "Did you mean…?" never hints at which answers are dangerous.
+    return { ...miss('unclear'), via: 'typo', candidates: shuffleSafe(near).map(asCandidate), tol: best.tol, best: asCandidate(best) };
   }
 
   // 4. A known answer inside a longer phrase ("ham and pineapple", "a big pizza with ham").
@@ -209,7 +218,7 @@ export function matchAnswer(input, question) {
   const inside = items
     .map((item, i) => ({ item, i, d: 0, f: [...item.forms, ...item.loose].filter((f) => f.length >= 3 && f !== n && padded.includes(` ${f} `)) }))
     .filter((c) => c.f.length);
-  if (inside.length) return { ...miss('unclear'), via: 'phrase', candidates: inside.sort(better).slice(0, 3).map(asCandidate), auto: -1 };
+  if (inside.length) return { ...miss('unclear'), via: 'phrase', candidates: shuffleSafe(inside.sort(better).slice(0, 3)).map(asCandidate) };
   return { ...miss('deadend'), via: null };
 }
 
@@ -222,7 +231,7 @@ export function matchAnswer(input, question) {
 export function classifyAnswer(input, question) {
   const m = matchAnswer(input, question);
   if (m.result === 'unclear') {
-    const c = m.via === 'typo' ? m.candidates[0] : null;
+    const c = m.via === 'typo' ? m.best : null;
     if (c && c.d <= m.tol) {
       const item = entries(question).find((it) => it.entry.answer === c.answer);
       return hit(item);
