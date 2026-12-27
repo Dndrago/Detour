@@ -1,7 +1,9 @@
 // Home controller: scroll drives the city flight, pointer moves the traffic,
 // returning players get a fast lane to today's run.
-import { QUESTIONS, SCHEDULE, LAUNCH_DATE } from './data/questions.js';
-import { getDaily, msUntilNextRun } from './game/daily.js';
+import { LAUNCH_DATE } from './data/catalog.js';
+import { runNumberOn, msUntilNextRun } from './game/daily.js';
+import { SITE } from './site.js';
+import { getState } from './net.js';
 import { DISTRICTS } from './game/districts.js';
 import { createStore } from './game/storage.js';
 import { mountChrome, safeCall, playedRuns } from './ui/chrome.js';
@@ -12,49 +14,53 @@ import { districtLineHTML } from './ui/route.js';
 import { compareChartHTML, leaderboardHTML } from './ui/placeholders.js';
 import { carColor } from './ui/city.js';
 import { roadIcons } from './ui/icons.js';
-import { redemptionAvailable } from './game/run.js';
+import { setupAds } from './ui/ads.js';
+import { mountLegal } from './ui/legal.js';
 import { isBrandNew, playTour, markTourAsked } from './ui/tour.js';
 
 const reducedMotion = prefersReducedMotion();
 const store = safeCall(() => createStore(), null) || memoryStore();
-const daily = safeCall(() => getDaily({ date: new Date(), questions: QUESTIONS, days: SCHEDULE, launchDate: LAUNCH_DATE }), { runNumber: 1 });
-const runNumber = daily.runNumber || 1;
+const runNumber = runNumberOn(new Date(), LAUNCH_DATE);
 
 mountChrome({ store, districts: DISTRICTS, runNumber, onTour: () => startTour() });
 
 /* ---------- Returning players ---------- */
-const todayResult = safeCall(() => store.getResult(runNumber), null);
 const streak = safeCall(() => store.streak(runNumber), 0) || 0;
-const playedBefore = !!todayResult || playedRuns(store) > 0 || streak > 0;
 
-if (todayResult) {
-  document.querySelectorAll('[data-cta-label]').forEach((el) => { el.textContent = 'See your route'; });
-}
-if (playedBefore) {
+/** `state` is the server's word on today. Without it, the page goes by what this browser remembers. */
+function showToday(state) {
+  const done = state ? !!state.daily?.summary : !!safeCall(() => store.getResult(runNumber), null);
+  const setCta = (label, href = './play.html') => document.querySelectorAll('[data-cta-label]').forEach((el) => {
+    el.textContent = label;
+    el.closest('a').setAttribute('href', href);
+  });
+  if (done) setCta('See your route');
   const lane = document.getElementById('fastlane');
-  const text = document.getElementById('fastlane-text');
-  const cta = document.getElementById('fastlane-cta');
-  if (todayResult) {
-    text.innerHTML = `Run <strong class="num">#${runNumber}</strong>  done. Streak: <strong class="num">${streak}</strong>`;
-    cta.querySelector('span').textContent = 'See your route';
-    const red = safeCall(() => store.getRedemption(runNumber), null);
-    const offer = safeCall(() => redemptionAvailable(todayResult.summary || todayResult, { declined: !!red?.declined, used: !!red?.summary }), false);
-    if (offer) {
+  if (done || playedRuns(store) > 0 || streak > 0) {
+    const text = document.getElementById('fastlane-text');
+    const cta = document.getElementById('fastlane-cta');
+    if (state?.redemption?.open) {
       text.innerHTML = `Gridlocked on run <strong class="num">#${runNumber}</strong>? Your redemption run is waiting.`;
       cta.href = './play.html?mode=redemption';
-      cta.querySelector('span').textContent = 'Take my redemption run';
-      document.querySelectorAll('[data-cta-label]').forEach((el) => { el.textContent = 'Take my redemption run'; el.closest('a')?.setAttribute('href', './play.html?mode=redemption'); });
+      cta.querySelector('span').textContent = 'Take my redemption';
+      setCta('Take my redemption run', './play.html?mode=redemption');
+    } else if (done) {
+      text.innerHTML = `Run <strong class="num">#${runNumber}</strong> done. Streak: <strong class="num">${streak}</strong>`;
+      cta.querySelector('span').textContent = 'See your route';
+    } else {
+      text.innerHTML = `Run <strong class="num">#${runNumber}</strong> is ready. Your streak: <strong class="num">${streak}</strong>`;
     }
-  } else {
-    text.innerHTML = `Run <strong class="num">#${runNumber}</strong> is ready. Your streak: <strong class="num">${streak}</strong>`;
+    lane.hidden = false;
   }
-  lane.hidden = false;
+  const label = state?.yesterday?.played?.summary ? "See yesterday's result" : runNumber === 1 ? 'Play the warm-up run' : "Play yesterday's run";
+  document.querySelectorAll('[data-yesterday]').forEach((a) => { a.textContent = label; });
+  if (state?.tank) {
+    document.getElementById('tank-line').textContent = `You have ${SITE.paidName}. Every drive is open.`;
+    document.querySelector('#tank-link span').textContent = 'Pick a drive';
+  }
 }
-
-/* ---------- Yesterday's run ---------- */
-const yesterdayDone = !!safeCall(() => store.getYesterday(runNumber), null);
-const yesterdayLabel = yesterdayDone ? "See yesterday's result" : runNumber === 1 ? 'Play the warm-up run' : "Play yesterday's run";
-document.querySelectorAll('[data-yesterday]').forEach((a) => { a.textContent = yesterdayLabel; });
+showToday(null);
+getState().then((state) => { showToday(state); setupAds(state); mountLegal(state); }, () => { /* the page works without it */ });
 
 /* ---------- Open Road stop ---------- */
 document.getElementById('run-number').textContent = `Run #${runNumber}`;
@@ -162,13 +168,13 @@ addEventListener('detour:car', (e) => applyCar(e.detail));
 
 /* ---------- First-visit tour ---------- */
 // Starts by itself the first time someone opens Detour in this browser (Skip is always on screen).
-async function startTour({ skipHref = null } = {}) {
+async function startTour({ skipHref = null, playHref } = {}) {
   if (touring) return;
   touring = true;
   markTourAsked('watched');
   scrollTo(0, 0);
   await worldReady;
-  await playTour({ world, skipHref });
+  await playTour({ world, skipHref, playHref });
   touring = false;
   scrollTo(0, 0);
   if (world) { safeCall(() => world.reset()); world.setScroll(progressFor(scrollY)); }
@@ -177,7 +183,10 @@ const tourParams = new URLSearchParams(location.search);
 if (tourParams.get('tour') === '1') {
   const fromPlay = tourParams.get('from') === 'play';
   history.replaceState(null, '', location.pathname);
-  startTour({ skipHref: fromPlay ? './play.html' : null });
+  const to = new URLSearchParams();
+  for (const k of ['mode', 'run', 'kind']) if (tourParams.has(k)) to.set(k, tourParams.get(k));
+  const playHref = `./play.html${to.size ? `?${to}` : ''}`;
+  startTour({ skipHref: fromPlay ? playHref : null, playHref });
 } else if (isBrandNew()) {
   setTimeout(() => startTour(), reducedMotion ? 200 : 700);
 }

@@ -1,4 +1,5 @@
 // The licence plate on screen, and the sheet where a player picks their plate name.
+import { SITE } from '../site.js';
 import { validateUsername, NAME_MIN, NAME_MAX } from '../game/plate.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -8,7 +9,7 @@ export function plateHTML(plate, { big = false } = {}) {
   const name = plate.name || 'YOUR NAME';
   const foot = plate.gold ? `Escaped ${esc(plate.date)}` : esc(plate.label);
   return `<div class="plate plate--${esc(plate.tier)}${big ? ' plate--big' : ''}${plate.name ? '' : ' is-blank'}" role="img" aria-label="Licence plate: ${esc(plate.name || 'no name yet')}, ${foot}">
-    <span class="plate__band" aria-hidden="true"><span class="plate__band-mark">D</span></span>
+    <span class="plate__band" aria-hidden="true"><span class="plate__band-mark">${esc(SITE.mark)}</span></span>
     <span class="plate__body" aria-hidden="true">
       <span class="plate__name">${esc(name)}</span>
       <span class="plate__foot">${foot}</span>

@@ -29,7 +29,7 @@ test('every car and badge has a name and how-to', () => {
 });
 
 test('city map: secrets sit in stable areas, found ones light up, cleared areas glow', () => {
-  const qs = [{ id: 'a', secret: ['Haggis'] }, { id: 'b', secret: [{ answer: 'Quadball' }] }];
+  const qs = [{ id: 'a', roads: 1 }, { id: 'b', roads: 1 }];
   assert.equal(areaOfQuestion('a'), areaOfQuestion('a'));
   const m = cityMap(qs, ['a:Haggis'], 2);
   assert.equal(m.total, 2);

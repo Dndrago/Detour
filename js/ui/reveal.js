@@ -85,21 +85,22 @@ export async function splitRoads(host, { word, top3 = [], caughtRank = null, kin
 /**
  * The climb: your word rises up the popularity board, slowing near the top three.
  * It stops at its real place: below the line you're safe, above it you're caught.
- * opts: { word, rows: string[] (names by rank, index 0 = #1), finalRank: number (1-based), reduced }
+ * opts: { word, rows: string[] (names by rank, index 0 = #1), finalRank: number (1-based), cut (how many are banned), reduced }
  */
-export async function climb(host, { word, rows = [], finalRank, reduced = false, onTick = () => {} } = {}) {
+export async function climb(host, { word, rows = [], finalRank, cut = 3, reduced = false, onTick = () => {} } = {}) {
   const n = Math.max(finalRank + 1, Math.min(8, Math.max(rows.length, 6)));
   // Until the last beat the rows from 1st down to 4th (or your place, if lower) show ???, so the board never
   // gives your place away and never shows a wrong top three. Rows below that are already true.
-  const hidden = Math.max(finalRank, 4);
+  const hidden = Math.max(finalRank, cut + 1);
   const truth = Array.from({ length: n }, (_, k) => (k + 1 === finalRank ? '' : rows[k] || ''));
   const others = truth.map((t, k) => (k < hidden ? '???' : t));
   const wrap = document.createElement('div');
   wrap.className = `climb${reduced ? ' is-still' : ''}`;
   wrap.setAttribute('aria-hidden', 'true');
   wrap.style.setProperty('--rows', n);
-  wrap.innerHTML = `<ol class="climb__board">${truth.map((_, k) => `<li class="climb__row${k < 3 ? ' is-top' : ''}" data-rank="${k + 1}"><span class="climb__rank num">${k + 1}</span><span class="climb__name">${esc(short(others[k] || '', 16))}</span></li>`).join('')}</ol>
-    <span class="climb__line"><span>Top three</span></span>
+  wrap.style.setProperty('--cut', cut);
+  wrap.innerHTML = `<ol class="climb__board">${truth.map((_, k) => `<li class="climb__row${k < cut ? ' is-top' : ''}" data-rank="${k + 1}"><span class="climb__rank num">${k + 1}</span><span class="climb__name">${esc(short(others[k] || '', 16))}</span></li>`).join('')}</ol>
+    <span class="climb__line"><span>${cut === 5 ? 'Top five' : 'Top three'}</span></span>
     <span class="climb__chip"><span class="climb__chip-rank num"></span>${esc(short(word, 14))}</span>`;
   host.prepend(wrap);
   const chip = wrap.querySelector('.climb__chip');
@@ -113,7 +114,7 @@ export async function climb(host, { word, rows = [], finalRank, reduced = false,
   };
   const startR = n + 0.6;
   place(startR);
-  const hover = Math.max(finalRank, 4); // everyone near the top hangs at 4th before the last move
+  const hover = Math.max(finalRank, cut + 1); // everyone near the top hangs at the first safe place before the last move
   const crawl = (from, to, ms, ease) => new Promise((resolve) => {
     if (reduced) { place(to); resolve(); return; }
     const t0 = performance.now();

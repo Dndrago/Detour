@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+  <!-- head -->
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Privacy · {{name}}</title>
+  <meta name="description" content="What {{name}} keeps about you, which is not much.">
+  <link rel="stylesheet" href="/css/pages.css">
+  <script type="module" src="/js/page.js"></script>
+</head>
+<body class="page">
+  <main id="main">
+    <article class="words">
+      <h1>Privacy</h1>
+      <p class="soft">Last changed {{policyDate}}.</p>
+
+      <section class="card" aria-labelledby="short">
+        <h2 id="short">The short version</h2>
+        <ul>
+          <li>We don't ask for your name, email, age or school. There's no account.</li>
+          <li>We give your browser a random number so the game knows which runs are yours.</li>
+          <li>The name on your licence plate stays on your device. Don't use your real name anyway.</li>
+          <li>You choose whether to see ads. They're never picked based on you.</li>
+          <li>If you're under 18 and something here worries you, show it to an adult you trust.</li>
+        </ul>
+      </section>
+
+      <h2>What we keep</h2>
+      <ul>
+        <li><strong>A random number</strong>, saved in a cookie called "device". It lasts a year from your last run. The game can't work without it.</li>
+        <li><strong>Your runs</strong>: which questions you had, the answers you gave and how far you got. Endless drives are deleted after 7 days. Everything else is deleted after 13 months.</li>
+        <li><strong>If someone buys {{paidName}}</strong>: the unlock code, the amount, the date, Stripe's reference number and which devices use the code. We keep this for as long as the code works, and for up to 6 years after a sale if tax rules need it. Payments that are started and never finished are deleted after 7 days.</li>
+      </ul>
+      <p>Your settings, streak, licence plate and ad choice are saved in your browser and are not sent to us. Clearing your browser deletes them.</p>
+
+      <h2>Why we're allowed to</h2>
+      <p>We use the random number and your runs to provide the game and keep it fair, and purchase details to provide what was bought. That's a contract or our legitimate interest, depending on the case. Ads only run if you agree, and you can change your mind whenever you like.</p>
+
+      <h2>Who else is involved</h2>
+      <ul>
+        <li><strong>Cloudflare</strong> runs our website and database. Like any web host, it sees your internet address when you connect. We use it for a moment to stop anyone flooding the game, and we don't save it in our database.</li>
+        <li><strong>Stripe</strong> takes payments on its own page. It sees the payer's card, name and email. We never see the card.</li>
+        <li><strong>Google</strong> shows ads, only if you said yes. It then sees your internet address and saves cookies to count ads and stop fraud. We tell Google to treat everyone here as a child and not to personalise ads.</li>
+        <li><strong>Ko-fi</strong> handles tips on its own site, if you follow that link.</li>
+      </ul>
+      <p>Some of these companies work outside the UK. They use the safeguards UK law asks for. We don't sell anything about you to anyone.</p>
+
+      <h2>Changing your ad choice</h2>
+      <p>When the site has ads, "Ad choice" at the bottom of every page changes it. "No thanks" means no ads at all, and the game stays the same.</p>
+
+      <h2>Your rights</h2>
+      <p>You, or a parent, can ask to see what we hold, correct it or delete it. Because we don't know who you are, we'll need the unlock code or the value of your "device" cookie to find it. {{contactLine}}</p>
+      <p>If we don't put something right, you can complain to the <a href="https://ico.org.uk/make-a-complaint/" rel="noopener">Information Commissioner's Office</a>.</p>
+      <p>{{sellerLine}}</p>
+    </article>
+    <!-- foot -->
+  </main>
+</body>
+</html>

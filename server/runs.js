@@ -1,0 +1,363 @@
+// Runs: start or carry on, ask a question, judge an answer. The server owns the clock and the answers;
+// the browser only ever sees the question on screen, and an answer list once that run is over.
+import { createRun, blockedFromSummary } from '../js/game/run.js';
+import { matchAnswer } from '../js/game/match.js';
+import { timersFor } from '../js/game/districts.js';
+import { secretOdds, formatOdds } from '../js/game/odds.js';
+import { ApiError, randomHex, log } from './http.js';
+import { runNumberFor, dailyIds, pastRuns, spoilsDaily, endlessIds, rushQuestion, questionsFor, beyondIds, beyondOut } from './content.js';
+
+export const FREE_REDEMPTIONS = 1;
+export const TANK_REDEMPTIONS = 3;
+export const BEYOND_TRIES = 3;
+/** Kindness for slow connections: the browser's own timer is the one players see. */
+const GRACE_MS = 2500;
+const PAUSE_MS = 3000;
+const CAUGHT = new Set(['gridlocked', 'outoffuel']);
+const FRESH = { index: 0, safeCount: 0, status: 'playing', answers: [] };
+
+const engineMode = (mode) => (mode === 'past' ? 'yesterday' : mode);
+
+export async function hasTank(db, device) {
+  if (!device) return false;
+  const row = await db.prepare(
+    `SELECT 1 AS yes FROM purchase_devices d JOIN purchases p ON p.id = d.purchase_id
+     WHERE d.device_id = ? AND p.status = 'paid' LIMIT 1`,
+  ).bind(device).first();
+  return !!row;
+}
+
+/* ---------- Loading and saving ---------- */
+
+const runsOf = async (db, device, mode, runNumber) =>
+  (await db.prepare('SELECT * FROM runs WHERE device_id = ? AND mode = ? AND run_number = ? ORDER BY attempt').bind(device, mode, runNumber).all()).results;
+
+async function ownRun(db, device, id) {
+  if (typeof id !== 'string' || !/^[0-9a-f]{32}$/.test(id)) throw new ApiError(404, 'no_run', "We can't find that run.");
+  const row = device && await db.prepare('SELECT * FROM runs WHERE id = ? AND device_id = ?').bind(id, device).first();
+  if (!row) throw new ApiError(404, 'no_run', "We can't find that run.");
+  return row;
+}
+
+function questionsOf(row) {
+  const list = questionsFor(JSON.parse(row.question_ids));
+  return row.variant === 'rush' ? list.map(rushQuestion) : list;
+}
+
+/** Rebuilds the game's own state machine from a saved row. */
+function revive(row, { blocked = {}, now } = {}) {
+  const questions = questionsOf(row);
+  const run = createRun({
+    questions, blocked, now: () => now, mode: engineMode(row.mode), timeLimit: timersFor(row.mode, row.variant),
+    resume: { state: JSON.parse(row.state), questionStartedAt: row.asked_at === null ? now : row.asked_at + (row.pause_used ? PAUSE_MS : 0) },
+  });
+  return { run, questions };
+}
+
+/** Writes a run back only if nobody else changed it first (a double tap, or two tabs). */
+async function save(db, row, patch) {
+  const next = { ...row, ...patch };
+  const res = await db.prepare(
+    `UPDATE runs SET state = ?, status = ?, asked_at = ?, pause_used = ?, revealed = ?, ended_at = ?, version = version + 1
+     WHERE id = ? AND version = ?`,
+  ).bind(next.state, next.status, next.asked_at, next.pause_used, next.revealed, next.ended_at, row.id, row.version).run();
+  if (res.meta.changes !== 1) throw new ApiError(409, 'run_moved_on', 'That run moved on in another tab.');
+  return { ...next, version: row.version + 1 };
+}
+
+function finishedPatch(run, now) {
+  const s = run.state;
+  const ended = s.status !== 'playing';
+  return { state: JSON.stringify(s), status: s.status, asked_at: null, pause_used: 0, ended_at: ended ? now : null };
+}
+
+/** Answers used earlier on the same questions, which later tries can't repeat. */
+function blockedBy(rows) {
+  const out = {};
+  for (const row of rows) {
+    for (const [id, keys] of Object.entries(blockedFromSummary({ answers: JSON.parse(row.state).answers }))) {
+      out[id] = [...new Set([...(out[id] || []), ...keys])];
+    }
+  }
+  return out;
+}
+
+async function blockedFor(db, row) {
+  if (row.mode === 'redemption') {
+    const earlier = (await runsOf(db, row.device_id, 'redemption', row.run_number)).filter((r) => r.attempt < row.attempt);
+    return blockedBy([...await runsOf(db, row.device_id, 'daily', row.run_number), ...earlier]);
+  }
+  if (row.mode === 'beyond') return blockedBy((await runsOf(db, row.device_id, 'beyond', row.run_number)).filter((r) => r.attempt < row.attempt));
+  return {};
+}
+
+/* ---------- What the browser sees ---------- */
+
+/** Redemption for one day: how many goes are left, and whether one is under way. */
+export function redemptionState(daily, redemptions, tank) {
+  const limit = tank ? TANK_REDEMPTIONS : FREE_REDEMPTIONS;
+  const used = redemptions.length;
+  const playing = redemptions.find((r) => r.status === 'playing');
+  const escaped = redemptions.some((r) => r.status === 'escaped');
+  const caught = !!daily && CAUGHT.has(daily.status);
+  const left = caught && !daily.revealed && !escaped ? Math.max(0, limit - used) : 0;
+  return { limit, used, left, playing: !!playing, open: !!playing || left > 0 };
+}
+
+/** The question that ended a run, with its answers unless they would spoil another try. */
+function caughtView(run, questions, hide) {
+  const s = run.state;
+  if (!CAUGHT.has(s.status)) return null;
+  const q = questions[s.index];
+  if (hide) return { prompt: q.prompt, hidden: true };
+  return { prompt: q.prompt, hidden: false, top: q.top3.map((e) => e.answer), safe: q.used.slice(0, 5).map((e) => e.answer) };
+}
+
+function withOdds(answers, questions) {
+  const byId = new Map(questions.map((q) => [q.id, q]));
+  return answers.map((a) => (a.road === 'secret' ? { ...a, odds: secretOdds(byId.get(a.questionId), a.answer) } : a));
+}
+
+function view(row, run, questions, { hide = false } = {}) {
+  const s = run.state;
+  const summary = run.summary();
+  const base = {
+    id: row.id, mode: row.mode, variant: row.variant, runNumber: row.run_number, attempt: row.attempt,
+    status: s.status, index: s.index, safeCount: s.safeCount, total: row.mode === 'endless' ? null : questions.length,
+    stars: summary.stars, goldStars: summary.goldStars, roads: summary.roads, banned: row.variant === 'rush' ? 5 : 3,
+    asked: row.asked_at !== null,
+  };
+  if (s.status === 'playing') return base;
+  return { ...base, summary: { ...summary, variant: row.variant, answers: withOdds(summary.answers, questions) }, caught: caughtView(run, questions, hide) };
+}
+
+/** A finished run's answers stay hidden while the player still has another go at the same questions. */
+async function mustHide(db, row, tank) {
+  if (row.status === 'playing') return false;
+  if (row.mode === 'beyond') return row.status !== 'escaped' && row.attempt < BEYOND_TRIES;
+  if (row.mode !== 'daily' && row.mode !== 'redemption') return false;
+  const daily = row.mode === 'daily' ? row : (await runsOf(db, row.device_id, 'daily', row.run_number))[0];
+  return redemptionState(daily, await runsOf(db, row.device_id, 'redemption', row.run_number), tank).open;
+}
+
+async function present(db, row, tank, now) {
+  const { run, questions } = revive(row, { now });
+  return view(row, run, questions, { hide: await mustHide(db, row, tank) });
+}
+
+/* ---------- Commands ---------- */
+
+async function insertRun(db, { device, mode, runNumber, attempt, variant = 'normal', ids, now }) {
+  const id = randomHex(16);
+  await db.prepare(
+    `INSERT INTO runs (id, device_id, mode, run_number, attempt, variant, question_ids, state, status, created_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'playing', ?) ON CONFLICT (device_id, mode, run_number, attempt) DO NOTHING`,
+  ).bind(id, device, mode, runNumber, attempt, variant, JSON.stringify(ids), JSON.stringify(FRESH), now).run();
+  // If two tabs raced, both land on the one row that won.
+  const row = await db.prepare('SELECT * FROM runs WHERE device_id = ? AND mode = ? AND run_number = ? AND attempt = ?').bind(device, mode, runNumber, attempt).first();
+  if (row.id === id) log('run_started', { mode, variant, attempt });
+  return row;
+}
+
+const needTank = () => new ApiError(402, 'tank_needed', 'That one comes with the paid version.');
+
+/** Starts a run, or returns the one already going (or already finished) for modes with a limit. */
+export async function startRun(db, device, body, now) {
+  const today = runNumberFor(body.date, now);
+  const tank = await hasTank(db, device);
+  const { mode } = body;
+  let row;
+
+  if (mode === 'daily') {
+    row = (await runsOf(db, device, 'daily', today))[0]
+      || await insertRun(db, { device, mode, runNumber: today, attempt: 1, ids: dailyIds(today), now });
+  } else if (mode === 'redemption') {
+    const daily = (await runsOf(db, device, 'daily', today))[0];
+    const tries = await runsOf(db, device, 'redemption', today);
+    const state = redemptionState(daily, tries, tank);
+    row = tries.find((r) => r.status === 'playing');
+    if (!row) {
+      if (!state.open) throw new ApiError(409, 'no_redemption', 'No redemption run left today.');
+      row = await insertRun(db, { device, mode, runNumber: today, attempt: tries.length + 1, ids: dailyIds(today), now });
+    }
+  } else if (mode === 'past') {
+    const n = body.run;
+    const warmUp = today === 1 && n === 0;
+    if (!warmUp && !pastRuns(today).includes(n)) {
+      if (Number.isInteger(n) && n > 0 && n < today && spoilsDaily(n, today)) throw new ApiError(409, 'run_resting', "That run is resting. Its questions are in this week's daily run.");
+      throw new ApiError(404, 'no_run', "We can't find that run.");
+    }
+    if (!warmUp && n !== today - 1 && !tank) throw needTank();
+    row = (await runsOf(db, device, 'past', n))[0]
+      || await insertRun(db, { device, mode, runNumber: n, attempt: 1, ids: dailyIds(n), now });
+  } else if (mode === 'endless') {
+    const variant = body.variant ?? 'normal';
+    if (!['normal', 'calm', 'rush'].includes(variant)) throw new ApiError(400, 'bad_request', 'Unknown kind of Endless drive.');
+    if (variant === 'rush' && !tank) throw needTank();
+    const last = await db.prepare("SELECT MAX(attempt) AS n FROM runs WHERE device_id = ? AND mode = 'endless' AND run_number = 0").bind(device).first();
+    row = await insertRun(db, { device, mode, runNumber: 0, attempt: (last?.n || 0) + 1, variant, ids: endlessIds(today, variant), now });
+  } else if (mode === 'beyond') {
+    if (!tank) throw needTank();
+    const set = body.run;
+    if (!Number.isInteger(set) || set < 1 || set > beyondOut(body.date)) throw new ApiError(404, 'no_run', "That drive isn't out yet.");
+    const tries = await runsOf(db, device, 'beyond', set);
+    const last = tries[tries.length - 1];
+    if (last && (last.status === 'playing' || last.status === 'escaped' || tries.length >= BEYOND_TRIES)) row = last;
+    else row = await insertRun(db, { device, mode, runNumber: set, attempt: tries.length + 1, ids: beyondIds(set), now });
+  } else {
+    throw new ApiError(400, 'bad_request', 'Unknown kind of run.');
+  }
+  return { run: await present(db, row, tank, now) };
+}
+
+const limitMs = (row) => {
+  const seconds = timersFor(row.mode, row.variant)(Math.min(JSON.parse(row.state).index, 9));
+  return seconds === null ? null : seconds * 1000;
+};
+const deadline = (row) => {
+  const ms = limitMs(row);
+  return ms === null || row.asked_at === null ? Infinity : row.asked_at + ms + (row.pause_used ? PAUSE_MS : 0);
+};
+
+async function runOut(db, row, now) {
+  const { run } = revive(row, { now });
+  run.timeout();
+  const saved = await save(db, row, finishedPatch(run, now));
+  log('run_ended', { mode: row.mode, variant: row.variant, status: 'outoffuel', safe: run.state.safeCount });
+  return saved;
+}
+
+/** Shows the current question. The clock starts the first time it is asked for; asking again just reads it. */
+export async function askQuestion(db, device, id, now) {
+  let row = await ownRun(db, device, id);
+  const tank = await hasTank(db, device);
+  if (row.status !== 'playing') return { run: await present(db, row, tank, now) };
+  if (now > deadline(row) + GRACE_MS) {
+    row = await runOut(db, row, now);
+    return { run: await present(db, row, tank, now) };
+  }
+  if (row.asked_at === null) row = await save(db, row, { asked_at: now });
+  const { run, questions } = revive(row, { now });
+  const limit = limitMs(row);
+  return {
+    run: view(row, run, questions),
+    question: {
+      prompt: run.current().prompt,
+      limit: limit === null ? null : limit / 1000,
+      left: limit === null ? null : Math.min(limit, Math.max(0, deadline(row) - now)),
+    },
+  };
+}
+
+/** The names the reveal animation needs, and no more. */
+function revealFor(q, res) {
+  const top = q.top3.map((e) => e.answer);
+  const names = [...top, ...q.used.map((e) => e.answer)];
+  const rank = res.result === 'banned' ? res.rank : res.road === 'close' ? 1 + names.indexOf(res.answer) : null;
+  return { top, rank, rows: rank ? names.slice(0, Math.max(rank + 1, 8)) : top };
+}
+
+export async function answer(db, device, id, body, now) {
+  let row = await ownRun(db, device, id);
+  const tank = await hasTank(db, device);
+  const input = body.input;
+  if (typeof input !== 'string' || input.length > 80) throw new ApiError(400, 'bad_request', 'That answer is too long.');
+  if (body.index !== JSON.parse(row.state).index || row.status !== 'playing') throw new ApiError(409, 'run_moved_on', 'That run moved on in another tab.');
+  if (row.asked_at === null) throw new ApiError(409, 'not_asked', 'Ask for the question first.');
+  if (now > deadline(row) + GRACE_MS) {
+    row = await runOut(db, row, now);
+    return { result: 'late', run: await present(db, row, tank, now) };
+  }
+
+  const { run, questions } = revive(row, { blocked: await blockedFor(db, row), now });
+  const q = run.current();
+  let as;
+  if (body.as !== undefined) {
+    // "Did you mean…?" may only pick something this very input was offered.
+    const offered = matchAnswer(input, q).candidates || [];
+    as = offered.find((c) => c.answer === body.as)?.answer;
+    if (!as) throw new ApiError(400, 'bad_request', 'That was not one of the choices.');
+  }
+  const res = run.submit(input, as ? { as } : {});
+
+  if (res.result === 'empty') return { result: 'empty' };
+  if (res.result === 'unclear') {
+    const pause = !row.pause_used && limitMs(row) !== null;
+    if (pause) await save(db, row, { pause_used: 1 });
+    return { result: 'unclear', candidates: res.candidates.map((c) => c.answer), pause };
+  }
+  if (res.result === 'blocked') return { result: 'blocked', answer: res.answer };
+  if (res.result === 'deadend') {
+    await save(db, row, { state: JSON.stringify(run.state) });
+    return { result: 'deadend' };
+  }
+
+  row = await save(db, row, finishedPatch(run, now));
+  if (row.status !== 'playing') log('run_ended', { mode: row.mode, variant: row.variant, status: row.status, safe: run.state.safeCount });
+  const odds = res.road === 'secret' ? formatOdds(secretOdds(q, res.answer)) : null;
+  return {
+    result: res.result, answer: res.answer, rank: res.rank, road: res.road, odds,
+    reveal: revealFor(q, res), run: view(row, run, questions, { hide: await mustHide(db, row, tank) }),
+  };
+}
+
+/** The browser's timer reached zero. Giving up early is allowed; staying late is not. */
+export async function timeUp(db, device, id, now) {
+  let row = await ownRun(db, device, id);
+  if (row.status === 'playing' && row.asked_at !== null && limitMs(row) !== null) row = await runOut(db, row, now);
+  return { run: await present(db, row, await hasTank(db, device), now) };
+}
+
+/** "Show me the answers": gives up any redemption runs left today. */
+export async function revealAnswers(db, device, id, now) {
+  let row = await ownRun(db, device, id);
+  if (row.mode !== 'daily' || !CAUGHT.has(row.status)) throw new ApiError(409, 'nothing_to_show', 'There is nothing to show yet.');
+  const playing = (await runsOf(db, device, 'redemption', row.run_number)).some((r) => r.status === 'playing');
+  if (playing) throw new ApiError(409, 'redemption_going', 'Finish your redemption run first.');
+  if (!row.revealed) row = await save(db, row, { revealed: 1 });
+  return { run: await present(db, row, await hasTank(db, device), now) };
+}
+
+/* ---------- State for the pages ---------- */
+
+const brief = (row) => (row ? { status: row.status, safeCount: JSON.parse(row.state).safeCount } : null);
+
+export async function stateFor(db, device, date, now) {
+  const today = runNumberFor(date, now);
+  const tank = await hasTank(db, device);
+  const rows = device ? (await db.prepare(
+    `SELECT * FROM runs WHERE device_id = ? AND (
+       (mode IN ('daily', 'redemption') AND run_number = ?) OR mode IN ('past', 'beyond')) ORDER BY attempt`,
+  ).bind(device, today).all()).results : [];
+  const of = (mode, n) => rows.filter((r) => r.mode === mode && r.run_number === n);
+  const daily = of('daily', today)[0] || null;
+  const redemptions = of('redemption', today);
+  const lastRedemption = redemptions.filter((r) => r.status !== 'playing').pop();
+  const yesterday = today === 1 ? 0 : today - 1;
+  const show = (row) => (row ? present(db, row, tank, now) : null);
+  const beyond = [];
+  for (let n = beyondOut(date); n >= 1; n--) {
+    const tries = of('beyond', n);
+    beyond.push({ run: n, tries: tries.length, limit: BEYOND_TRIES, playing: tries.some((t) => t.status === 'playing'), best: tries.reduce((m, t) => Math.max(m, JSON.parse(t.state).safeCount), 0), escaped: tries.some((t) => t.status === 'escaped') });
+  }
+  return {
+    today,
+    tank,
+    daily: await show(daily),
+    redemption: { ...redemptionState(daily, redemptions, tank), last: await show(lastRedemption) },
+    yesterday: { run: yesterday, ...(await show(of('past', yesterday)[0]) ? { played: await show(of('past', yesterday)[0]) } : { played: null }) },
+    past: pastRuns(today).slice(0, 400).map((n) => ({ run: n, played: brief(of('past', n)[0]) })),
+    beyond,
+  };
+}
+
+/** Nightly tidy-up, matching what the privacy page promises. */
+export async function tidy(db, now) {
+  const DAY = 24 * 60 * 60 * 1000;
+  const res = await db.batch([
+    db.prepare("DELETE FROM runs WHERE mode = 'endless' AND created_at < ?").bind(now - 7 * DAY),
+    db.prepare('DELETE FROM runs WHERE created_at < ?').bind(now - 395 * DAY),
+    db.prepare("DELETE FROM purchases WHERE status = 'pending' AND created_at < ?").bind(now - 7 * DAY),
+  ]);
+  log('tidied', { endless: res[0].meta.changes, runs: res[1].meta.changes, checkouts: res[2].meta.changes });
+}

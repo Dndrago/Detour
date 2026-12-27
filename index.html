@@ -1,17 +1,10 @@
 <!doctype html>
 <html lang="en-GB">
 <head>
-  <meta charset="utf-8">
+  <!-- head -->
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Detour: the daily word game. Don't say what everyone says.</title>
+  <title>{{name}}: the daily word game. Don't say what everyone says.</title>
   <meta name="description" content="Say what other people said. Just not what everyone said. Ten questions a day. Most drivers never leave the city.">
-  <meta name="theme-color" content="#232A56">
-  <link rel="icon" href="./favicon.svg" type="image/svg+xml">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;700&family=Overpass:wght@700;800&display=swap">
-  <link rel="stylesheet" href="./css/tokens.css">
-  <link rel="stylesheet" href="./css/base.css">
   <link rel="stylesheet" href="./css/home.css">
   <script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
   <script type="module" src="./js/home.js"></script>
@@ -30,7 +23,7 @@
     <!-- Stop 0: Downtown rooftops over the jammed avenue -->
     <section class="stop stop--arrival" data-stop="0" aria-labelledby="hero-title">
       <div class="arrival">
-        <h1 class="arrival__mark" id="hero-title">Detour</h1>
+        <h1 class="arrival__mark" id="hero-title">{{name}}</h1>
         <p class="arrival__pitch">Say what other people said. Just not what everyone said.</p>
         <p class="arrival__warn">Most drivers never leave the city.</p>
         <div class="arrival__cta">
@@ -137,7 +130,12 @@
         <p class="open__endless"><a class="link-btn" href="./play.html?mode=endless">Or try Endless</a> <a class="link-btn" href="./play.html?mode=yesterday" data-yesterday>Play yesterday's run</a></p>
         <div class="open__route" id="route-line" aria-label="The six districts, in order"></div>
       </div>
-      <footer class="foot"><p>Detour is free. Same ten questions for everyone, every day. Endless is there when one run isn't enough.</p></footer>
+      <section class="tank-note" aria-labelledby="tank-h">
+        <h2 class="tank-note__title" id="tank-h">{{paidName}}</h2>
+        <p id="tank-line">The coast, the desert, outer space. {{priceLabel}} once, and no ads.</p>
+        <a class="btn btn--quiet btn--small" id="tank-link" href="/full-tank"><span>See what's in it</span></a>
+      </section>
+      <!-- foot -->
     </section>
   </main>
 </body>

@@ -19,6 +19,10 @@ const CAUGHT = {
     'Third place. Caught by a bumper.',
   ],
 };
+const RUSH = [ // fourth or fifth in Rush Hour
+  '{answer} would have been safe on a normal day. This is Rush Hour.',
+  'Safe most days. Not at this time of night.',
+];
 const FUEL = [
   'The fuel ran out. It usually does.',
   'Out of fuel. Out of ideas.',
@@ -43,14 +47,17 @@ function pick(list, seed) {
 export function tauntFor(end, seed = 0) {
   if (!end || end.status === 'escaped' || end.status === 'cleared') return null;
   if (end.status === 'outoffuel') return pick(FUEL, seed);
-  const rank = [1, 2, 3].includes(end.rank) ? end.rank : 1;
   const answer = end.answer ? String(end.answer) : 'That';
+  if (end.rank > 3) return pick(RUSH, seed).replaceAll('{answer}', answer);
+  const rank = [1, 2, 3].includes(end.rank) ? end.rank : 1;
   const pool = end.safeCount === 0 && rank === 1 ? [...CAUGHT[1], ...EARLY] : CAUGHT[rank];
   return pick(pool, seed).replaceAll('{answer}', answer);
 }
 
-/** The one line under the gridlock: how far from safe the answer was. */
-export function placesFromSafe(rank) {
+/** The one line under the gridlock: how far from safe the answer was.
+ *  `cut` is how many answers are banned: three, or five in Rush Hour. */
+export function placesFromSafe(rank, cut = 3) {
+  if (cut !== 3) return rank === 1 ? 'The #1 answer. Everyone said it.' : `#${rank} answer. The top ${cut === 5 ? 'five' : cut} are banned.`;
   if (rank === 3) return '#3 answer. One place from safe.';
   if (rank === 2) return '#2 answer. Two places from safe.';
   return 'The #1 answer. Everyone said it.';

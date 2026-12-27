@@ -1,0 +1,6 @@
+# Copy to .dev.vars for local testing. .dev.vars is never committed.
+ADS_MODE=placeholder
+STRIPE_SECRET_KEY=sk_test_replace_me
+STRIPE_WEBHOOK_SECRET=whsec_replace_me
+# Only for the automated tests, which run a pretend Stripe on this machine:
+# STRIPE_API_BASE=http://127.0.0.1:4790

@@ -1,13 +1,13 @@
 // One run (daily or endless): a state machine over a question list. Pure, clock injected.
 import { matchAnswer, answerByName } from './match.js';
 import { normalize } from './normalize.js';
-import { districtFor, timeLimitFor, ENDLESS_DISTRICT } from './districts.js';
+import { districtFor, timeLimitFor, ENDLESS_DISTRICT, beyondFor } from './districts.js';
 
 /** Redemption is offered only when the daily run ended on this 1-based question number or earlier. */
 export const REDEMPTION_MAX_QUESTION = Infinity;
 
 const CAUGHT = new Set(['gridlocked', 'outoffuel']);
-const MODES = new Set(['daily', 'endless', 'redemption', 'yesterday']);
+const MODES = new Set(['daily', 'endless', 'redemption', 'yesterday', 'beyond']);
 
 /** True when the daily run was caught (gridlock or out of fuel) within the cut-off and redemption is not declined or used. */
 export function redemptionAvailable(dailySummary, { declined = false, used = false, maxQuestion = REDEMPTION_MAX_QUESTION } = {}) {
@@ -36,15 +36,23 @@ const ENDED = new Set(['gridlocked', 'outoffuel', 'escaped', 'cleared']);
  * mode 'endless': goes until gridlock or out of fuel; 'cleared' if the question list runs out.
  * mode 'redemption': like daily, but answers in `blocked[questionId]` return result 'blocked' (no advance, not recorded).
  * mode 'yesterday': exactly like daily, reported as 'yesterday'.
+ * mode 'beyond': like daily, through the areas outside the city. Blocked answers work as in redemption.
+ * `timeLimit(index)` gives the seconds for a question (null for no timer).
+ * `resume: { state, questionStartedAt }` carries on a run saved earlier (the server does this on every answer).
  */
-export function createRun({ questions, mode = 'daily', blocked = {}, now = () => Date.now() } = {}) {
+export function createRun({ questions, mode = 'daily', blocked = {}, now = () => Date.now(), timeLimit = timeLimitFor, resume = null } = {}) {
   if (!Array.isArray(questions) || questions.length === 0) throw new Error('createRun: questions must be a non-empty array');
   const total = questions.length;
   const runMode = MODES.has(mode) ? mode : 'daily';
-  const districtOf = runMode === 'endless' ? ENDLESS_DISTRICT : districtFor;
-  const s = { index: 0, safeCount: 0, status: 'ready', answers: [] };
-  let questionStartedAt = null;
+  const districtOf = runMode === 'endless' ? ENDLESS_DISTRICT : runMode === 'beyond' ? beyondFor : districtFor;
+  const s = resume?.state ? structuredClone(resume.state) : { index: 0, safeCount: 0, status: 'ready', answers: [] };
+  let questionStartedAt = resume?.questionStartedAt ?? null;
   let endedOn = null;
+  if (s.status === 'outoffuel') endedOn = { prompt: questions[s.index].prompt, input: null, answer: null, rank: null };
+  if (s.status === 'gridlocked') {
+    const last = s.answers[s.answers.length - 1];
+    endedOn = { prompt: last.prompt, input: last.input, answer: last.answer, rank: last.rank };
+  }
 
   const copyState = () => ({ ...s, answers: s.answers.map((a) => ({ ...a })) });
   const current = () => (s.index < total ? questions[s.index] : null);
@@ -71,7 +79,7 @@ export function createRun({ questions, mode = 'daily', blocked = {}, now = () =>
       const before = districtOf(s.safeCount);
       if (result === 'empty') return { result, answer, rank, road, status: s.status, districtChanged: false, district: before };
       if (result === 'unclear') return { result, answer: null, rank: null, road: null, via, candidates: m.candidates, status: s.status, districtChanged: false, district: before };
-      if (runMode === 'redemption') {
+      if (runMode === 'redemption' || runMode === 'beyond') {
         const keys = Array.isArray(blocked?.[q.id]) ? blocked[q.id] : [];
         if (keys.includes(normalize(input)) || (answer && keys.includes(normalize(answer)))) {
           return { result: 'blocked', answer, rank: null, road: null, status: s.status, districtChanged: false, district: before };
@@ -99,7 +107,7 @@ export function createRun({ questions, mode = 'daily', blocked = {}, now = () =>
       endedOn = { prompt: current().prompt, input: null, answer: null, rank: null };
       return s.status;
     },
-    timeLimit() { return timeLimitFor(Math.min(s.index, 9)); },
+    timeLimit() { return timeLimit(Math.min(s.index, 9)); },
     summary() {
       const safe = s.answers.filter((a) => a.result === 'safe');
       const roads = safe.map((a) => a.road);

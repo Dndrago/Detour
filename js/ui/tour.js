@@ -84,7 +84,7 @@ export function playTour({ world = null, playHref = './play.html', skipHref = nu
     root.className = `tour${reduced ? ' is-still' : ''}`;
     root.setAttribute('role', 'dialog');
     root.setAttribute('aria-modal', 'true');
-    root.setAttribute('aria-label', 'Detour tour');
+    root.setAttribute('aria-label', 'Tour');
     root.innerHTML = `
       <div class="tour__grade" aria-hidden="true"></div>
       <div class="tour__shade" aria-hidden="true"></div>

@@ -33,6 +33,11 @@ export function getDaily({ date = new Date(), questions, days, launchDate, dayIn
   return { runNumber, dayIndex, dateKey: key, questions: list };
 }
 
+/** Today's run number on the player's calendar. The first day is run 1. */
+export function runNumberOn(date, launchDate) {
+  return Math.max(1, dayNumber(dateKey(date)) - dayNumber(launchDate) + 1);
+}
+
 /** Milliseconds from `now` until the next local midnight. */
 export function msUntilNextRun(now = new Date()) {
   const d = new Date(now);

@@ -2,7 +2,8 @@
 import { icons } from './icons.js';
 import { setSoundEnabled, unlockOnFirstGesture, sound } from './sound.js';
 import { openCity } from './city.js';
-import { QUESTIONS, DEMO_QUESTION } from '../data/questions.js';
+import { CATALOG } from '../data/catalog.js';
+import { SITE } from '../site.js';
 import { DISTRICTS } from '../game/districts.js';
 import { prefersReducedMotion } from './motion.js';
 
@@ -50,7 +51,7 @@ export function mountChrome({ store, districts = [], homeHref = './', runNumber,
   const bar = document.createElement('header');
   bar.className = 'topbar';
   bar.innerHTML = `
-    <a class="wordmark" href="${homeHref}" aria-label="Detour home"><span class="wordmark__dot" aria-hidden="true"></span>Detour</a>
+    <a class="wordmark" href="${homeHref}" aria-label="${esc(SITE.name)} home"><span class="wordmark__dot" aria-hidden="true"></span>${esc(SITE.name)}</a>
     <nav class="topbar__nav" aria-label="Game">
       <button class="topbar__btn" type="button" data-open="streak">${icons.streak}<span>Streak <span class="count num" data-streak>0</span></span></button>
       <button class="topbar__btn" type="button" data-city>${icons.map}<span>Your city</span></button>
@@ -71,10 +72,10 @@ export function mountChrome({ store, districts = [], homeHref = './', runNumber,
     </ul>
     <ul class="rule-lines rule-lines--more">
       <li><span class="rule-ico rule-ico--star" aria-hidden="true">${icons.star}</span><span><strong>Close calls earn stars.</strong> Just below the top three? Star. <strong>Secret answers</strong> open a secret road and a gold star. <strong>Rare answers</strong> take a back alley: safe, no star.</span></li>
-      <li><span class="rule-ico" aria-hidden="true">${icons.loop}</span><span><strong>One run a day counts.</strong> Gridlocked? You get one redemption run with your old answers blocked. Yesterday's run and Endless don't count for your streak.</span></li>
+      <li><span class="rule-ico" aria-hidden="true">${icons.loop}</span><span><strong>One run a day counts.</strong> Gridlocked? You get a redemption run with your old answers blocked. Yesterday's run and Endless don't count for your streak.</span></li>
     </ul>
     <p style="margin-top:20px;color:var(--white-soft);font-size:var(--t-sm)">Ten questions a day, the same for everyone. You get less fuel the further you go. Furthest area wins, then most stars.</p>
-    <a class="btn btn--quiet howto-tour" href="./index.html?tour=1" data-tour-again><span>Watch the tour again</span></a>`);
+    <a class="btn btn--quiet howto-tour" href="/?tour=1" data-tour-again><span>Watch the tour again</span></a>`);
 
   const settings = dialog('settings', `
     <div class="sheet__head"><h2 id="settings-title">Settings</h2>${closeBtn}</div>
@@ -118,7 +119,7 @@ export function mountChrome({ store, districts = [], homeHref = './', runNumber,
     if (!b) return;
     const info = safeCall(() => store.plateInfo(), {}) || {};
     const bestIndex = info.escapedOn ? 5 : (DISTRICTS.find((d) => d.id === info.bestDistrictId)?.index ?? -1);
-    openCity(store, { questions: QUESTIONS.filter((q) => q.id !== DEMO_QUESTION), bestIndex, tab: b.dataset.city || 'map', onCar: (id) => dispatchEvent(new CustomEvent('detour:car', { detail: id })) });
+    openCity(store, { questions: CATALOG, bestIndex, tab: b.dataset.city || 'map', onCar: (id) => dispatchEvent(new CustomEvent('detour:car', { detail: id })) });
   });
 
   bar.querySelectorAll('[data-open]').forEach((btn) => {
@@ -166,7 +167,7 @@ export function mountChrome({ store, districts = [], homeHref = './', runNumber,
     settings.querySelector('[data-setting="scares"]').checked = s.scares !== false;
     settings.querySelector('[data-rm-note]').textContent = prefersReducedMotion()
       ? 'On. Your device asks for less motion, so the city keeps still.'
-      : 'Off. Detour follows your device. Turn on "Reduce motion" in your device settings to keep the city still.';
+      : 'Off. The game follows your device. Turn on "Reduce motion" in your device settings to keep the city still.';
   }
 
   function syncStreak() {
@@ -186,7 +187,7 @@ export function mountChrome({ store, districts = [], homeHref = './', runNumber,
   }
   refresh();
 
-  return { bar, refresh, openHowTo: () => howto.showModal() };
+  return { bar, refresh, setRun(n) { runNumber = n; refresh(); }, openHowTo: () => howto.showModal() };
 }
 
 function dialog(id, inner) {

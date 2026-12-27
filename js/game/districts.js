@@ -33,3 +33,30 @@ export function timeLimitFor(questionIndex) {
   const i = Math.min(Math.max(Math.trunc(Number(questionIndex) || 0), 0), TIMERS.length - 1);
   return TIMERS[i];
 }
+
+/** Outside the city: the three areas of Beyond the City, and the end of the road. */
+export const BEYOND = Object.freeze([
+  { id: 'coast', name: 'The Coast', minSafe: 0 },
+  { id: 'desert', name: 'The Desert', minSafe: 3 },
+  { id: 'space', name: 'Outer Space', minSafe: 6 },
+  { id: 'stars', name: 'The Last Star', minSafe: 10 },
+].map((d, index) => Object.freeze({ ...d, index })));
+
+export function beyondFor(safeCount) {
+  const n = Number.isFinite(safeCount) ? safeCount : 0;
+  let found = BEYOND[0];
+  for (const d of BEYOND) if (n >= d.minSafe) found = d;
+  return found;
+}
+
+const BEYOND_TIMERS = Object.freeze([14, 14, 14, 12, 12, 12, 11, 11, 10, 10]);
+const RUSH_TIMERS = Object.freeze([10, 10, 10, 9, 9, 8, 8, 7, 7, 7]);
+const at = (list, i) => list[Math.min(Math.max(Math.trunc(Number(i) || 0), 0), list.length - 1)];
+
+/** Seconds per question for a mode and variant. Null means no timer. */
+export function timersFor(mode, variant = 'normal') {
+  if (mode === 'beyond') return (i) => at(BEYOND_TIMERS, i);
+  if (variant === 'calm') return () => null;
+  if (variant === 'rush') return (i) => at(RUSH_TIMERS, i);
+  return timeLimitFor;
+}

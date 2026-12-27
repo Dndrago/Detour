@@ -1,17 +1,10 @@
 <!doctype html>
 <html lang="en-GB">
 <head>
-  <meta charset="utf-8">
+  <!-- head -->
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=overlays-content">
-  <title>Today's run · Detour</title>
-  <meta name="description" content="Today's Detour run. Ten questions. Say what others said. Never the top three.">
-  <meta name="theme-color" content="#232A56">
-  <link rel="icon" href="./favicon.svg" type="image/svg+xml">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;700&family=Overpass:wght@700;800&display=swap">
-  <link rel="stylesheet" href="./css/tokens.css">
-  <link rel="stylesheet" href="./css/base.css">
+  <title>Today's run · {{name}}</title>
+  <meta name="description" content="Today's {{name}} run. Ten questions. Say what others said. Never the top three.">
   <link rel="stylesheet" href="./css/play.css">
   <script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
   <script type="module" src="./js/play.js"></script>
@@ -35,9 +28,10 @@
         <p class="start__date" id="start-date"></p>
         <h1 class="start__title" id="start-title">Run #1</h1>
         <p class="start__line" id="start-line">Ten questions. Say what others said. Never the top three.</p>
+        <div id="start-kinds"></div>
         <button class="btn btn--block start__go" type="button" id="start-go"><span>Start run #1</span></button>
         <button class="link-btn start__practice" type="button" id="start-practice">Practise first</button>
-        <span id="start-yesterday" hidden></span>
+        <div id="start-extra"></div>
       </div>
     </section>
 
@@ -82,9 +76,19 @@
       <div class="progress" id="progress" aria-hidden="true"></div>
     </section>
 
+    <!-- The connection dropped, or the server couldn't answer -->
+    <section class="screen screen--start" id="screen-trouble" hidden aria-labelledby="trouble-title">
+      <div class="start">
+        <h1 class="start__title" id="trouble-title">Road closed</h1>
+        <p class="start__line" id="trouble-text"></p>
+        <button class="btn btn--block start__go" type="button" id="trouble-go"><span>Try again</span></button>
+      </div>
+    </section>
+
     <!-- Results -->
     <section class="screen screen--results" id="screen-results" hidden aria-labelledby="r-title">
       <div class="results" id="results"></div>
+      <!-- foot -->
     </section>
   </main>
 
@@ -99,7 +103,7 @@
     <div class="escape__copy">
       <p class="escape__run num" id="escape-run">Run #1</p>
       <h1 class="escape__title" id="escape-title" tabindex="-1">You left the city.</h1>
-      <p class="escape__line">Ten safe answers. Hardly anyone gets this far.</p>
+      <p class="escape__line" id="escape-line">Ten safe answers. Hardly anyone gets this far.</p>
       <button class="btn btn--block" type="button" id="escape-go"><span>See your route</span></button>
     </div>
   </section>

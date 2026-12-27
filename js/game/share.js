@@ -1,5 +1,6 @@
 // Spoiler-free share text for a finished run (daily or endless).
-import { districtFor } from './districts.js';
+import { SITE } from '../site.js';
+import { districtFor, beyondFor } from './districts.js';
 import { estimatePercentile } from './percentile.js';
 
 const ROAD_EMOJI = Object.freeze({ close: '🟧', side: '🟩', alley: '🟦', secret: '⭐' });
@@ -34,17 +35,23 @@ export function shareText({ runNumber, summary, streak, percentile } = {}) {
   if (summary?.mode === 'endless') {
     const extra = emoji.length > ENDLESS_CAP ? `+${emoji.length - ENDLESS_CAP}` : '';
     const line = `${emoji.slice(0, ENDLESS_CAP).join('')}${extra}${ending}`;
-    return `Detour Endless\n${line}\n${emoji.length} safe in a row · ${stars}`;
+    const kind = summary.variant === 'rush' ? 'Rush Hour' : summary.variant === 'calm' ? 'Endless, no timer' : 'Endless';
+    return `${SITE.name} ${kind}\n${line}\n${emoji.length} safe in a row · ${stars}`;
+  }
+
+  if (summary?.mode === 'beyond') {
+    const area = summary.status === 'escaped' ? 'Reached the last star' : beyondFor(emoji.length).name;
+    return `${SITE.name}: Beyond the City #${runNumber}\n${emoji.join('')}${summary.status === 'escaped' ? '🌠' : ending}\n${area} · ${stars}`;
   }
 
   const safe = summary?.safeCount || 0;
   const place = summary?.status === 'escaped' ? 'Left the city' : (summary?.district?.name || districtFor(safe).name);
   const pct = Number.isFinite(percentile) ? percentile : estimatePercentile(summary);
   if (summary?.mode === 'redemption' || summary?.mode === 'yesterday') {
-    const title = summary.mode === 'redemption' ? `Detour #${runNumber} redemption` : `Detour #${runNumber}, played a day late`;
+    const title = summary.mode === 'redemption' ? `${SITE.name} #${runNumber} redemption` : `${SITE.name} #${runNumber}, played a day late`;
     return `${title}\n${emoji.join('')}${ending}\n${place} · ${stars}`;
   }
   let line = `${place} · ${stars} · Beat ${pct}% of drivers`;
   if (streak > 0) line += ` · Streak ${streak}`;
-  return `Detour #${runNumber}\n${emoji.join('')}${ending}\n${line}`;
+  return `${SITE.name} #${runNumber}\n${emoji.join('')}${ending}\n${line}`;
 }

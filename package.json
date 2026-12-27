@@ -2,9 +2,14 @@
   "name": "detour",
   "private": true,
   "type": "module",
-  "description": "Detour: a free daily browser game. Say something other people have said, just not what everyone said.",
+  "description": "A free daily browser game. Say something other people have said, just not what everyone said.",
   "scripts": {
     "test": "node --test tests/*.test.js",
-    "serve": "python3 -m http.server 4700"
+    "build": "node scripts/build.mjs",
+    "db:local": "wrangler d1 migrations apply road-game --local",
+    "dev": "wrangler dev --port 4700"
+  },
+  "devDependencies": {
+    "wrangler": "^4.177.0"
   }
 }

@@ -215,7 +215,7 @@ main { position: relative; z-index: 1; }
 /* ---------- Stop 4: the pass ---------- */
 .stop--pass { min-height: 100svh; display: grid; align-items: center; }
 .pass {
-  display: grid; gap: var(--s-6);
+  display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s-6);
   width: 100%; max-width: 1180px; margin: 0 auto;
 }
 @media (min-width: 980px) {
@@ -244,7 +244,12 @@ main { position: relative; z-index: 1; }
 .open__cta { margin-top: var(--s-6); }
 .open__endless { margin-top: var(--s-3); }
 .open__route { margin-top: var(--s-8); text-align: left; }
-.foot { margin-top: var(--s-8); color: var(--white-soft); font-size: var(--t-xs); text-align: center; text-shadow: 0 1px 8px rgba(10, 12, 32, 0.9); }
+.tank-note { width: min(560px, 100%); margin-top: var(--s-5); padding: var(--s-5) var(--s-6); border-radius: 16px; background: rgba(23, 28, 61, 0.88); box-shadow: inset 0 0 0 1px var(--line); display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 2px var(--s-5); }
+.tank-note__title { font-size: var(--t-lg); }
+.tank-note p { grid-column: 1; color: var(--white-soft); font-size: var(--t-sm); }
+.tank-note .btn { grid-column: 2; grid-row: 1 / 3; }
+@media (max-width: 520px) { .tank-note { grid-template-columns: 1fr; } .tank-note .btn { grid-column: 1; grid-row: auto; margin-top: var(--s-3); justify-self: start; } }
+.home .legal { text-shadow: 0 1px 8px rgba(10, 12, 32, 0.9); }
 
 /* Phone composition */
 @media (max-width: 700px) {
@@ -271,3 +276,5 @@ main { position: relative; z-index: 1; }
 .arrival__yesterday { display: inline-block; margin-top: var(--s-2); }
 .open__endless { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 var(--s-5); }
 .home:not(.is-past-hero) .topbar { background: transparent; -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: none; }
+
+@media (max-width: 350px) { .board { overflow-x: auto; } }

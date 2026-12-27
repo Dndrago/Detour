@@ -1,0 +1,87 @@
+// The Worker: everything under /api, plus /ads.txt. All other addresses are plain files from dist/.
+import { ApiError, json, log, readJson, checkOrigin, readDevice, deviceCookie, randomHex } from './http.js';
+import { startRun, askQuestion, answer, timeUp, revealAnswers, stateFor, tidy } from './runs.js';
+import { checkout, claim, redeem, shopFor, webhook, shopState, tipUrl } from './shop.js';
+
+function adsFor(env, tank) {
+  const mode = env.ADS_MODE;
+  if (tank || (mode !== 'placeholder' && mode !== 'live')) return null;
+  if (mode === 'placeholder') return { mode };
+  if (!/^ca-pub-\d{10,20}$/.test(env.ADSENSE_CLIENT || '')) return null;
+  return { mode, client: env.ADSENSE_CLIENT, slot: /^\d+$/.test(env.ADSENSE_RESULTS_SLOT || '') ? env.ADSENSE_RESULTS_SLOT : null, breaks: env.ADSENSE_GAME_BREAKS === 'yes' };
+}
+
+async function limit(binding, request) {
+  if (!binding) return;
+  const { success } = await binding.limit({ key: request.headers.get('cf-connecting-ip') || 'local' });
+  if (!success) throw new ApiError(429, 'slow_down', 'Too many tries. Wait a minute and try again.');
+}
+
+async function api(request, env, url, now) {
+  const { pathname } = url;
+  const db = env.DB;
+
+  if (request.method === 'GET') {
+    const device = readDevice(request);
+    if (pathname === '/api/health') { await db.prepare('SELECT 1').first(); return json({ ok: true }); }
+    if (pathname === '/api/state') {
+      const state = await stateFor(db, device, url.searchParams.get('date'), now);
+      return json({ ...state, ads: adsFor(env, state.tank), shop: shopState(env), tips: tipUrl(env) });
+    }
+    if (pathname === '/api/shop') return json(await shopFor(env, device));
+    throw new ApiError(404, 'not_found', 'Nothing here.');
+  }
+  if (request.method !== 'POST') throw new ApiError(405, 'bad_method', 'Use GET or POST.');
+
+  // Stripe is the only caller from outside, and it proves itself with a signature.
+  if (pathname === '/api/stripe/webhook') return json(await webhook(env, request, now));
+
+  checkOrigin(request);
+  const shop = pathname.startsWith('/api/shop/');
+  await limit(shop ? env.LIMIT_SHOP : env.LIMIT_PLAY, request);
+  const body = await readJson(request);
+  let device = readDevice(request);
+  const headers = {};
+  if (!device) { device = randomHex(16); headers['set-cookie'] = deviceCookie(device); }
+
+  // Sent every time, so the year starts again whenever someone plays.
+  if (pathname === '/api/runs') return json(await startRun(db, device, body, now), 200, { 'set-cookie': deviceCookie(device) });
+  const m = /^\/api\/runs\/([0-9a-f]{32})\/(question|answer|timeup|reveal)$/.exec(pathname);
+  if (m) {
+    const [, id, verb] = m;
+    if (verb === 'question') return json(await askQuestion(db, device, id, now));
+    if (verb === 'answer') return json(await answer(db, device, id, body, now));
+    if (verb === 'timeup') return json(await timeUp(db, device, id, now));
+    return json(await revealAnswers(db, device, id, now));
+  }
+  if (pathname === '/api/shop/checkout') return json(await checkout(env, device, body, url.origin, now), 200, headers);
+  if (pathname === '/api/shop/claim') return json(await claim(env, device, body, now));
+  if (pathname === '/api/shop/redeem') return json(await redeem(env, device, body, now), 200, headers);
+  throw new ApiError(404, 'not_found', 'Nothing here.');
+}
+
+export default {
+  async fetch(request, env) {
+    const url = new URL(request.url);
+    const started = Date.now();
+    if (url.pathname === '/ads.txt') {
+      const id = /^ca-(pub-\d{10,20})$/.exec(env.ADSENSE_CLIENT || '')?.[1];
+      return id ? new Response(`google.com, ${id}, DIRECT, f08c47fec0942fa0\n`, { headers: { 'content-type': 'text/plain' } }) : new Response('Not found', { status: 404 });
+    }
+    try {
+      return await api(request, env, url, started);
+    } catch (e) {
+      const route = url.pathname.replace(/[0-9a-f]{32}/, ':id');
+      if (e instanceof ApiError) {
+        if (e.status >= 500) log('request_failed', { route, status: e.status, code: e.code });
+        return json({ error: e.code, message: e.message }, e.status);
+      }
+      const ref = randomHex(4);
+      log('request_crashed', { route, ref, name: e.name, message: e.message, stack: String(e.stack).slice(0, 800) });
+      return json({ error: 'broken', message: `Something broke on our side. Try again. (${ref})` }, 500);
+    }
+  },
+  async scheduled(event, env) {
+    await tidy(env.DB, Date.now());
+  },
+};

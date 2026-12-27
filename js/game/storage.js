@@ -26,6 +26,9 @@ function sanitize(raw) {
   if (isObj(p.results)) for (const [k, v] of Object.entries(p.results)) if (isObj(v) && /^\d+$/.test(k)) results[k] = v;
   const secrets = Array.isArray(p.secrets) ? [...new Set(p.secrets.filter(isKey))] : [];
   const endlessBest = Number.isFinite(p.endlessBest) && p.endlessBest > 0 ? Math.floor(p.endlessBest) : 0;
+  const bests = isObj(p.endlessBests) ? p.endlessBests : {};
+  const best = (k) => (Number.isFinite(bests[k]) && bests[k] > 0 ? Math.floor(bests[k]) : 0);
+  const endlessBests = { calm: best('calm'), rush: best('rush') };
   const byRun = (v) => {
     const o = {};
     if (isObj(v)) for (const [k, e] of Object.entries(v)) if (/^\d+$/.test(k) && isObj(e) && (e.declined === true || isObj(e.summary))) o[k] = e;
@@ -35,7 +38,7 @@ function sanitize(raw) {
   const u = isObj(p.unlocks) ? p.unlocks : {};
   const unlocks = { cars: ids(u.cars), badges: ids(u.badges), car: isKey(u.car) ? u.car : 'light' };
   const username = typeof p.username === 'string' && validateUsername(p.username).ok ? p.username : null;
-  return { results, redemption: byRun(p.redemption), yesterday: byRun(p.yesterday), tutorialSeen: p.tutorialSeen === true, settings, secrets, endlessBest, username, usernameAsked: p.usernameAsked === true, unlocks };
+  return { results, redemption: byRun(p.redemption), yesterday: byRun(p.yesterday), tutorialSeen: p.tutorialSeen === true, settings, secrets, endlessBest, endlessBests, username, usernameAsked: p.usernameAsked === true, unlocks };
 }
 
 export function createStore(backend = defaultBackend()) {
@@ -167,11 +170,16 @@ export function createStore(backend = defaultBackend()) {
     },
     saveYesterday(runNumber, summary) { return putOnce('yesterday', runNumber, { summary: clone(summary) }); },
     secretsFound: () => [...load().secrets],
-    endlessBest: () => load().endlessBest,
+    /** Best safe streak for a kind of Endless: 'normal', 'calm' (no timer) or 'rush'. */
+    endlessBest: (kind = 'normal') => (kind === 'normal' ? load().endlessBest : load().endlessBests[kind] || 0),
     /** Keeps the maximum. Never touches daily results or the streak. Returns the best. */
-    saveEndlessBest(n) {
+    saveEndlessBest(n, kind = 'normal') {
       const p = load();
       const v = Number.isFinite(n) ? Math.floor(n) : 0;
+      if (kind !== 'normal') {
+        if (v > (p.endlessBests[kind] || 0)) { p.endlessBests[kind] = v; save(p); }
+        return p.endlessBests[kind] || 0;
+      }
       if (v > p.endlessBest) { p.endlessBest = v; save(p); }
       return p.endlessBest;
     },

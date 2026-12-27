@@ -84,8 +84,9 @@ export function createFallbackWorld(host, { mode = 'home', reducedMotion = false
     },
     setPointer() {},
     goToDistrict(i) {
-      el.style.setProperty('--p', (i / 5).toFixed(3));
-      el.style.setProperty('--dawn', i >= 5 ? '1' : '0');
+      const last = mode === 'beyond' ? 3 : 5;
+      el.style.setProperty('--p', (i / last).toFixed(3));
+      el.style.setProperty('--dawn', mode !== 'beyond' && i >= last ? '1' : '0');
       return Promise.resolve();
     },
     takeSideStreet() {
@@ -96,7 +97,7 @@ export function createFallbackWorld(host, { mode = 'home', reducedMotion = false
     },
     deadEnd() {},
     gridlock() { el.classList.add('is-gridlock'); return new Promise((res) => setTimeout(res, reducedMotion ? 0 : 900)); },
-    escape() { el.style.setProperty('--dawn', '1'); return new Promise((res) => setTimeout(res, reducedMotion ? 0 : 1200)); },
+    escape() { el.style.setProperty('--dawn', mode === 'beyond' ? '0' : '1'); return new Promise((res) => setTimeout(res, reducedMotion ? 0 : 1200)); },
     setDim(on) { el.classList.toggle('is-dim', !!on); },
     setPaused() {},
     reset() { el.classList.remove('is-gridlock'); },
@@ -113,10 +114,10 @@ export function createFallbackWorld(host, { mode = 'home', reducedMotion = false
 export async function loadWorld(canvas, opts) {
   let world = null;
   try {
-    const mod = await import('../world/world.js');
+    const mod = await import(opts?.mode === 'beyond' ? '../world/beyond.js' : '../world/world.js');
     world = await mod.createWorld(canvas, opts);
   } catch (err) {
-    console.warn('[detour] 3D city unavailable, using fallback scene.', err);
+    console.warn('3D scene unavailable, using fallback scene.', err);
     world = null;
   }
   if (world) return world;
