@@ -690,7 +690,7 @@ function answerRows(summary) {
     const result = a.result || 'safe';
     const road = ROAD_COPY[a.road] ? a.road : 'side';
     const tag = result === 'safe'
-      ? `<span class="tag tag--safe tag--road-${road}"><span class="road-ico">${roadIcons[road]}</span>${ROAD_COPY[road].tag}${road === 'secret' && oddsFor(a.questionId, a.answer) ? `, ${oddsFor(a.questionId, a.answer)}` : ''}</span>`
+      ? `<span class="tag tag--safe tag--road-${road}"><span class="road-ico">${roadIcons[road]}</span>${ROAD_COPY[road].tag}${road === 'secret' && oddsFor(a.questionId, a.answer) ? `, est. ${oddsFor(a.questionId, a.answer)}` : ''}</span>`
       : result === 'banned'
         ? `<span class="tag tag--banned">${sized(icons.cross, 12)} Top three${a.rank ? `, #${a.rank}` : ''}</span>`
         : result === 'timeout' || result === 'outoffuel'
@@ -1007,7 +1007,7 @@ function withOdds(text, summary) {
     const n = q ? safeCall(() => secretOdds(q, a.answer), 0) : 0;
     if (n > best) best = n;
   }
-  return best && text ? `${text}\n⭐ Found a ${formatOdds(best)} secret road` : text;
+  return best && text ? `${text}\n⭐ Found a secret road, est. ${formatOdds(best)}` : text;
 }
 
 async function share(text, fallbackText, msgId = 'r-copied') {
