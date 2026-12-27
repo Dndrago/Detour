@@ -36,6 +36,34 @@ function handOver(ctx, title, line, button) {
   return new Promise((resolve) => btn.addEventListener('click', resolve, { once: true }));
 }
 
+/** Same Road with two cars: the board ahead says who has the phone, and the signs are the words. */
+async function sideBySide(ctx, q, run) {
+  const drive = ctx.drive(); const { act } = drive; const { slot } = ctx; const { prompt, words } = q;
+  const pass = async (title, line, button, next) => {
+    ctx.lockInput(false); const pressed = handOver(ctx, title, line, button); const shown = act.tell(title, next);
+    await pressed; sound.press(); slot.innerHTML = ''; await shown;
+  };
+  const pick = async (i, who) => {
+    slot.innerHTML = `<p class="hand__who">${who} picks. No peeking.</p>`; ctx.setPrompt(prompt);
+    ctx.announce(`${who} picks. ${prompt}. ${words.join(', ')}.`); act.pick(i, prompt, words);
+    const k = await new Promise((resolve) => drive.tapSigns(words, resolve, 'Words'));
+    drive.tapSigns(null); slot.innerHTML = ''; await act.picked(k); return words[k];
+  };
+  await pass(run.index === 0 ? 'Player one goes first.' : 'Next road.', 'Player two, look away.', "I'm player one", 0);
+  const a = await pick(0, 'Player one');
+  await pass('Pass the phone.', 'Player one, not a word.', "I'm player two", 1);
+  const b = await pick(1, 'Player two');
+  await pass('Both look.', 'Put the phone where you can both see it.', 'Show us', -1);
+  ctx.lockInput(true);
+  const res = await ctx.send({ input: a, second: b, index: run.index });
+  if (!res) return;
+  const over = res.run.status !== 'playing';
+  const say = res.result === 'safe' ? pickOne(['Same road.', "Get out of each other's heads.", 'Same brain.']) : res.result === 'both' ? 'Same road. Wrong road.' : 'You both crash.';
+  await act.reveal({ a, b, res, say, over }, () => { if (res.result === 'safe') sound.star(res.run.safeCount); ctx.announce(`Player one: ${a}. Player two: ${b}. ${say}`); ctx.hud(); });
+  if (over && res.result === 'safe') await act.home();
+  ctx.moveOn();
+}
+
 const MAKE = {
   /* ---------- Take the Exit ---------- */
   exit: (ctx) => {
@@ -232,6 +260,7 @@ const MAKE = {
     async question(q, run) {
       const { slot } = ctx;
       const { prompt } = q;
+      if (ctx.drive()) { await sideBySide(ctx, q, run); return; }
       const pick = (who) => new Promise((resolve) => {
         ctx.setPrompt(prompt);
         slot.innerHTML = `<p class="hand__who">${who} picks. No peeking.</p>${tiles(q.words)}`;

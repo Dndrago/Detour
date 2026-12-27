@@ -6,6 +6,7 @@ import { mountKeys, wantsKeys } from './keys.js';
 const DIRECTORS = {
   flat: () => import('../drive/flat.js').then((m) => m.createFlat),
   satnav: () => import('../drive/satnav.js').then((m) => m.createSatnav),
+  same: () => import('../drive/same.js').then((m) => m.createSame),
   exit: () => import('../drive/exit.js').then((m) => m.createExit),
 };
 /** Modes that are played on the road. */
@@ -62,9 +63,9 @@ export async function loadDrive(mode, canvas, { reduced, store, sound, scares })
      * Turns signs in the world into buttons: one see-through button per sign, kept over it as it moves.
      * Also takes arrow keys and sideways swipes. Pass null to clear them.
      */
-    tapSigns(labels, onTap) {
+    tapSigns(labels, onTap, what = 'Roads') {
       spots?.stop(); spots = null; if (!labels) return;
-      const layer = document.createElement('div'); layer.className = 'spots'; layer.setAttribute('role', 'group'); layer.setAttribute('aria-label', 'Roads');
+      const layer = document.createElement('div'); layer.className = 'spots'; layer.setAttribute('role', 'group'); layer.setAttribute('aria-label', what);
       layer.innerHTML = labels.map((_, i) => `<button class="spot" type="button" data-i="${i}"></button>`).join('');
       const buttons = [...layer.children]; buttons.forEach((b, i) => { b.setAttribute('aria-label', labels[i]); b.addEventListener('click', () => onTap(i)); });
       document.getElementById('screen-question').append(layer);
@@ -73,7 +74,7 @@ export async function loadDrive(mode, canvas, { reduced, store, sound, scares })
     },
     showing(name) { screen = name; layout(); },
     idle: () => act.idle(),
-    begin: (n, run) => act.begin(n, run?.game?.pot),
+    begin: (n, run) => act.begin(n, run?.game?.pot, run),
     question: (...a) => act.question(...a),
     crash: () => act.crash(),
     cough: () => act.cough?.(),
