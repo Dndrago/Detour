@@ -332,10 +332,10 @@ const MAKE = {
   /* ---------- Flat Tyre ---------- */
   flat: (ctx) => {
     let lost = '';
-    const hit = (letters) => ctx.slot.querySelectorAll('.lost__l').forEach((l) => {
+    const hit = (letters) => { ctx.drive()?.keys?.hit(letters); ctx.slot.querySelectorAll('.lost__l').forEach((l) => {
       if (!letters.includes(l.textContent)) return;
       l.classList.remove('is-hit'); void l.offsetWidth; l.classList.add('is-hit');
-    });
+    }); };
     return {
       title: 'Flat Tyre',
       line: "Every question bursts another letter, and you can't type it again.",
@@ -343,7 +343,10 @@ const MAKE = {
       question(q, run) {
         lost = q.lost;
         ctx.slot.innerHTML = `<p class="lost" aria-label="Letters gone: ${[...lost].join(', ')}">${[...lost].map((l, i) => `<span class="lost__l${i === lost.length - 1 ? ' is-new' : ''}" aria-hidden="true">${l}</span>`).join('')}</p>`;
-        if (ctx.drive()) ctx.drive().question(q.prompt, run.index, lost.at(-1)); else sound.thud(true);
+        const drive = ctx.drive(); const last = lost.at(-1);
+        drive?.keys?.gone(lost.slice(0, -1));
+        // The key goes as the letter on the road does.
+        if (drive) drive.question(q.prompt, run.index, last).then(() => drive.keys?.burst(last)); else sound.thud(true);
         ctx.announce(`You lose the letter ${lost.at(-1)}.`);
       },
       /** A burst letter won't type. Phone keyboards that are mid-word are left alone; the answer is checked when it's sent. */

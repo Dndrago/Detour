@@ -40,3 +40,34 @@
 .is-typing .dock .dym__none { padding: 4px 0; }
 .is-typing .dock .dym__note { display: none; }
 .is-typing .dock:has(.dym) .q__extra { display: none; }
+/* Keys of our own on phones: dark caps on the asphalt, amber for go. A burst letter leaves a scorched hole. */
+.keys { margin: var(--s-3) calc(var(--gutter) * -1 + 6px) 0; display: grid; gap: 7px; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.keys__row { display: flex; justify-content: center; gap: 5px; }
+.keys__row:nth-child(2) { padding: 0 4.6%; }
+.keys__row i { flex: 1.3; }
+.key {
+  flex: 1; min-width: 0; height: clamp(40px, 6.1dvh, 54px); padding: 0; border: 0; border-radius: 7px; cursor: pointer; position: relative;
+  background: #343b6b; color: #fff; box-shadow: 0 3px 0 #171b3a; font-family: var(--font-display); font-weight: 700; font-size: 1.3rem; -webkit-tap-highlight-color: transparent;
+}
+.key span { display: grid; place-items: center; height: 100%; padding-top: 0.14em; }
+.key svg { width: 23px; height: 23px; margin-top: -0.14em; }
+.key.is-down { transform: translateY(3px); box-shadow: 0 0 0 #171b3a; background: #5661a6; }
+.key--back { flex: 1.45; margin-left: 4px; background: #262b52; }
+.key--space { flex: 1; font-size: 1rem; color: var(--white-soft); font-weight: 600; }
+.key--go { flex: 0 0 34%; background: var(--amber); color: var(--amber-ink); box-shadow: 0 3px 0 #9a6a12; font-weight: 800; }
+.key--go.is-down { background: #ffd069; }
+.key.is-gone { background: #0a0b14; box-shadow: inset 0 2px 5px #000; color: rgba(255, 255, 255, 0.2); transform: none; }
+.key.is-gone::after { content: ""; position: absolute; inset: 24% 16%; background: linear-gradient(to top right, transparent calc(50% - 1.6px), var(--red) calc(50% - 1.2px), var(--red) calc(50% + 1.2px), transparent calc(50% + 1.6px)); }
+.key.is-hot { animation: key-hot 1500ms ease-out; }
+@keyframes key-hot { 0% { background: #ff4a3d; box-shadow: 0 0 34px 8px rgba(255, 80, 50, 0.9); } 100% { background: #0a0b14; box-shadow: 0 0 0 0 rgba(255, 80, 50, 0); } }
+.key.is-hit { animation: hit 300ms var(--ease-out); }
+.key--cap { position: fixed; z-index: 90; pointer-events: none; background: #dd1220; box-shadow: 0 4px 0 #7c0811, 0 10px 30px rgba(0, 0, 0, 0.5); }
+.has-keys .dock { padding-bottom: calc(10px + var(--safe-bottom)); }
+.has-keys .well__go { display: none; }
+.has-keys .well__input { height: 54px; }
+.has-keys .dock .gauge { margin-top: var(--s-3); }
+.has-keys .dock .lost { display: none; }
+.has-keys.is-rolling .key { pointer-events: none; }
+/* On its side there isn't room for keys and a road, so they sit lower and thinner. */
+@media (max-height: 480px) { .key { height: 32px; } .keys { gap: 5px; } .has-keys .well__input { height: 42px; } }
+@media (prefers-reduced-motion: reduce) { .key.is-hot, .key.is-hit { animation: none; } }
