@@ -12,7 +12,7 @@ import { districtLineHTML } from './ui/route.js';
 import { compareChartHTML, leaderboardHTML } from './ui/placeholders.js';
 import { roadIcons } from './ui/icons.js';
 import { redemptionAvailable } from './game/run.js';
-import { isBrandNew, offerTour, playTour, markTourAsked } from './ui/tour.js';
+import { isBrandNew, playTour, markTourAsked } from './ui/tour.js';
 
 const reducedMotion = prefersReducedMotion();
 const store = safeCall(() => createStore(), null) || memoryStore();
@@ -151,28 +151,26 @@ const worldReady = loadWorld(canvas, { mode: 'home', reducedMotion }).then((w) =
 });
 
 /* ---------- First-visit tour ---------- */
-async function startTour() {
+// Starts by itself the first time someone opens Detour in this browser (Skip is always on screen).
+async function startTour({ skipHref = null } = {}) {
   if (touring) return;
   touring = true;
   markTourAsked('watched');
   safeCall(() => store.markTutorialSeen());
   scrollTo(0, 0);
   await worldReady;
-  await playTour({ setProgress: (p) => world && world.setScroll(p) });
+  await playTour({ world, skipHref });
   touring = false;
   scrollTo(0, 0);
-  if (world) world.setScroll(progressFor(scrollY));
+  if (world) { safeCall(() => world.reset()); world.setScroll(progressFor(scrollY)); }
 }
-const wantsTour = new URLSearchParams(location.search).get('tour') === '1';
-if (wantsTour) {
+const tourParams = new URLSearchParams(location.search);
+if (tourParams.get('tour') === '1') {
+  const fromPlay = tourParams.get('from') === 'play';
   history.replaceState(null, '', location.pathname);
-  startTour();
+  startTour({ skipHref: fromPlay ? './play.html' : null });
 } else if (isBrandNew()) {
-  setTimeout(async () => {
-    const how = await offerTour();
-    if (how === 'watch') startTour();
-    else location.href = './play.html';
-  }, reducedMotion ? 200 : 900);
+  setTimeout(() => startTour(), reducedMotion ? 200 : 700);
 }
 
 /* ---------- The rule, shown on the billboard ---------- */

@@ -361,6 +361,18 @@ body.is-touring { overflow: hidden; }
 body.is-touring main, body.is-touring .topbar, body.is-touring .fastlane { visibility: hidden; }
 .tour { position: fixed; inset: 0; z-index: 60; color: var(--white); }
 .tour__shade { position: absolute; inset: 0; background: linear-gradient(to top, rgba(15, 18, 44, 0.82) 0%, rgba(15, 18, 44, 0.35) 38%, rgba(15, 18, 44, 0) 60%), linear-gradient(to bottom, rgba(15, 18, 44, 0.55), rgba(15, 18, 44, 0) 22%); }
+.tour__veil { position: absolute; inset: 0; background: #0F122C; opacity: 0; transition: opacity 240ms ease; pointer-events: none; }
+.tour__veil.is-on { opacity: 1; transition-duration: 200ms; }
+/* Each scene has its own grade over the city, matched to what its caption explains. */
+.tour__grade { position: absolute; inset: 0; opacity: 0; transition: opacity 700ms ease, background 700ms ease; pointer-events: none; }
+.tour[data-scene="crowd"] .tour__grade { opacity: 1; background: radial-gradient(70% 45% at 50% 62%, rgba(255, 70, 80, 0.16), transparent 70%); }
+.tour[data-scene="side"] .tour__grade { opacity: 1; background: radial-gradient(60% 40% at 65% 60%, rgba(245, 184, 61, 0.14), transparent 70%); }
+.tour[data-scene="gridlock"] .tour__grade { opacity: 1; background: radial-gradient(90% 60% at 50% 55%, rgba(230, 40, 60, 0.28), rgba(60, 0, 10, 0.35) 80%); }
+.tour[data-scene="close"] .tour__grade { opacity: 1; background: linear-gradient(90deg, rgba(245, 184, 61, 0.16), transparent 35%, transparent 65%, rgba(245, 184, 61, 0.16)); }
+.tour[data-scene="secret"] .tour__grade { opacity: 1; background: radial-gradient(70% 50% at 50% 30%, rgba(201, 184, 255, 0.24), transparent 72%); }
+.tour[data-scene="modes"] .tour__grade { opacity: 1; background: linear-gradient(to bottom, rgba(15, 18, 44, 0.45), transparent 60%); }
+.tour[data-scene="dawn"] .tour__grade { opacity: 1; background: linear-gradient(to top, rgba(255, 170, 90, 0.18), transparent 60%); }
+.tour.is-still .tour__grade, .tour.is-still .tour__veil { transition: none; }
 .tour__top {
   position: absolute; inset: 0 0 auto; z-index: 2;
   display: flex; align-items: center; gap: var(--s-4);

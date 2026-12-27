@@ -17,7 +17,7 @@ import { startCountdown } from './ui/countdown.js';
 import { routeMapSVG, roadLegendHTML, roadStripHTML } from './ui/route.js';
 import { compareChartHTML, leaderboardHTML } from './ui/placeholders.js';
 import { icons, roadIcons, ROAD_COPY, sized } from './ui/icons.js';
-import { isBrandNew, offerTour } from './ui/tour.js';
+import { isBrandNew } from './ui/tour.js';
 
 const reducedMotion = prefersReducedMotion();
 const params = new URLSearchParams(location.search);
@@ -1069,13 +1069,8 @@ worldReady.finally(() => {});
 const firstVisit = isBrandNew();
 boot();
 
-// Brand-new visitors are asked once whether they want the tour, which plays on the home page.
-if (firstVisit) {
-  offerTour().then((how) => {
-    if (how === 'watch') location.href = './index.html?tour=1';
-    else if (tut) focusInput();
-  });
-}
+// Brand-new visitors see the tour first, over the home page's city. Its Skip button comes straight back here.
+if (firstVisit) location.replace('./index.html?tour=1&from=play');
 
 // Pause the clock-hungry world when the tab is hidden.
 document.addEventListener('visibilitychange', () => W((w) => w.setPaused(document.hidden)));

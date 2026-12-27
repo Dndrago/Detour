@@ -53,40 +53,40 @@ export function offerTour() {
 const sign = (kind, word, note) => `<span class="sign sign--${kind}"><span class="sign__word">${word}</span>${note ? `<span class="sign__note">${note}</span>` : ''}</span>`;
 const roadNote = (kind, text) => `<span class="sign__road road--${kind}"><span class="road-ico">${roadIcons[kind]}</span>${text}</span>`;
 
-// Scroll progress for each card's camera stop (the home flight: Downtown 0, Back Streets .2 ... Open Road 1).
+// Each card is its own scene: a district to cut to (0 Downtown ... 5 Open Road), a colour grade, and what the city acts out.
 const CARDS = [
   {
-    at: 0.0,
+    stop: 0, scene: 'crowd', act: null,
     title: 'The main roads are everyone\'s answers.',
     text: 'Everyone gets the same question. Each red light down there is someone who gave the obvious answer.',
     art: '<div class="tour-q">Name a pizza topping</div>',
   },
   {
-    at: 0.17,
+    stop: 1, scene: 'side', act: 'side',
     title: 'Say something others said.',
     text: 'Just not what everyone said. An answer other people gave is a safe turn down a side street.',
     art: sign('safe', 'Pineapple', roadNote('side', 'Side street')),
   },
   {
-    at: 0.36,
+    stop: 2, scene: 'gridlock', act: 'gridlock',
     title: 'Top three means gridlock.',
     text: 'Say one of the three most popular answers and your run ends on the spot.',
     art: sign('banned', '#1 Pepperoni', 'Top three. Gridlocked.'),
   },
   {
-    at: 0.52,
+    stop: 3, scene: 'close', act: 'close',
     title: 'Close calls earn stars.',
     text: 'Popular, but just below the top three? That\'s a close call, and a star. Ten safe answers and you leave the city.',
     art: sign('safe', 'Ham', roadNote('close', 'Close call. One star.')),
   },
   {
-    at: 0.68,
+    stop: 4, scene: 'secret', act: 'secret',
     title: 'Secret answers open secret roads.',
     text: 'Some clever answers nobody expects lift you onto a skyway, with a gold star.',
     art: sign('safe tour-secret', 'Haggis', roadNote('secret', 'Secret road. Gold star.')),
   },
   {
-    at: 0.84,
+    stop: 0, scene: 'modes', act: null, dim: true,
     title: 'One daily run counts.',
     text: 'Caught early? You get one redemption run. Yesterday\'s run and Endless drive are there when you want more.',
     art: `<ul class="tour-modes">
@@ -97,20 +97,21 @@ const CARDS = [
     </ul>`,
   },
   {
-    at: 1.0,
+    stop: 5, scene: 'dawn', act: 'escape',
     title: 'Most drivers never leave the city.',
     text: 'Ten questions, the same for everyone. A new run every midnight.',
     final: true,
   },
 ];
-const FLY_MS = 1400; // camera move between stops; captions never move on by themselves
+const CUT_MS = 260; // veil in, cut to the next scene, veil out; captions never move on by themselves
+const ACT_DELAY_MS = 550; // let the card land before the city acts it out
 const TAP_GUARD_MS = 450; // ignore a second tap this soon after a card appears (stops double taps skipping a card)
 
 /**
- * Play the tour. `setProgress(p)` moves the camera (0..1). Resolves when it ends.
- * opts: { setProgress, onStart, onEnd, playHref }
+ * Play the tour over the home city. `world` is the createWorld() object, or null (captions only).
+ * `skipHref`: where Skip goes (null = just close the tour). Resolves when it ends.
  */
-export function playTour({ setProgress = () => {}, playHref = './play.html' } = {}) {
+export function playTour({ world = null, playHref = './play.html', skipHref = null } = {}) {
   const reduced = prefersReducedMotion();
   return new Promise((resolve) => {
     const prevFocus = document.activeElement;
@@ -120,7 +121,9 @@ export function playTour({ setProgress = () => {}, playHref = './play.html' } = 
     root.setAttribute('aria-modal', 'true');
     root.setAttribute('aria-label', 'Detour tour');
     root.innerHTML = `
+      <div class="tour__grade" aria-hidden="true"></div>
       <div class="tour__shade" aria-hidden="true"></div>
+      <div class="tour__veil" aria-hidden="true"></div>
       <div class="tour__top">
         <ol class="tour__steps" aria-hidden="true">${CARDS.map(() => '<li><span></span></li>').join('')}</ol>
         <button class="tour__skip" type="button" data-skip>Skip tour</button>
@@ -134,23 +137,35 @@ export function playTour({ setProgress = () => {}, playHref = './play.html' } = 
     const card = root.querySelector('[data-card]');
     const steps = [...root.querySelectorAll('.tour__steps li')];
     let i = -1;
-    let raf = 0;
     let shownAt = 0;
-    let p = CARDS[0].at;
     let ended = false;
 
-    function fly(from, to, ms) {
-      cancelAnimationFrame(raf);
-      if (reduced) { p = to; setProgress(to); return; }
-      const t0 = performance.now();
-      const step = (t) => {
-        const k = Math.min(1, (t - t0) / ms);
-        const e = k < 0.5 ? 2 * k * k : 1 - ((-2 * k + 2) ** 2) / 2; // ease in-out
-        p = from + (to - from) * e;
-        setProgress(p);
-        if (k < 1) raf = requestAnimationFrame(step);
-      };
-      raf = requestAnimationFrame(step);
+    const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+    let sceneToken = 0;
+
+    // Cut to card n's district and act out its caption. A newer cut cancels an older one.
+    async function stage(n) {
+      const c = CARDS[n];
+      const token = ++sceneToken;
+      root.dataset.scene = c.scene;
+      if (!world) return;
+      const veil = root.querySelector('.tour__veil');
+      if (n > 0 && !reduced) { veil.classList.add('is-on'); await wait(CUT_MS); }
+      if (token !== sceneToken || ended) return;
+      try {
+        world.reset();
+        world.goToDistrict(c.stop, { instant: true });
+        world.setDim(!!c.dim);
+      } catch { /* the city is decoration here; the captions still work */ }
+      veil.classList.remove('is-on');
+      if (!c.act) return;
+      await wait(reduced ? 150 : ACT_DELAY_MS);
+      if (token !== sceneToken || ended) return;
+      try {
+        if (c.act === 'gridlock') world.gridlock();
+        else if (c.act === 'escape') world.escape();
+        else world.takeSideStreet(c.act);
+      } catch { /* ignore */ }
     }
 
     function render(n) {
@@ -189,7 +204,7 @@ export function playTour({ setProgress = () => {}, playHref = './play.html' } = 
       if (ended || n < 0 || n >= CARDS.length) return;
       i = n;
       render(n);
-      fly(p, CARDS[n].at, FLY_MS);
+      stage(n);
     }
 
     // Moves one card forward or back, but never twice from one quick double tap.
@@ -202,7 +217,8 @@ export function playTour({ setProgress = () => {}, playHref = './play.html' } = 
     function end() {
       if (ended) return;
       ended = true;
-      cancelAnimationFrame(raf);
+      sceneToken++;
+      try { world?.setDim(false); } catch { /* ignore */ }
       removeEventListener('keydown', onKey, true);
       root.classList.add('is-out');
       document.body.classList.remove('is-touring');
@@ -227,10 +243,12 @@ export function playTour({ setProgress = () => {}, playHref = './play.html' } = 
       }
     }
     addEventListener('keydown', onKey, true);
-    root.querySelector('[data-skip]').addEventListener('click', (e) => { e.stopPropagation(); end(); });
+    root.querySelector('[data-skip]').addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (skipHref) { location.href = skipHref; return; }
+      end();
+    });
 
-    setProgress(0);
-    p = 0;
     go(0);
     card.focus({ preventScroll: true });
   });
