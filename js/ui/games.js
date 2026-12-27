@@ -340,10 +340,10 @@ const MAKE = {
       title: 'Flat Tyre',
       line: "Every question bursts another letter, and you can't type it again.",
       startNote: (state, best) => (best ? `Your best: ${best} of 8` : 'Eight questions. A, E and T are gone by the sixth.'),
-      question(q) {
+      question(q, run) {
         lost = q.lost;
         ctx.slot.innerHTML = `<p class="lost" aria-label="Letters gone: ${[...lost].join(', ')}">${[...lost].map((l, i) => `<span class="lost__l${i === lost.length - 1 ? ' is-new' : ''}" aria-hidden="true">${l}</span>`).join('')}</p>`;
-        sound.thud(true);
+        if (ctx.drive()) ctx.drive().question(q.prompt, run.index, lost.at(-1)); else sound.thud(true);
         ctx.announce(`You lose the letter ${lost.at(-1)}.`);
       },
       /** A burst letter won't type. Phone keyboards that are mid-word are left alone; the answer is checked when it's sent. */
@@ -352,6 +352,7 @@ const MAKE = {
         const bad = [...lost].filter((l) => input.value.toUpperCase().includes(l));
         if (!bad.length) return false;
         hit(bad);
+        ctx.drive()?.cough();
         sound.thud();
         if (!e.isComposing) input.value = [...input.value].filter((c) => !lost.includes(c.toUpperCase())).join('');
         return true;

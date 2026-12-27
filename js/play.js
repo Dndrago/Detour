@@ -29,6 +29,7 @@ import { carColor } from './ui/city.js';
 import { earnedBy, CARS, BADGES } from './game/unlocks.js';
 import { setupAds, mountResultsAd, endlessBreak } from './ui/ads.js';
 import { mountLegal } from './ui/legal.js';
+import { DRIVEN, loadDrive } from './ui/drive.js';
 import { GAME_IDS, createGame, gameShare, memory } from './ui/games.js';
 
 const reducedMotion = prefersReducedMotion();
@@ -90,9 +91,20 @@ const el = {
 };
 
 let world = null;
-const worldReady = loadWorld($('world'), { mode: beyond ? 'beyond' : 'game', reducedMotion }).then((w) => {
+/** Modes that happen on the close-up road load that instead of the city. Without 3D they fall back to the plain screen. */
+let drive = null;
+const worldReady = (async () => {
+  if (DRIVEN.includes(MODE)) {
+    drive = await loadDrive(MODE, $('world'), {
+      reduced: reducedMotion, store, sound, scares: () => !reducedMotion && (safeCall(() => store.getSettings(), {}) || {}).scares !== false,
+    });
+    if (drive) { drive.attach(el); return drive.stage; }
+  }
+  return loadWorld($('world'), { mode: beyond ? 'beyond' : 'game', reducedMotion });
+})().then((w) => {
   world = w;
   safeCall(() => w.goToDistrict(0, { instant: true }));
+  if (drive && !screens.start.hidden) drive.idle();
   return w;
 });
 const W = (fn) => { if (world) { try { return fn(world); } catch (e) { console.warn('[detour] world call failed', e); } } return undefined; };
@@ -101,6 +113,7 @@ function show(name) {
   Object.entries(screens).forEach(([k, s]) => { s.hidden = k !== name; });
   document.body.classList.toggle('is-driving', name === 'question');
   W((w) => w.setDim(name === 'question'));
+  drive?.showing(name);
 }
 
 /* ---------- Helpers ---------- */
@@ -131,7 +144,9 @@ function renderProgress(safeCount, index, roads = []) {
   // Endless loops Downtown to The Pass every ten safe answers; show the current loop.
   const base = districtOf === ENDLESS_DISTRICT ? Math.floor(safeCount / 10) * 10 : 0;
   const ticks = [];
-  for (let i = 0; i < 10; i++) {
+  const count = MODE === 'flat' && run?.total ? run.total : 10;
+  el.progress.style.setProperty('--ticks', count);
+  for (let i = 0; i < count; i++) {
     const boundary = AREAS.some((d) => d.minSafe === i && i > 0);
     const n = base + i;
     const road = roads[n];
@@ -174,6 +189,8 @@ function setPrompt(text) {
 }
 
 function lockInput(locked) {
+  // Disabling the box shuts a phone's keyboard, and it can't be opened again without a tap. On the road it just steps aside.
+  if (drive) { document.body.classList.toggle('is-rolling', locked); return; }
   el.input.disabled = locked;
   el.go.disabled = locked;
 }
@@ -190,6 +207,7 @@ function shake() {
 
 /** An answer nobody gave: a bonk into the barrier. Short, so it costs little of the clock. */
 function crash() {
+  if (drive) { drive.crash(); return; }
   crashFx(el.feedback, { reduced: reducedMotion });
   el.well.classList.remove('is-crash', 'is-shake');
   void el.well.offsetWidth;
@@ -502,6 +520,7 @@ function showStart({ resume = false } = {}) {
     $('start-practice').hidden = true;
   }
   $('start-go').focus({ preventScroll: true });
+  drive?.idle();
 }
 
 $('start-go').addEventListener('click', () => beginRun());
@@ -528,6 +547,11 @@ async function beginRun() {
   if (starting) return;
   starting = true;
   $('start-go').disabled = true;
+  if (DRIVEN.includes(MODE)) {
+    // Phones only open the keyboard during the tap itself, so the box is focused before anything loads.
+    if (drive && !game.tapped) { setPrompt(''); el.count.textContent = ''; el.district.textContent = game.title; el.feedback.innerHTML = ''; el.input.value = ''; show('question'); lockInput(false); focusInput(); }
+    await worldReady;
+  }
   stopRunUI();
   runCtx = { maxCrashes: 0, blockedTries: 0 };
   newSecrets = 0;
@@ -547,6 +571,7 @@ async function beginRun() {
   busy = false;
   el.callout.hidden = true;
   W((w) => w.goToDistrict(districtIndex(districtOf(run.safeCount)), { instant: true }));
+  drive?.begin(run.index);
   await nextQuestion();
 }
 
@@ -571,7 +596,7 @@ async function nextQuestion() {
   crashesThisQuestion = 0;
   ranDry = false;
   const area = districtObj(districtOf(run.safeCount));
-  el.district.textContent = area.name;
+  el.district.textContent = drive ? game.title : area.name;
   safeCall(() => startHum(area.id));
   el.count.innerHTML = hudCount(run);
   setPrompt(prompt);
@@ -667,6 +692,7 @@ async function runSubmit(value, as) {
   el.feedback.innerHTML = '';
   run = res.run;
   if (res.result === 'trapped') { finishRun(run); return; } // the truck needs no introduction
+  if (drive) { await driveOn(res); return; }
   await revealAnswer(res, value, run.banned);
   const topWord = run.banned === 5 ? 'Top five' : 'Top three';
 
@@ -710,11 +736,27 @@ async function runSubmit(value, as) {
   await moveOn();
 }
 
+/** On the close-up road the traffic gives the verdict: you get through it, or you don't. */
+async function driveOn(res) {
+  const banned = res.result === 'banned';
+  const road = ROAD_COPY[res.road] ? res.road : 'side';
+  await drive.answer({ ...res, answer: titleCase(res.answer), road }, () => {
+    if (banned) { announce(`Gridlocked. ${res.answer} is the number ${res.rank} answer. Run over.`); return; }
+    announce(`Safe. ${res.answer}. ${ROAD_COPY[road].say} ${run.safeCount} so far.`);
+    if (road === 'secret') sound.secret(); else if (road === 'close') sound.star(run.safeCount); else sound.safe(run.safeCount);
+    if (!el.stars.hidden) renderStars(game.stars(run), run.goldStars, { bump: 'star' });
+    renderProgress(run.safeCount, -1, run.roads);
+  });
+  if (banned) { finishRun(run); return; }
+  await moveOn();
+}
+
 /** After a safe answer: out of the city, into the next area, or just the next question. */
 async function moveOn() {
   const sc = run.safeCount;
   if (run.status === 'escaped') {
     busy = false;
+    if (drive) { document.body.classList.remove('is-driving'); await drive.home(); }
     W((w) => w.goToDistrict(AREAS.length - 1));
     escapeCity(run.summary);
     return;
@@ -726,13 +768,14 @@ async function moveOn() {
   }
   const d = districtObj(districtOf(sc));
   // Tapped games have their own rhythm, so they skip the "Entering" moment.
-  if (!game?.tapped && sc && el.district.textContent !== d.name) {
+  if (!game?.tapped && !drive && sc && el.district.textContent !== d.name) {
     const p = Promise.resolve(W((w) => w.goToDistrict(districtIndex(d))));
     el.district.textContent = d.name;
     // Endless loops back from The Pass to Downtown.
     const looped = endless && d.index === 0;
     await Promise.all([districtMoment(d.name, looped ? 'Round again' : 'Entering'), p]);
   }
+  if (drive) W((w) => w.goToDistrict(districtIndex(d)));
   busy = false;
   nextQuestion();
 }
@@ -744,7 +787,7 @@ function askDidYouMean(value, candidates, pausing) {
     timer.pause();
     dymTimer = setTimeout(() => { timer.resume(); const n = el.feedback.querySelector('.dym__note'); if (n) n.textContent = 'Fuel running again.'; }, DYM_PAUSE_MS);
   }
-  lockInput(true);
+  if (!drive) lockInput(true);
   const dymNote = pausing ? 'Fuel paused for 3 seconds.' : timer.raf ? 'Fuel still running.' : '';
   const opts = candidates.map((c, i) => `<button class="btn dym__opt" type="button" data-i="${i}"><span>${esc(c)}</span></button>`).join('');
   el.feedback.innerHTML = `<div class="dym" role="group" aria-labelledby="dym-q">
@@ -770,6 +813,8 @@ function askDidYouMean(value, candidates, pausing) {
     el.input.value = '';
     focusInput();
   }, { once: true });
+  // On the road the box stays open, so a phone's keyboard doesn't drop and move everything.
+  if (drive) { el.feedback.querySelector('.dym').addEventListener('mousedown', (e) => e.preventDefault()); return; }
   const btn = el.feedback.querySelector('.dym__opt');
   if (btn) btn.focus({ preventScroll: true });
 }
@@ -805,6 +850,7 @@ async function onOutOfFuel({ told = false } = {}) {
   const hunted = MODE === 'mirror';
   el.feedback.innerHTML = hunted ? '' : `<span class="sign sign--deadend sign--fuel"><span class="sign__word">Out of fuel</span><span class="sign__note">Your tank's empty. Run over.</span></span>`;
   if (game?.tapped) game.slot.querySelectorAll('button').forEach((b) => { b.disabled = true; });
+  drive?.empty();
   announce(hunted ? 'It caught you. Run over.' : 'Out of fuel. Run over.');
   sound.gridlock();
   const beat = wait(reducedMotion ? 900 : 1400);
@@ -1465,7 +1511,7 @@ if (isGame) {
   document.body.classList.add('is-game', `is-game--${MODE}`);
   el.stars.hidden = !['exit', 'satnav'].includes(MODE); // stars only where the mode is about them
   game = createGame(MODE, {
-    slot, el, store, W, wait, announce, reduced: reducedMotion, setPrompt, renderStars, lockInput, focusInput, typing, clock,
+    drive: () => drive, slot, el, store, W, wait, announce, reduced: reducedMotion, setPrompt, renderStars, lockInput, focusInput, typing, clock,
     send: sendTap,
     submit: (word) => { el.input.value = word; runSubmit(word); },
     setRun: (r) => { run = r; },

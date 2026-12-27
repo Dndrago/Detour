@@ -179,7 +179,7 @@
   background: linear-gradient(to top, rgba(23, 28, 61, 0.92), rgba(23, 28, 61, 0));
 }
 .progress__inner { max-width: 640px; margin: 0 auto; }
-.progress__ticks { display: grid; grid-template-columns: repeat(10, 1fr); gap: 4px; }
+.progress__ticks { display: grid; grid-template-columns: repeat(var(--ticks, 10), 1fr); gap: 4px; }
 .progress__tick { height: 6px; border-radius: 3px; background: rgba(238, 240, 246, 0.18); transition: background-color var(--dur-ui) var(--ease-out); }
 .progress__tick.is-safe { background: var(--amber); }
 .progress__tick.is-secret { background: var(--secret); }

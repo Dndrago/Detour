@@ -1,0 +1,42 @@
+/* Modes played on the close-up road. The road is the screen; only the letters, a short message and the box sit on it. */
+.is-drive .veil { background: linear-gradient(to bottom, rgba(12, 14, 34, 0.55), rgba(12, 14, 34, 0) 16%, rgba(12, 14, 34, 0) 58%, rgba(12, 14, 34, 0.72)); }
+.is-drive .screen--question { position: fixed; inset: 0; min-height: 0; pointer-events: none; }
+.is-drive .screen--question :is(button, input, form, .dym, a) { pointer-events: auto; }
+.is-drive .q { max-width: none; padding: 0; }
+.is-drive .q__hud { position: absolute; left: 0; right: 0; top: var(--top, 0px); padding: calc(var(--safe-top) + var(--s-3)) calc(var(--gutter) + var(--safe-right)) 0 calc(var(--gutter) + var(--safe-left)); text-shadow: 0 1px 8px rgba(8, 9, 24, 0.8); }
+/* The question is on the sign over the road; this copy is for screen readers. */
+.is-drive .q__prompt { position: absolute; width: 1px; height: 1px; min-height: 0; overflow: hidden; clip-path: inset(50%); }
+.dock {
+  position: absolute; left: 0; right: 0; bottom: var(--keys, 0px); margin: 0 auto; width: 100%; max-width: 620px;
+  padding: 0 calc(var(--gutter) + var(--safe-right)) calc(44px + var(--safe-bottom)) calc(var(--gutter) + var(--safe-left)); transition: opacity 180ms linear;
+}
+.is-typing .dock { padding-bottom: var(--s-3); }
+.is-typing .progress { opacity: 0; }
+.is-drive .progress { background: none; padding-bottom: calc(var(--s-3) + var(--safe-bottom)); }
+.is-drive .progress__labels { display: none; }
+.dock .q__form { margin-top: var(--s-3); }
+.dock .q__extra { margin-top: 0; }
+.dock .q__feedback { margin: 0 0 var(--s-3); min-height: 0; }
+.dock .q__feedback .sign { box-shadow: var(--e3); }
+.dock .dym { padding: var(--s-4); border-radius: 16px; background: rgba(18, 21, 48, 0.94); }
+.dock .lost { justify-content: center; }
+.dock .lost__l { width: clamp(30px, 9vw, 40px); height: clamp(34px, 10vw, 44px); background: rgba(14, 16, 34, 0.86); color: #fff; text-decoration: none; position: relative; }
+.dock .lost__l::after { content: ""; position: absolute; inset: 4px; background: linear-gradient(to top right, transparent calc(50% - 1.6px), var(--red) calc(50% - 1.2px), var(--red) calc(50% + 1.2px), transparent calc(50% + 1.6px)); }
+.dock .lost__l.is-new { animation-delay: 700ms; animation-fill-mode: backwards; }
+/* While the car deals with the traffic, everything else gets out of the way. */
+.is-rolling .dock { opacity: 0; }
+.is-rolling .dock :is(button, input, form) { pointer-events: none; }
+.is-drive .escape { background: transparent; }
+.is-drive .escape__sky { display: none; }
+.is-drive .escape::before { content: ""; position: absolute; inset: 0; background: linear-gradient(to top, rgba(24, 16, 34, 0.86), rgba(24, 16, 34, 0.35) 55%, transparent 80%); }
+.is-drive .escape__copy { position: relative; color: #fff; }
+.is-drive .escape__copy :is(h1, .escape__line) { color: #fff; }
+.is-drive .screen--start::before { background: linear-gradient(to top, rgba(12, 14, 36, 0.95) 30%, rgba(12, 14, 36, 0.6) 52%, transparent 74%); }
+@media (min-width: 900px) {
+  .is-drive .screen--start { align-items: end; }
+}
+/* With the keyboard up there's little road left, so the question back is kept short. */
+.is-typing .dock .dym { padding: var(--s-3); gap: var(--s-2); }
+.is-typing .dock .dym__none { padding: 4px 0; }
+.is-typing .dock .dym__note { display: none; }
+.is-typing .dock:has(.dym) .q__extra { display: none; }
