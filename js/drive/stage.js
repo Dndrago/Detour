@@ -406,6 +406,8 @@ export async function createStage(canvas, { reduced = false, color = '#F5B83D', 
     project(v) { const d = Math.max(0, eyeNow.z - v.z - 14); P0.set(v.x + U.uBend.value.x * d * d, v.y + U.uBend.value.y * d * d, v.z).project(camera); return { x: (P0.x + 1) * W / 2, y: (1 - P0.y) * H / 2, z: P0.z }; },
     /** A cut, as in a film: a blink of black while everything moves. */
     async cut(fn) { const c = canvas.style; c.transition = 'opacity 110ms linear'; c.opacity = 0; await new Promise((r) => setTimeout(r, 120)); fn(); c.opacity = 1; },
+    /** The lowest bit of screen the road has, in px from the top. */
+    get floor() { return H - frame.bottom; },
     get wide() { return W / Math.max(120, H - frame.top - frame.bottom); },
     tween, wait, until, move, slowMo, jolt, ease, sparks, smoke, toss, standLetter, burstLetter, dropLetter, setJam, writeJam, clearJam, setNight, gantry, reset, R,
     get letter() { return letter; },

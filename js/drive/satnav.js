@@ -46,7 +46,15 @@ export function createSatnav(S, { sound, scares }) {
   }
   const say = (text, mood = 'calm', more = {}) => { Object.assign(face, { text, mood, button: false, dead: 0, ...more }); paint(); };
   let since = 0, asking = false, word = '';
-  function live(dt) { dev.position.y += ((S.wide > 0.95 && asking ? 1.075 : 1.005) - dev.position.y) * Math.min(1, dt * 6); // blinks, and glances at the road
+  /** Keeps the whole device above the answer box while it's asking: a little smaller, and as high as it needs to be. */
+  const foot = new THREE.Vector3(), head = new THREE.Vector3(); let small = 1;
+  function perch(dt) {
+    const k = Math.min(1, dt * 7), tight = asking && S.wide > 0.7; small += ((tight ? 0.8 : 1) - small) * k; dev.scale.setScalar(small * (1 + bump));
+    let lift = 0; if (asking && seat.on) { const y0 = S.project(glass.localToWorld(foot.set(0, -0.125, 0))).y, y1 = S.project(glass.localToWorld(head.set(0, 0.125, 0))).y; const px = Math.max(20, y0 - y1); lift = ((y0 - S.floor + 6) / px) * 0.25 * small; }
+    const want = asking ? Math.min(1.24, Math.max(1.005, dev.position.y + lift)) : 1.005; dev.position.y += (want - dev.position.y) * k;
+  }
+  let bump = 0;
+  function live(dt) { perch(dt); // blinks, and glances at the road
     face.t += dt; since += dt; if (S.reduced) return;
     if (face.t > face.next) { face.next = face.t + S.R(1.6, 4.2); face.blink = face.t; if (Math.random() < 0.5) face.look = S.R(-1, 1); }
     const b = face.t - (face.blink ?? -9); face.lid = b < 0.18 ? Math.sin((b / 0.18) * Math.PI) : 0; if (since > 0.066) { since = 0; paint(); }
@@ -88,7 +96,7 @@ export function createSatnav(S, { sound, scares }) {
     begin() { start(); seat.enter(); Object.assign(seat.seat, lookHome); car.speed = car.want = 25; },
     question(prompt, line1, says) {
       if (!seat.on) seat.enter(); Object.assign(seat.seat, lookHome); asking = true; word = says; route = null; lineMat.uniforms.uTone.value.set(BLUE); lineMat.uniforms.uOn.value = 1; say(line1, 'calm', { button: true }); face.look = 0; face.blink = face.t; road.askOnSign(prompt);
-      if (!S.reduced) S.tween(260, (q) => { dev.scale.setScalar(1 + 0.06 * Math.sin(Math.PI * q)); });
+      if (!S.reduced) S.tween(260, (q) => { bump = 0.06 * Math.sin(Math.PI * q); });
     },
     crash: () => { say('Really?', 'sulk'); setTimeout(() => { if (asking) say(`Just say ${word}.`, 'calm', { button: true }); }, 900); return road.clip(); },
     cough() {},
