@@ -1,4 +1,4 @@
-// First-visit tour: a small "New here?" dialog, then a 30-second cutscene over the city with one caption at a time.
+// First-visit tour: a small "New here?" dialog, then a cutscene over the city. Each caption waits for the player to press Next.
 import { prefersReducedMotion } from './motion.js';
 import { roadIcons, icons } from './icons.js';
 
@@ -26,7 +26,7 @@ export function offerTour() {
     d.innerHTML = `<div class="sheet__inner">
       <div class="tour-offer__lamp" aria-hidden="true"><span></span></div>
       <h2 id="tour-offer-title">New here?</h2>
-      <p class="tour-offer__line">Watch the 30-second tour. The city shows you how a run works.</p>
+      <p class="tour-offer__line">Watch a short tour, at your own pace. The city shows you how a run works.</p>
       <div class="tour-offer__acts">
         <button class="btn btn--block" type="button" data-act="watch"><span>Watch the tour</span></button>
         <button class="link-btn" type="button" data-act="skip">Skip, take me to the game</button>
@@ -103,7 +103,8 @@ const CARDS = [
     final: true,
   },
 ];
-const CARD_MS = 3900; // six cards x 3.9 s, then the sunrise: about 25 s of flight
+const FLY_MS = 1400; // camera move between stops; captions never move on by themselves
+const TAP_GUARD_MS = 450; // ignore a second tap this soon after a card appears (stops double taps skipping a card)
 
 /**
  * Play the tour. `setProgress(p)` moves the camera (0..1). Resolves when it ends.
@@ -134,7 +135,7 @@ export function playTour({ setProgress = () => {}, playHref = './play.html' } = 
     const steps = [...root.querySelectorAll('.tour__steps li')];
     let i = -1;
     let raf = 0;
-    let timer = 0;
+    let shownAt = 0;
     let p = CARDS[0].at;
     let ended = false;
 
@@ -163,12 +164,20 @@ export function playTour({ setProgress = () => {}, playHref = './play.html' } = 
         ${c.final
           ? `<div class="tour-card__acts"><a class="btn btn--block" href="${playHref}" data-play><span>Play today's run</span></a>
              <button class="link-btn" type="button" data-close>Look around the city first</button></div>`
-          : `<p class="tour-card__hint"><span class="tour-card__hint-touch">Tap</span><span class="tour-card__hint-key">Click or press Space</span> for the next one</p>`}`;
+          : `<div class="tour-card__nav">
+               ${n > 0 ? '<button class="link-btn tour-card__back" type="button" data-back>Back</button>' : ''}
+               <button class="btn tour-card__next" type="button" data-next><span>Next</span></button>
+               <span class="tour-card__count">${n + 1} of ${CARDS.length}</span>
+             </div>`}`;
       card.classList.add('is-in');
       card.classList.toggle('is-final', !!c.final);
       root.classList.toggle('is-final', !!c.final);
       steps.forEach((s, k) => { s.classList.toggle('is-done', k < n); s.classList.toggle('is-now', k === n); });
-      steps[n].style.setProperty('--dur', `${CARD_MS}ms`);
+      shownAt = performance.now();
+      if (!c.final) {
+        card.querySelector('[data-next]').addEventListener('click', (e) => { e.stopPropagation(); advance(1); });
+        card.querySelector('[data-back]')?.addEventListener('click', (e) => { e.stopPropagation(); advance(-1); });
+      }
       if (c.final) {
         card.querySelector('[data-close]').addEventListener('click', (e) => { e.stopPropagation(); end(); });
         card.querySelector('[data-play]').addEventListener('click', (e) => e.stopPropagation());
@@ -177,23 +186,22 @@ export function playTour({ setProgress = () => {}, playHref = './play.html' } = 
     }
 
     function go(n) {
-      if (ended || n >= CARDS.length) return;
-      clearTimeout(timer);
+      if (ended || n < 0 || n >= CARDS.length) return;
       i = n;
       render(n);
-      const c = CARDS[n];
-      const next = CARDS[n + 1];
-      if (!next) { fly(p, 1, 1600); return; }
-      // Land on this card's stop quickly if we skipped ahead, then drift to the next stop while it reads.
-      if (Math.abs(p - c.at) > 0.01) fly(p, c.at, 500);
-      if (!reduced) setTimeout(() => { if (i === n && !ended) fly(p, next.at, CARD_MS - 500); }, Math.abs(p - c.at) > 0.01 ? 500 : 0);
-      timer = setTimeout(() => go(n + 1), CARD_MS);
+      fly(p, CARDS[n].at, FLY_MS);
+    }
+
+    // Moves one card forward or back, but never twice from one quick double tap.
+    function advance(dir) {
+      if (performance.now() - shownAt < TAP_GUARD_MS) return;
+      if (dir > 0 && CARDS[i]?.final) return;
+      go(i + dir);
     }
 
     function end() {
       if (ended) return;
       ended = true;
-      clearTimeout(timer);
       cancelAnimationFrame(raf);
       removeEventListener('keydown', onKey, true);
       root.classList.add('is-out');
@@ -205,10 +213,10 @@ export function playTour({ setProgress = () => {}, playHref = './play.html' } = 
 
     function onKey(e) {
       if (e.key === 'Escape') { e.preventDefault(); end(); return; }
-      if ((e.key === ' ' || e.key === 'ArrowRight') && !CARDS[i]?.final) {
+      if ((e.key === ' ' || e.key === 'ArrowRight' || e.key === 'ArrowLeft') && !CARDS[i]?.final) {
         if (e.target.closest && e.target.closest('button, a')) return;
         e.preventDefault();
-        go(i + 1);
+        advance(e.key === 'ArrowLeft' ? -1 : 1);
       }
       if (e.key === 'Tab') { // keep focus inside the tour
         const f = [...root.querySelectorAll('button, a, [data-card]')];
@@ -220,11 +228,6 @@ export function playTour({ setProgress = () => {}, playHref = './play.html' } = 
     }
     addEventListener('keydown', onKey, true);
     root.querySelector('[data-skip]').addEventListener('click', (e) => { e.stopPropagation(); end(); });
-    root.querySelector('[data-stage]').addEventListener('click', (e) => {
-      if (e.target.closest('a, button')) return;
-      if (!CARDS[i]?.final) go(i + 1);
-    });
-    root.querySelector('.tour__shade').addEventListener('click', () => { if (!CARDS[i]?.final) go(i + 1); });
 
     setProgress(0);
     p = 0;
