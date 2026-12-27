@@ -44,6 +44,7 @@ export const FACES = {
   safe: { back: '#14693f', edge: '#ffffff', ink: '#ffffff' },
   bad: { back: '#c3202e', edge: '#ffffff', ink: '#ffffff' },
   badcb: { back: '#b85a0c', edge: '#ffffff', ink: '#ffffff' },
+  pick: { back: '#f5b83d', edge: '#1d1607', ink: '#1d1607' },
   exit: { back: '#1d5fb8', edge: '#ffffff', ink: '#ffffff' },
 };
 
@@ -93,6 +94,30 @@ export function makeFace(w, h, px = 72) {
       ctx.fillStyle = 'rgba(9,10,15,0.72)';
       for (let x = 0; x < W; x += s) ctx.fillRect(x, 0, s * 0.28, H);
       for (let y = 0; y < H; y += s) ctx.fillRect(0, y, W, s * 0.28);
+      tex.needsUpdate = true;
+    },
+    /** A big word with smaller lines under it, each with a star after it if asked. `dots` makes it a matrix board. */
+    board(title, notes, { face = 'exit', dots = false, ink = '#ffb52e' } = {}) {
+      let f = { ink };
+      if (dots) { ctx.clearRect(0, 0, W, H); ctx.fillStyle = '#090a0f'; ctx.beginPath(); ctx.roundRect(0, 0, W, H, px * 0.12); ctx.fill(); } else f = plate(face);
+      const m = px * 0.5, room = W - m * 2, top = H * (notes.length > 1 ? 0.36 : 0.52);
+      write(ctx, title, m, m * 0.7, room, top - m * 0.5, f.ink, { max: 1 });
+      const each = (H - top - m * 0.9) / notes.length;
+      notes.forEach(({ text, star }, i) => {
+        const y = top + each * i; const { size } = fit(ctx, text, room - (star ? each * 0.8 : 0), each * 0.92, { max: 1, weight: 700 });
+        ctx.font = `700 ${size}px ${FONT}`; ctx.fillStyle = f.ink; ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'left';
+        const wide = ctx.measureText(text).width, all = wide + (star ? size * 0.95 : 0), x = (W - all) / 2, base = y + each / 2 + size * 0.33; ctx.fillText(text, x, base);
+        if (star) { const k = (size * 0.9) / 24; ctx.save(); ctx.translate(x + wide + size * 0.12, base - size * 0.79); ctx.scale(k, k); ctx.fillStyle = dots ? f.ink : '#ffc93f'; ctx.fill(new Path2D(STAR)); ctx.restore(); }
+      });
+      if (dots) { const s = Math.max(4, Math.round(px / 9)); ctx.fillStyle = 'rgba(9,10,15,0.6)'; for (let x = 0; x < W; x += s) ctx.fillRect(x, 0, s * 0.28, H); for (let y = 0; y < H; y += s) ctx.fillRect(0, y, W, s * 0.28); }
+      tex.needsUpdate = true;
+    },
+    /** The light on your roof: how many stars you're carrying. */
+    roof(n) {
+      ctx.clearRect(0, 0, W, H); ctx.fillStyle = n ? '#fff3cf' : '#8b8468'; ctx.beginPath(); ctx.roundRect(0, 0, W, H, H * 0.24); ctx.fill();
+      const t = String(n), size = H * 0.98; ctx.font = `800 ${size}px ${FONT}`; ctx.fillStyle = '#1d1607'; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+      const wide = ctx.measureText(t).width, all = wide + size * 0.86, x = (W - all) / 2; ctx.fillText(t, x, H * 0.86);
+      const k = (size * 0.8) / 24; ctx.save(); ctx.translate(x + wide + size * 0.08, H * 0.12); ctx.scale(k, k); ctx.fillStyle = '#e39200'; ctx.fill(new Path2D(STAR)); ctx.restore();
       tex.needsUpdate = true;
     },
     /** Your plate, in the yellow of a British rear plate. */

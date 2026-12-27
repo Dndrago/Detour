@@ -46,7 +46,7 @@ export function makeTraffic(S, { sound, scares = () => false } = {}) {
    * res: { result: 'safe'|'banned', answer, rank, road }. Resolves once you're through, or once the wreck has settled.
    * onFate runs the instant it's clear which way it went.
    */
-  async function meet(res, { cruise = 26, onFate = () => {} } = {}) {
+  async function meet(res, { cruise = 26, onFate = () => {}, onRoute = () => {} } = {}) {
     const banned = res.result === 'banned'; const kind = banned ? 'banned' : res.road || 'side';
     if (S.reduced) return still(res, kind, onFate);
     // floor it, under the sign
@@ -66,6 +66,7 @@ export function makeTraffic(S, { sound, scares = () => false } = {}) {
     }
     verdict.face.matrix('?', { color: '#ffb52e', lines: 1 }); verdict.place(at - 12);
     setTimeout(() => sound.thud(), 520); setTimeout(() => sound.thud(true), 1080);
+    onRoute({ kind, at, x: { side: side > 0 ? LANES[0] : LANES[2], close: 0, alley: -7.25 }[kind] ?? LANES[1] });
     // hold your nerve until the last moment
     const turnAt = at + (kind === 'secret' ? 15 : kind === 'banned' ? 17 : 21);
     await S.until(() => car.z <= turnAt);

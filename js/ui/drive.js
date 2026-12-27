@@ -3,11 +3,15 @@
 import { safeCall } from './chrome.js';
 import { mountKeys, wantsKeys } from './keys.js';
 
-const DIRECTORS = { flat: () => import('../drive/flat.js').then((m) => m.createFlat) };
+const DIRECTORS = {
+  flat: () => import('../drive/flat.js').then((m) => m.createFlat),
+  satnav: () => import('../drive/satnav.js').then((m) => m.createSatnav),
+  exit: () => import('../drive/exit.js').then((m) => m.createExit),
+};
 /** Modes that are played on the road. */
 export const DRIVEN = Object.keys(DIRECTORS);
 /** The ones answered by typing. */
-const TYPED = ['flat'];
+const TYPED = ['flat', 'satnav'];
 
 /** Loads the 3D road for a mode. Null if this device can't show it. */
 export async function loadDrive(mode, canvas, { reduced, store, sound, scares }) {
@@ -22,7 +26,7 @@ export async function loadDrive(mode, canvas, { reduced, store, sound, scares })
   } catch (e) { console.warn('[detour] the 3D road could not load', e); }
   if (!stage) return null;
   const act = make(stage, { sound, scares });
-  let el = null; let screen = ''; let keys = null;
+  let el = null; let screen = ''; let keys = null; let spots = null;
   const vv = window.visualViewport;
 
   function layout() {
@@ -52,13 +56,28 @@ export async function loadDrive(mode, canvas, { reduced, store, sound, scares })
       if (TYPED.includes(mode) && wantsKeys()) { keys = mountKeys({ input: els.input, form: els.form, reduced }); dock.append(keys.el); document.body.classList.add('has-keys'); }
       new ResizeObserver(layout).observe(dock); vv?.addEventListener('resize', layout); vv?.addEventListener('scroll', layout); addEventListener('resize', layout);
     },
+    /** What the director can do beyond the usual (steer, commit, offer...). */
+    act,
+    /**
+     * Turns signs in the world into buttons: one see-through button per sign, kept over it as it moves.
+     * Also takes arrow keys and sideways swipes. Pass null to clear them.
+     */
+    tapSigns(labels, onTap) {
+      spots?.stop(); spots = null; if (!labels) return;
+      const layer = document.createElement('div'); layer.className = 'spots'; layer.setAttribute('role', 'group'); layer.setAttribute('aria-label', 'Roads');
+      layer.innerHTML = labels.map((_, i) => `<button class="spot" type="button" data-i="${i}"></button>`).join('');
+      const buttons = [...layer.children]; buttons.forEach((b, i) => { b.setAttribute('aria-label', labels[i]); b.addEventListener('click', () => onTap(i)); });
+      document.getElementById('screen-question').append(layer);
+      let raf = 0; const place = () => { raf = requestAnimationFrame(place); const at = act.spots(); layer.hidden = !at.length; at.forEach(([x, y, w, h], i) => { if (buttons[i]) buttons[i].style.cssText = `transform:translate(${x.toFixed(1)}px,${y.toFixed(1)}px);width:${w.toFixed(1)}px;height:${h.toFixed(1)}px`; }); };
+      place(); spots = { stop() { cancelAnimationFrame(raf); layer.remove(); } };
+    },
     showing(name) { screen = name; layout(); },
     idle: () => act.idle(),
-    begin: (n) => act.begin(n),
+    begin: (n, run) => act.begin(n, run?.game?.pot),
     question: (...a) => act.question(...a),
     crash: () => act.crash(),
     cough: () => act.cough?.(),
-    answer: (res, onFate) => act.answer(res, { onFate }),
+    answer: (res, onFate, more) => act.answer(res, { onFate, ...more }),
     empty: () => act.empty(),
     home: () => act.home(),
   };

@@ -38,15 +38,59 @@ function handOver(ctx, title, line, button) {
 
 const MAKE = {
   /* ---------- Take the Exit ---------- */
-  exit: (ctx) => ({
+  exit: (ctx) => {
+    let stop = null; // clears the listeners of the road on screen
+    let commit = null;
+    /** On the road: pull into a lane, then put your foot down. */
+    function road(q, run) {
+      const drive = ctx.drive(); const { act } = drive; const { slot } = ctx; let gone = false; const off = new AbortController();
+      slot.innerHTML = '<button class="btn btn--block floor" type="button" disabled><span>Tap a sign</span></button>'; const go = slot.querySelector('.floor');
+      act.question(q.prompt, q.words);
+      const steer = (i) => { if (gone) return; if (act.chosen === i) { commit(); return; } act.steer(i); go.disabled = false; go.querySelector('span').textContent = 'Go'; ctx.announce(q.words[i]); };
+      drive.tapSigns(q.words, steer);
+      commit = async () => {
+        if (gone || act.chosen < 0) return; gone = true; stop(); go.disabled = true; ctx.lockInput(true); const word = q.words[act.chosen];
+        const sent = ctx.send({ input: word, index: run.index });
+        await act.commit(sent, (res) => {
+          if (res.result === 'banned') { const { lost } = res.run.game; ctx.announce(`Gone. ${res.answer} is the number ${res.rank} answer.${lost ? ` You lost ${count(lost, 'star')}.` : ''}`); } else { ctx.announce(`Safe. You have ${count(res.run.game.pot, 'star')}.`); }
+        });
+        const res = await sent; if (!res) return;
+        if (res.result === 'banned') { ctx.finish(); return; }
+        if (res.run.status !== 'playing') await act.home();
+        ctx.moveOn();
+      };
+      go.addEventListener('click', () => commit());
+      // Arrow keys and swipes move you across; up or Enter is the pedal.
+      const shift = (d) => { const at = act.chosen; const to = at < 0 ? (d < 0 ? 1 : 2) : at + d; if (to >= 0 && to < 4 && to !== at) steer(to); };
+      addEventListener('keydown', (e) => { if (e.key === 'ArrowLeft') shift(-1); else if (e.key === 'ArrowRight') shift(1); else if (e.key === 'ArrowUp') commit(); }, { signal: off.signal });
+      let x0 = null; const screen = document.getElementById('screen-question'); screen.addEventListener('pointerdown', (e) => { x0 = e.clientX; }, { signal: off.signal });
+      addEventListener('pointerup', (e) => { if (x0 !== null && Math.abs(e.clientX - x0) > 45) shift(e.clientX > x0 ? 1 : -1); x0 = null; }, { signal: off.signal });
+      stop = () => { off.abort(); drive.tapSigns(null); stop = null; };
+    }
+    async function junction(run) {
+      const drive = ctx.drive(); const { act } = drive; const { slot } = ctx; const { pot, next, bad } = run.game; let done = false; slot.innerHTML = '';
+      ctx.announce(`Take the exit and keep ${count(pot, 'star')}, or drive on. ${bad} of the next 4 roads are bad.`);
+      await act.offer(run.game, pot - run.safeCount);
+      drive.tapSigns([`Take the exit. Keep ${count(pot, 'star')}.`, `Drive on. ${bad} of 4 roads are bad. ${count(next, 'more star')} if you make it.`], async (i) => {
+        if (done) return; done = true; drive.tapSigns(null); sound.press(); let data;
+        try { data = await chooseRoad(run.id, { leave: i === 0, index: run.index }); } catch (e) { ctx.trouble(e); return; }
+        ctx.lockInput(true);
+        if (i) { await act.on(); ctx.moveOn(); return; }
+        ctx.setRun(data.run); await act.leave(); ctx.finish();
+      });
+    }
+    return {
     title: 'Take the Exit',
     line: 'Four roads, and only some are safe. Leave with your stars, or drive on and risk them all.',
     tapped: true,
+    /** If you're already in a lane when the fuel's nearly gone, you go. In no lane at all, you meet the divider. */
+    tick(left) { if (stop && left < 500) commit(); },
     startNote: (state, best) => (state.tank ? (best ? `Your best: out with ${best} stars` : 'Ten roads, each deadlier than the last.') : 'One free go a day.'),
     count: (run) => `Road ${Math.min(run.index + 1, 10)} of 10`,
     stars: (run) => run.game.pot,
     question(q, run) {
       const { slot } = ctx;
+      if (ctx.drive()) { road(q, run); return; }
       slot.innerHTML = tiles(q.words);
       slot.querySelectorAll('.tile').forEach((t) => t.addEventListener('click', async () => {
         const word = q.words[Number(t.dataset.i)];
@@ -86,6 +130,7 @@ const MAKE = {
       const { slot } = ctx;
       const { pot, next, bad } = run.game;
       ctx.setPrompt('Take the exit?');
+      if (ctx.drive()) { junction(run); return; }
       slot.innerHTML = `<button class="exitsign" type="button" data-leave="1"><span class="exitsign__go">Take the exit</span><span class="exitsign__keep">Keep ${starred(pot)}</span></button>
         <button class="driveon" type="button"><span class="driveon__go">Drive on</span><span class="driveon__risk">${bad} of the next 4 roads ${bad === 1 ? 'is' : 'are'} bad. ${count(next, 'more star')} if you make it.</span></button>`;
       ctx.announce(`Take the exit and keep ${count(pot, 'star')}, or drive on. ${bad} of the next 4 roads are bad.`);
@@ -112,7 +157,8 @@ const MAKE = {
       const title = run.status === 'cleared' ? 'All ten roads. Nobody does that.' : run.status === 'banked' ? `You got out with ${count(pot, 'star')}.` : lost ? `You had ${count(lost, 'star')}. Gone.` : 'Gone on the first road.';
       return { title, line: best ? `Your best: out with ${count(best, 'star')}` : 'Nothing kept yet.', share: run.status === 'banked' || run.status === 'cleared' ? `🟦 Got out with ${pot}★` : `🟥 Had ${lost}★. Lost the lot.` };
     },
-  }),
+  };
+  },
 
   /* ---------- Lying Sat Nav ---------- */
   satnav: (ctx) => {
@@ -131,11 +177,25 @@ const MAKE = {
         const last = memory.read().last;
         const name = safeCall(() => ctx.store.getUsername(), null);
         const lines = [`Say ${w}.`, `${esc(says)}. Trust me.`, `Easy. ${esc(says)}.`, `${esc(says)}. Obviously.`, `I'd say ${w}.`];
+        trusted = run.game.trusted;
+        if (ctx.drive()) {
+          const plain = [`Say ${says}.`, `${says}. Trust me.`, `Easy. ${says}.`, `${says}. Obviously.`, `I'd say ${says}.`][run.index % 5];
+          ctx.el.input.placeholder = 'Or type your own';
+          ctx.drive().act.question(q.prompt, run.index === 0 && last ? `You said ${low(last)} last time. Say ${says}.` : plain, says);
+          ctx.drive().tapSigns([`Say ${says}`], () => ctx.submit(says));
+          ctx.announce(`The sat nav says: ${says}.`);
+          return;
+        }
         const line = run.index === 0 && last ? `You said ${esc(low(last))} last time${name ? `, ${esc(name)}` : ''}. Bold. Say ${w}.` : lines[run.index % lines.length];
         nav('', line, `<button class="btn btn--small nav__go" type="button"><span>Say it</span></button>`);
         ctx.slot.querySelector('.nav__go').addEventListener('click', () => ctx.submit(says), { once: true });
-        trusted = run.game.trusted;
         ctx.announce(`The sat nav says: ${says}.`);
+      },
+      /** On the road: whether you did as it said, and what it has to say about it. */
+      fate(res, run) {
+        const followed = res.result === 'banned' ? !!run.game.lied?.fell : run.game.trusted > trusted;
+        if (res.result === 'banned') ctx.announce(followed ? 'I lied.' : "That one's on you.");
+        return { followed, lines: { good: followed ? pickOne(['Told you.', 'See? Easy.', 'You can trust me.']) : pickOne(['Rude.', 'Fine. Ignore me.', 'I had a perfectly good answer.']), bad: followed ? 'I lied.' : "That one's on you." } };
       },
       pressed() { const b = ctx.slot.querySelector('.nav__go'); if (b) b.disabled = true; },
       released() { const b = ctx.slot.querySelector('.nav__go'); if (b) { b.disabled = false; b.onclick = () => ctx.submit(says); } },

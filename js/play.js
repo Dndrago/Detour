@@ -571,7 +571,7 @@ async function beginRun() {
   busy = false;
   el.callout.hidden = true;
   W((w) => w.goToDistrict(districtIndex(districtOf(run.safeCount)), { instant: true }));
-  drive?.begin(run.index);
+  drive?.begin(run.index, run);
   await nextQuestion();
 }
 
@@ -583,12 +583,13 @@ async function nextQuestion() {
   if (run.summary) { finishRun(run); return; } // the fuel ran out while the player was away
   show('question');
   if (data.offer || data.trapFor) {
-    el.district.textContent = districtObj(districtOf(run.safeCount)).name;
+    el.district.textContent = drive ? game.title : districtObj(districtOf(run.safeCount)).name;
     el.count.innerHTML = hudCount(run);
     renderProgress(run.safeCount, run.index, run.roads);
     el.feedback.innerHTML = '';
     el.input.value = '';
     clock(false);
+    if (drive) lockInput(false);
     if (data.offer) game.offer(run); else game.trapFor(data.trapFor, run);
     return;
   }
@@ -746,7 +747,7 @@ async function driveOn(res) {
     if (road === 'secret') sound.secret(); else if (road === 'close') sound.star(run.safeCount); else sound.safe(run.safeCount);
     if (!el.stars.hidden) renderStars(game.stars(run), run.goldStars, { bump: 'star' });
     renderProgress(run.safeCount, -1, run.roads);
-  });
+  }, game.fate?.(res, run));
   if (banned) { finishRun(run); return; }
   await moveOn();
 }
@@ -850,10 +851,10 @@ async function onOutOfFuel({ told = false } = {}) {
   const hunted = MODE === 'mirror';
   el.feedback.innerHTML = hunted ? '' : `<span class="sign sign--deadend sign--fuel"><span class="sign__word">Out of fuel</span><span class="sign__note">Your tank's empty. Run over.</span></span>`;
   if (game?.tapped) game.slot.querySelectorAll('button').forEach((b) => { b.disabled = true; });
-  drive?.empty();
+  const rolled = drive?.empty();
   announce(hunted ? 'It caught you. Run over.' : 'Out of fuel. Run over.');
   sound.gridlock();
-  const beat = wait(reducedMotion ? 900 : 1400);
+  const beat = Promise.all([wait(reducedMotion ? 900 : 1400), rolled]);
   const tell = async () => {
     try { if (!told) run = (await timeUp(run.id)).run; } catch (e) { showTrouble(e, tell); return; }
     await beat;

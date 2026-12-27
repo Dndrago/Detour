@@ -23,10 +23,13 @@ export const makeUniforms = () => ({
   uHead: { value: 1 },
   uTail: { value: 0.5 },
   uRed: { value: new THREE.Color('#ff2a35') },
-  uJam: { value: new THREE.Vector4(0, 0, -9999, 0) }, // x, unused, z of the nearest stopped row, brightness
+  uJam: { value: new THREE.Vector4(0, 0, -9999, 0) }, // x, road height, z of the nearest stopped row, brightness
   uFlash: { value: 0 },
   uSun: { value: 0 },
   uPx: { value: 800 },
+  uGround: { value: new THREE.Vector2() }, // height of the road under your car, and how it climbs ahead
+  uEnd: { value: -1e7 }, // things made with their own uEnd stop here
+  uGap: { value: new THREE.Vector2(1e7, 1e7) }, // a hole in the left-hand edge, from z to z
 });
 
 /** The road bends away from the camera, so a straight road reads as a real one. Same sum in stage.js. */
@@ -38,7 +41,7 @@ const COMMON = /* glsl */ `
 precision highp float;
 uniform vec3 uCam, uFog, uSkyTop, uSkyMid, uHorizon, uLamp, uCar, uRed;
 uniform vec2 uCarDir; uniform vec4 uJam;
-uniform float uTime, uFogNear, uFogFar, uHead, uTail, uFlash, uSun;
+uniform float uTime, uFogNear, uFogFar, uHead, uTail, uFlash, uSun, uEnd; uniform vec2 uGround, uGap;
 const float GAP = ${LAMP.gap.toFixed(1)}; const float LX = ${LAMP.x.toFixed(1)}; const float LY = ${LAMP.y.toFixed(1)};
 float hash(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
 float noise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
@@ -59,10 +62,10 @@ float headLight(vec3 p) {
   vec2 r = p.xz - uCar.xz; float f = dot(r, uCarDir) - 2.0; float l = dot(r, vec2(-uCarDir.y, uCarDir.x));
   float w = 0.9 + f * 0.2;
   float c = exp(-pow((l - 0.6) / w, 2.0)) + exp(-pow((l + 0.6) / w, 2.0));
-  return uHead * c * smoothstep(0.0, 2.5, f) * exp(-f * 0.045) * exp(-max(0.0, p.y - 0.6 - f * 0.04) * 1.1);
+  return uHead * c * smoothstep(0.0, 2.5, f) * exp(-f * 0.045) * exp(-max(0.0, p.y - uGround.x - uGround.y * f - 0.6 - f * 0.04) * 1.1);
 }
 // Red light spilling back from stopped traffic.
-float jamLight(vec3 p) { float d = p.z - uJam.z; return uJam.w * exp(-abs(d) * 0.06) * step(-60.0, d); }
+float jamLight(vec3 p) { float d = p.z - uJam.z; return uJam.w * exp(-abs(d) * 0.06) * step(-60.0, d) * exp(-max(0.0, abs(p.x - uJam.x) - 9.0) * 0.3); }
 vec3 skyAt(vec3 r) {
   float h = max(0.0, r.y);
   vec3 c = mix(uHorizon, uSkyMid, smoothstep(0.0, 0.16, h));
@@ -112,6 +115,7 @@ export function solid(U, { instanced = false, own = {}, transparent = false } = 
       uniform vec4 uLit; uniform float uOpacity, uFill;
       varying vec3 vP, vN, vC, vM, vT; varying float vD;
       void main() {
+        if (vP.z < uEnd || (vP.x < 0.0 && vP.z < uGap.x && vP.z > uGap.y)) discard;
         vec3 n = normalize(vN); vec3 v = normalize(vP - uCam);
         if (dot(n, v) > 0.0) n = -n;
         vec3 base = mix(vC, vC * vT, step(0.5, vM.z));
@@ -150,6 +154,7 @@ export function roadMaterial(U, own = {}) {
       varying vec3 vP; varying float vX, vD;
       float line(float x, float at, float w) { float a = fwidth(x) + 0.004; return 1.0 - smoothstep(w - a, w + a, abs(x - at)); }
       void main() {
+        if (vP.z < uEnd) discard;
         vec3 v = normalize(vP - uCam);
         float grain = noise(vP.xz * 9.0), blot = noise(vP.xz * vec2(0.55, 0.12));
         float worn = 0.9 + 0.2 * noise(vec2(vX * 3.0, vP.z * 0.05));
@@ -160,7 +165,7 @@ export function roadMaterial(U, own = {}) {
         if (uLanes > 0.5) {
           paint = max(max(line(vX, -3.6, 0.075), line(vX, 0.0, 0.075)), line(vX, 3.6, 0.075)) * dash;
           paint = max(paint, max(line(vX, -7.25, 0.1), line(vX, 7.25, 0.1)));
-        } else paint = line(abs(vX), uHalf - 0.55, 0.09);
+        } else paint = max(line(abs(vX), uHalf - 0.45, 0.09), uLanes < -0.5 ? line(vX, 0.0, 0.075) * dash : 0.0);
         paint *= 0.8 + 0.2 * grain;
         base = mix(base, vec3(0.8, 0.8, 0.76), paint * 0.85);
         // joints in the bridge every 18 m
@@ -178,17 +183,17 @@ export function roadMaterial(U, own = {}) {
         float dz = vP.z - uJam.z;
         if (uJam.w > 0.001 && dz > 0.0) {
           vec3 q = vP + r * (dz / max(0.05, -r.z));
-          float lane = (fract((q.x + 7.2) / 3.6) - 0.5) * 3.6;
-          float lamps = exp(-pow((abs(lane) - 0.72) * 2.6, 2.0)) * step(abs(q.x), 7.4);
-          c += uRed * uJam.w * lamps * exp(-pow((q.y - 0.8) * 0.75, 2.0)) * wet * 1.5 * exp(-dz * 0.012);
+          float lane = (fract((q.x - uJam.x + 7.2) / 3.6) - 0.5) * 3.6;
+          float lamps = exp(-pow((abs(lane) - 0.72) * 2.6, 2.0)) * step(abs(q.x - uJam.x), 7.4);
+          c += uRed * uJam.w * lamps * exp(-pow((q.y - uJam.y - 0.8) * 0.75, 2.0)) * wet * 1.5 * exp(-dz * 0.012);
         }
         // your own tail lights on the road behind you
         vec2 rel = vec2(vP.x - uCar.x, vP.z - uCar.z - 2.1);
         float own = (exp(-pow((rel.x - 0.72) * 2.4, 2.0)) + exp(-pow((rel.x + 0.72) * 2.4, 2.0))) * smoothstep(-0.2, 0.5, rel.y) * exp(-max(0.0, rel.y) * 0.42);
-        c += uRed * own * uTail * (0.18 + 0.5 * wet) * exp(-uCar.y);
+        c += uRed * own * uTail * (0.18 + 0.5 * wet) * exp(-max(0.0, uCar.y - uGround.x));
         // the shadow under the car
         vec2 sh = abs(vP.xz - uCar.xz) - vec2(0.75, 1.85);
-        c *= 1.0 - 0.75 * exp(-pow(max(0.0, max(sh.x, sh.y)) * 3.4, 2.0)) * exp(-uCar.y * 0.7) * step(-0.1, uCar.y - vP.y + 0.3);
+        c *= 1.0 - 0.75 * exp(-pow(max(0.0, max(sh.x, sh.y)) * 3.4, 2.0)) * exp(-max(0.0, uCar.y - uGround.x) * 0.7) * step(-0.1, uCar.y - vP.y + 0.3);
         gl_FragColor = vec4(fogged(c, vD), 1.0);
       }`,
   });
@@ -285,17 +290,17 @@ export function skyMaterial(U) {
 }
 
 /** Soft round lights, always facing you: lamp heads, brake lights, sparks, smoke. aInfo = (size in m, brightness). */
-export function glowMaterial(U, { smoke = false } = {}) {
+export function glowMaterial(U, { smoke = false, own = {} } = {}) {
   return new THREE.ShaderMaterial({
-    uniforms: U, transparent: true, depthWrite: false, blending: smoke ? THREE.NormalBlending : THREE.AdditiveBlending,
+    uniforms: { ...U, ...own }, transparent: true, depthWrite: false, blending: smoke ? THREE.NormalBlending : THREE.AdditiveBlending,
     vertexShader: /* glsl */ `
       ${BEND}
-      attribute vec3 color; attribute vec2 aInfo; uniform float uPx, uFogFar;
+      attribute vec3 color; attribute vec2 aInfo; uniform float uPx, uFogFar, uEnd;
       varying vec3 vC; varying float vA;
       void main() {
         vec4 v = viewMatrix * vec4(bend((modelMatrix * vec4(position, 1.0)).xyz), 1.0); gl_Position = projectionMatrix * v;
         float d = max(0.5, -v.z);
-        gl_PointSize = aInfo.y <= 0.0 ? 0.0 : clamp(aInfo.x * uPx / d, 1.5, 220.0);
+        gl_PointSize = aInfo.y <= 0.0 || (modelMatrix * vec4(position, 1.0)).z < uEnd ? 0.0 : clamp(aInfo.x * uPx / d, 1.5, 220.0);
         vC = color; vA = aInfo.y * (1.0 - 0.75 * smoothstep(uFogFar * 0.4, uFogFar * 1.5, d)) * smoothstep(0.6, 2.5, d);
       }`,
     fragmentShader: /* glsl */ `

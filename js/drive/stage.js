@@ -19,7 +19,7 @@ export const ease = {
   in: (t) => t * t * t,
   both: (t) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2),
 };
-const TRAFFIC = ['#7d8496', '#2c3140', '#a7adba', '#3b4a6d', '#5a2f3a', '#d8dbe2', '#22364a', '#6d6658'];
+export const TRAFFIC = ['#7d8496', '#2c3140', '#a7adba', '#3b4a6d', '#5a2f3a', '#d8dbe2', '#22364a', '#6d6658'];
 
 /** What this device can manage. The stage also watches its own frame rate and eases off. */
 function budget() {
@@ -72,14 +72,16 @@ export async function createStage(canvas, { reduced = false, color = '#F5B83D', 
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('aX', new THREE.Float32BufferAttribute(ax, 1)); g.setIndex(idx);
     return g;
   }
-  const deck = mesh(strip(8.6), roadMaterial(U), { order: 2 });
+  // The bridge can be made to stop at a point, where a mode's own roads take over.
+  const cut = { value: -1e7 }, gap = { value: new THREE.Vector2(1e7, 1e7) };
+  const deck = mesh(strip(8.6), roadMaterial(U, { uEnd: cut }), { order: 2 });
   const plainSolid = keep(solid(U));
   const many = (geo, mat, n) => { const m = new THREE.InstancedMesh(geo, mat, n); m.frustumCulled = false; m.renderOrder = 3; const white = new THREE.Color(1, 1, 1); for (let i = 0; i < n; i++) m.setColorAt(i, white); keep(geo); keep(mat); keep(m); return m; };
   const M = new THREE.Matrix4();
   const EDGE = 12, EDGES = 40, LAMPS = 13;
-  const edges = many(parapet(EDGE), solid(U, { instanced: true }), EDGES);
+  const edges = many(parapet(EDGE), solid(U, { instanced: true, own: { uEnd: cut, uGap: gap } }), EDGES);
   for (let i = 0; i < EDGES; i++) edges.setMatrixAt(i, M.makeTranslation(0, 0, 24 - i * EDGE));
-  const lamps = many(lampPair(), solid(U, { instanced: true }), LAMPS);
+  const lamps = many(lampPair(), solid(U, { instanced: true, own: { uEnd: cut, uGap: gap } }), LAMPS);
   for (let i = 0; i < LAMPS; i++) lamps.setMatrixAt(i, M.makeTranslation(0, 0, (1 - i) * LAMP.gap));
 
   /* ---------- soft lights ---------- */
@@ -92,21 +94,21 @@ export async function createStage(canvas, { reduced = false, color = '#F5B83D', 
     const m = new THREE.Points(g, mat); m.frustumCulled = false; m.renderOrder = order; keep(g);
     return { m, set(i, x, y, z, c, size, a) { pos.set([x, y, z], i * 3); if (c) col.set([c.r, c.g, c.b], i * 3); info.set([size, a], i * 2); }, fade(i, a) { info[i * 2 + 1] = a; }, done() { P.needsUpdate = Cc.needsUpdate = I.needsUpdate = true; } };
   }
-  const lampGlow = points(LAMPS * 2);
+  const lampGlow = points(LAMPS * 2, keep(glowMaterial(U, { own: { uEnd: cut } })));
   { const c = new THREE.Color('#ffd296'); for (let i = 0; i < LAMPS; i++) for (const s of [0, 1]) lampGlow.set(i * 2 + s, (s ? 1 : -1) * LAMP.x, LAMP.y - 0.1, (1 - i) * LAMP.gap, c, 3.4, 0.85); lampGlow.done(); }
 
   // The other bridge, with its own stream of headlights coming the other way.
   const other = mesh(strip(5), roadMaterial(U, { uHalf: { value: 5 } }), { order: 2 });
-  other.position.set(27, -2.2, 0);
+  let aside = 27; other.position.set(aside, -2.2, 0);
   const STREAM = 90; const stream = points(STREAM * 2);
-  const streamCars = Array.from({ length: STREAM }, () => ({ z: rng.range(0, 620), v: rng.range(17, 26), x: 27 + (rng.next() < 0.5 ? -2 : 2) }));
+  const streamCars = Array.from({ length: STREAM }, () => ({ z: rng.range(0, 620), v: rng.range(17, 26), x: rng.next() < 0.5 ? -2 : 2 }));
   const HEADC = new THREE.Color('#fff1d6');
 
   /* ---------- your car ---------- */
   const heroMat = keep(solid(U)); heroMat.uniforms.uTint.value.set(color); heroMat.uniforms.uFill.value = 0.34;
   const parts = heroCar(); const wheel = wheelParts();
   const car = {
-    x: LANES[1], y: 0, z: 0, vx: 0, aim: LANES[1], speed: 0, want: 0, grip: 3.2, turn: 0, spin: 0,
+    x: LANES[1], y: 0, z: 0, vx: 0, aim: LANES[1], speed: 0, want: 0, grip: 3.2, turn: 0, pitch: 0, spin: 0,
     brake: 0, wobble: 0, limp: 0, tilt: 0, nose: 0, heave: 0, free: true, hazard: false, headlights: 1, flicker: 0,
     drop: [0, 0, 0, 0], burst: [false, false, false, false], scrape: 0,
   };
@@ -124,6 +126,9 @@ export async function createStage(canvas, { reduced = false, color = '#F5B83D', 
     return { hub, roll, tyre: t, rim: r, x, y, z };
   });
   const carGlow = points(6);
+
+  /** The road under the car, for modes that leave the flat. */
+  const ground = { x: 0, y: 0, slope: 0 };
 
   /* ---------- traffic in the way ---------- */
   const JAM = 72;
@@ -210,7 +215,8 @@ export async function createStage(canvas, { reduced = false, color = '#F5B83D', 
       const b = list[i]; if (!b) continue; any = true;
       if (!b.still) {
         b.t += dt; b.vy -= 14 * dt; b.x += b.vx * dt; b.y += b.vy * dt; b.z += b.vz * dt;
-        if (b.y < (b.s || b.sy) * 0.5 && Math.abs(b.x) < 8.4) { b.y = (b.s || b.sy) * 0.5; b.vy = Math.abs(b.vy) * 0.35; b.vx *= 0.7; b.vz *= 0.72; b.wx *= 0.6; b.wy *= 0.6; }
+        const low = ground.y + (b.s || b.sy) * 0.5;
+        if (b.y < low && b.y > low - 1.5 && Math.abs(b.x - ground.x) < 8.4) { b.y = low; b.vy = Math.abs(b.vy) * 0.35; b.vx *= 0.7; b.vz *= 0.72; b.wx *= 0.6; b.wy *= 0.6; }
         b.rx += b.wx * dt; b.ry += b.wy * dt;
       }
       const k = b.t > b.life ? 0 : b.t > b.life - 0.5 ? (b.life - b.t) * 2 : 1;
@@ -232,8 +238,8 @@ export async function createStage(canvas, { reduced = false, color = '#F5B83D', 
   function setNight(i, instant = false) { mixPalette(from, pal, pal, 0); const n = nights[clamp(i, 0, 5)]; mixPalette(to, n, n, 0); palT = instant ? 1 : 0; }
 
   /* ---------- camera ---------- */
-  // back, up: where it sits behind the car. ahead, aimY: what it looks at. swing: angle around the car. follow: how much it goes along sideways.
-  const cam = { back: 8.6, up: 2.7, ahead: 14, aimY: 2.3, swing: 0, follow: 0.72, zoom: 1, roll: 0, x: car.x, hold: null };
+  // back, up: where it sits behind the car. ahead, aimY: what it looks at. swing: angle around the car. follow: how much it goes along sideways. pull: how far it looks back to the middle.
+  const cam = { back: 8.6, up: 2.7, ahead: 14, aimY: 2.3, swing: 0, follow: 0.72, pull: 0, zoom: 1, roll: 0, x: car.x, hold: null };
   const shake = { a: 0 };
   const jolt = (a) => { if (!reduced) shake.a = Math.max(shake.a, a); };
   let frame = { top: 0, bottom: 0 }; // the part of the screen that's free for the road, in px from each edge
@@ -247,7 +253,7 @@ export async function createStage(canvas, { reduced = false, color = '#F5B83D', 
     U.uPx.value = (h * ratio) / (2 * Math.tan(v / 2));
   }
   function size() { W = Math.max(1, canvas.clientWidth); H = Math.max(1, canvas.clientHeight); renderer.setPixelRatio(ratio); renderer.setSize(W, H, false); lens(); }
-  const watch = new ResizeObserver(size); watch.observe(canvas);
+  const watch = new ResizeObserver(() => { if (raf) resize = true; else size(); }); watch.observe(canvas);
 
   /* ---------- time ---------- */
   const tweens = []; let pace = 1; // slow motion
@@ -260,7 +266,7 @@ export async function createStage(canvas, { reduced = false, color = '#F5B83D', 
   async function slowMo(to, ms) { if (reduced) return; pace = to; await new Promise((r) => setTimeout(r, ms)); pace = 1; }
   const each = new Set(); // a director's own per-frame work
 
-  const eye = new THREE.Vector3(), aim = new THREE.Vector3(), eyeNow = new THREE.Vector3(); let clock = 0;
+  const eye = new THREE.Vector3(), aim = new THREE.Vector3(), eyeNow = new THREE.Vector3(), P0 = new THREE.Vector3(); let clock = 0;
   function update(dt) {
     clock += dt; U.uTime.value += reduced ? 0 : dt;
     for (let i = tweens.length - 1; i >= 0; i--) {
@@ -281,7 +287,7 @@ export async function createStage(canvas, { reduced = false, color = '#F5B83D', 
     const t = clock; const shiver = reduced ? 0 : car.wobble * Math.min(1, car.speed / 14);
     const [a, b, c, d] = car.drop;
     root.position.set(car.x + Math.sin(t * 5.1) * shiver * 0.1, car.y, car.z);
-    root.rotation.set(0, -heading * 1.15 + car.turn + Math.sin(t * 4.3) * shiver * 0.03, 0);
+    root.rotation.order = 'YXZ'; root.rotation.set(car.pitch, -heading * 1.15 + car.turn + Math.sin(t * 4.3) * shiver * 0.03, 0);
     const buzz = reduced ? 0 : Math.sin(t * 31) * 0.004 + Math.sin(t * 17.3) * 0.004;
     shell.position.y = car.heave - (a + b + c + d) / 4 + buzz * Math.min(1, car.speed / 20) + Math.abs(Math.sin(t * 13)) * shiver * 0.035;
     shell.rotation.set(car.nose - ((a + b) - (c + d)) / 2 / 2.7 * -1 + (car.want - car.speed) * 0.0016, 0, ((a + c) - (b + d)) / 2 / 1.6 - car.vx * 0.011 + car.tilt + Math.sin(t * 9.7) * shiver * 0.02);
@@ -292,7 +298,7 @@ export async function createStage(canvas, { reduced = false, color = '#F5B83D', 
       w.tyre.visible = !car.burst[i];
     });
     const blink = car.hazard && (t * 1.6) % 1 < 0.5 ? 1 : 0; const dead = car.flicker && Math.sin(t * 37) + Math.sin(t * 23.7) > 0.7 ? 0.1 : 1;
-    U.uCar.value.set(car.x, car.y, car.z); const yaw = root.rotation.y; U.uCarDir.value.set(-Math.sin(yaw), -Math.cos(yaw));
+    U.uCar.value.set(car.x, car.y, car.z); U.uGround.value.set(ground.y, ground.slope); const yaw = root.rotation.y; U.uCarDir.value.set(-Math.sin(yaw), -Math.cos(yaw));
     U.uHead.value = car.headlights * dead; U.uTail.value = (0.45 + car.brake * 0.9) * dead;
     heroMat.uniforms.uLit.value.set((0.5 + car.brake * 0.6) * dead, car.headlights, blink, 1);
     { const cs = Math.cos(yaw), sn = Math.sin(yaw); let i = 0;
@@ -303,9 +309,10 @@ export async function createStage(canvas, { reduced = false, color = '#F5B83D', 
     // camera
     for (const g of [ask, verdict]) if (g.hold !== null) g.place(car.z - g.hold);
     cam.x = damp(cam.x, car.x * cam.follow, 5, dt);
+    if (cam.hold?.update) cam.hold.update(dt);
     if (cam.hold) { eye.copy(cam.hold.eye); aim.copy(cam.hold.aim); } else {
       const s = Math.sin(cam.swing), k = Math.cos(cam.swing);
-      eye.set(cam.x + s * cam.back, cam.up + car.y * 0.6, car.z + k * cam.back); aim.set(mix(car.x, cam.x, k > 0 ? k : 0) - s * cam.ahead, cam.aimY + car.y * 0.6, car.z - k * cam.ahead);
+      eye.set(cam.x + s * cam.back, cam.up + car.y * 0.6, car.z + k * cam.back); aim.set(mix(car.x, cam.x, k > 0 ? k : 0) * (1 - cam.pull) - s * cam.ahead, cam.aimY + car.y * 0.6, car.z - k * cam.ahead);
     }
     eyeNow.copy(eye);
     shake.a *= Math.exp(-dt * 5);
@@ -320,14 +327,14 @@ export async function createStage(canvas, { reduced = false, color = '#F5B83D', 
     edges.position.z = Math.round(car.z / EDGE) * EDGE; lamps.position.z = lampGlow.m.position.z = Math.round(car.z / LAMP.gap) * LAMP.gap;
     for (let i = 0; i < STREAM; i++) {
       const s = streamCars[i]; s.z -= (s.v + car.speed) * dt * (reduced ? 0 : 1); if (s.z < -30) s.z += 620;
-      for (const e of [0, 1]) stream.set(i * 2 + e, s.x + (e ? 0.6 : -0.6), -1.5, car.z - s.z, HEADC, 1.7, 0.75);
+      for (const e of [0, 1]) stream.set(i * 2 + e, aside + s.x + (e ? 0.6 : -0.6), -1.5, car.z - s.z, HEADC, 1.7, 0.75);
     }
     stream.done();
 
     // bits in the air
     for (let i = 0; i < SPARKS; i++) {
       const s = live[i]; if (s.t >= s.life) { sparkPts.fade(i, 0); continue; }
-      s.t += dt; s.vy -= 11 * dt; s.x += s.vx * dt; s.y += s.vy * dt; s.z += s.vz * dt; if (s.y < 0.04) { s.y = 0.04; s.vy *= -0.4; }
+      s.t += dt; s.vy -= 11 * dt; s.x += s.vx * dt; s.y += s.vy * dt; s.z += s.vz * dt; if (s.y < ground.y + 0.04 && s.y > ground.y - 1) { s.y = ground.y + 0.04; s.vy *= -0.4; }
       sparkPts.set(i, s.x, s.y, s.z, s.c, s.size, clamp(1 - s.t / s.life) * 1.3);
     }
     sparkPts.done();
@@ -347,13 +354,14 @@ export async function createStage(canvas, { reduced = false, color = '#F5B83D', 
   }
 
   /* ---------- loop, with an eye on the frame rate ---------- */
-  let raf = 0, last = 0, paused = false, gone = false, slow = 0, seen = 0;
+  let raf = 0, last = 0, paused = false, gone = false, slow = 0, seen = 0, resize = false;
   function loop(now) {
     raf = requestAnimationFrame(loop);
     const ms = Math.min(80, now - last || 16); last = now;
+    if (resize) { resize = false; size(); } // just before drawing, as resizing wipes the canvas
     update((ms / 1000) * pace); renderer.render(scene, camera);
     seen++;
-    if (seen > 20 && ratio > 0.8) { slow = damp(slow, ms, 1, ms / 1000); if (seen > 100 && slow > 23) { ratio = Math.max(0.8, ratio * 0.8); seen = 0; slow = 0; size(); } }
+    if (seen > 20 && ratio > 0.8) { slow = damp(slow, ms, 1, ms / 1000); if (seen > 100 && slow > 23) { ratio = Math.max(0.8, ratio * 0.8); seen = 0; slow = 0; resize = true; } }
   }
   const go = () => { if (!raf && !paused && !gone && !document.hidden) { last = performance.now(); raf = requestAnimationFrame(loop); } };
   const stop = () => { cancelAnimationFrame(raf); raf = 0; };
@@ -364,10 +372,10 @@ export async function createStage(canvas, { reduced = false, color = '#F5B83D', 
   /** Back to a clean road and a whole car. */
   function reset() {
     for (const t of tweens.splice(0)) t.done(); pace = 1; shake.a = 0; sun = 0; each.clear();
-    Object.assign(car, { x: LANES[1], aim: LANES[1], vx: 0, y: 0, speed: 22, want: 22, grip: 3.2, turn: 0, brake: 0, wobble: 0, tilt: 0, nose: 0, heave: 0, free: true, hazard: false, headlights: 1, flicker: 0, scrape: 0, drop: [0, 0, 0, 0], burst: [false, false, false, false] });
-    Object.assign(cam, { back: 8.6, up: 2.7, ahead: 14, aimY: 2.3, swing: 0, follow: 0.72, zoom: 1, roll: 0, hold: null });
+    Object.assign(car, { x: LANES[1], aim: LANES[1], vx: 0, y: 0, speed: 22, want: 22, grip: 3.2, turn: 0, pitch: 0, brake: 0, wobble: 0, tilt: 0, nose: 0, heave: 0, free: true, hazard: false, headlights: 1, flicker: 0, scrape: 0, drop: [0, 0, 0, 0], burst: [false, false, false, false] });
+    Object.assign(cam, { back: 8.6, up: 2.7, ahead: 14, aimY: 2.3, swing: 0, follow: 0.72, pull: 0, zoom: 1, roll: 0, hold: null });
     bumper.visible = pipe.visible = true; for (const p of [bumper, pipe]) p.rotation.set(0, 0, 0); bumper.position.set(0, 0, 0); plate.rotation.z = 0;
-    ask.hide(); verdict.hide(); clearJam(); dropLetter();
+    ask.hide(); verdict.hide(); clearJam(); dropLetter(); Object.assign(ground, { x: 0, y: 0, slope: 0 }); cut.value = -1e7; gap.value.set(1e7, 1e7);
   }
 
   /* ---------- traffic ---------- */
@@ -389,6 +397,16 @@ export async function createStage(canvas, { reduced = false, color = '#F5B83D', 
   const stage = {
     cb: colourblind,
     THREE, U, scene, camera, car, cam, root, shell, wheels, parts: { bumper, pipe, plate, body: heroBody }, ask, verdict, jamCars, each, reduced, small: can.small,
+    ground, points, glowMat, solidMat: plainSolid, eye, aim, HEADC,
+    /** Where the bridge stops (z), and the hole in its left edge (from z, to z). */
+    cutAt(z = -1e7) { cut.value = z; }, openEdge(a = 1e7, b = 1e7) { gap.value.set(a, b); },
+    /** Moves the other bridge out of the way. */
+    setAside(x) { aside = x; other.position.x = x; },
+    /** Where a point in the world is on the screen, in px. */
+    project(v) { const d = Math.max(0, eyeNow.z - v.z - 14); P0.set(v.x + U.uBend.value.x * d * d, v.y + U.uBend.value.y * d * d, v.z).project(camera); return { x: (P0.x + 1) * W / 2, y: (1 - P0.y) * H / 2, z: P0.z }; },
+    /** A cut, as in a film: a blink of black while everything moves. */
+    async cut(fn) { const c = canvas.style; c.transition = 'opacity 110ms linear'; c.opacity = 0; await new Promise((r) => setTimeout(r, 120)); fn(); c.opacity = 1; },
+    get wide() { return W / Math.max(120, H - frame.top - frame.bottom); },
     tween, wait, until, move, slowMo, jolt, ease, sparks, smoke, toss, standLetter, burstLetter, dropLetter, setJam, writeJam, clearJam, setNight, gantry, reset, R,
     get letter() { return letter; },
     /** How far ahead a sign hangs while you think: nearer when the keyboard leaves a wide, short view. */

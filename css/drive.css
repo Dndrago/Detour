@@ -71,3 +71,14 @@
 /* On its side there isn't room for keys and a road, so they sit lower and thinner. */
 @media (max-height: 480px) { .key { height: 32px; } .keys { gap: 5px; } .has-keys .well__input { height: 42px; } }
 @media (prefers-reduced-motion: reduce) { .key.is-hot, .key.is-hit { animation: none; } }
+/* See-through buttons that sit over signs in the world. */
+.spots { position: fixed; inset: 0; pointer-events: none; }
+.spots[hidden] { display: none; }
+.is-drive .spot { position: absolute; left: 0; top: 0; padding: 0; border: 0; border-radius: 8px; background: transparent; cursor: pointer; pointer-events: auto; -webkit-tap-highlight-color: transparent; }
+.spot:focus-visible { outline: 3px solid var(--white); outline-offset: 2px; }
+@media (hover: hover) { .spot:hover { background: rgba(255, 255, 255, 0.1); } }
+.is-drive.is-game--exit .screen--question { touch-action: none; pointer-events: auto; }
+.is-drive.is-game--exit .q__stars { display: none; } /* they're on the roof */
+.dock .floor { max-width: 420px; margin: 0 auto; }
+.dock .floor:disabled { background: rgba(14, 16, 34, 0.7); color: var(--white-soft); box-shadow: none; opacity: 1; }
+.is-game--exit .dock .q__form { margin-top: 0; }
