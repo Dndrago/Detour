@@ -47,7 +47,7 @@ export function pastRuns(todayRun) {
   return out;
 }
 
-function shuffle(list) {
+export function shuffle(list) {
   const a = list.slice();
   const r = crypto.getRandomValues(new Uint32Array(a.length));
   for (let i = a.length - 1; i > 0; i--) {

@@ -1,6 +1,6 @@
 // The Worker: everything under /api, plus /ads.txt. All other addresses are plain files from dist/.
 import { ApiError, json, log, readJson, checkOrigin, readDevice, deviceCookie, randomHex } from './http.js';
-import { startRun, askQuestion, answer, timeUp, revealAnswers, stateFor, tidy } from './runs.js';
+import { startRun, askQuestion, answer, timeUp, revealAnswers, chooseRoad, setTrap, stateFor, tidy } from './runs.js';
 import { checkout, claim, redeem, shopFor, webhook, shopState, tipUrl } from './shop.js';
 
 function adsFor(env, tank) {
@@ -46,12 +46,14 @@ async function api(request, env, url, now) {
 
   // Sent every time, so the year starts again whenever someone plays.
   if (pathname === '/api/runs') return json(await startRun(db, device, body, now), 200, { 'set-cookie': deviceCookie(device) });
-  const m = /^\/api\/runs\/([0-9a-f]{32})\/(question|answer|timeup|reveal)$/.exec(pathname);
+  const m = /^\/api\/runs\/([0-9a-f]{32})\/(question|answer|timeup|reveal|choose|trap)$/.exec(pathname);
   if (m) {
     const [, id, verb] = m;
     if (verb === 'question') return json(await askQuestion(db, device, id, now));
     if (verb === 'answer') return json(await answer(db, device, id, body, now));
     if (verb === 'timeup') return json(await timeUp(db, device, id, now));
+    if (verb === 'choose') return json(await chooseRoad(db, device, id, body, now));
+    if (verb === 'trap') return json(await setTrap(db, device, id, body, now));
     return json(await revealAnswers(db, device, id, now));
   }
   if (pathname === '/api/shop/checkout') return json(await checkout(env, device, body, url.origin, now), 200, headers);

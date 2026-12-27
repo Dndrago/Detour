@@ -29,15 +29,19 @@ import { carColor } from './ui/city.js';
 import { earnedBy, CARS, BADGES } from './game/unlocks.js';
 import { setupAds, mountResultsAd, endlessBreak } from './ui/ads.js';
 import { mountLegal } from './ui/legal.js';
+import { GAME_IDS, createGame, gameShare, memory } from './ui/games.js';
 
 const reducedMotion = prefersReducedMotion();
 const params = new URLSearchParams(location.search);
-const MODES = ['endless', 'redemption', 'yesterday', 'past', 'beyond'];
+const MODES = ['endless', 'redemption', 'yesterday', 'past', 'beyond', ...GAME_IDS];
 const MODE = MODES.includes(params.get('mode')) ? params.get('mode') : 'daily';
 const endless = MODE === 'endless';
 const redemption = MODE === 'redemption';
 const beyond = MODE === 'beyond';
 /** A run from an earlier day: yesterday's (free) or an older one. Neither counts. */
+/** One of the six game modes, or null. Set up once the page's helpers exist. */
+let game = null;
+const isGame = GAME_IDS.includes(MODE);
 const past = MODE === 'yesterday' || MODE === 'past';
 const store = safeCall(() => createStore(), null) || memoryStore();
 
@@ -48,7 +52,7 @@ let runNumber = 1;
 let playNumber = Number.parseInt(params.get('run'), 10);
 let warmUp = false;
 const TOTAL = 10;
-const districtOf = endless ? ENDLESS_DISTRICT : beyond ? beyondFor : districtFor;
+const districtOf = endless || ['exit', 'same', 'mirror'].includes(MODE) ? ENDLESS_DISTRICT : beyond ? beyondFor : districtFor;
 const AREAS = beyond ? BEYOND : DISTRICTS;
 const ENDLESS_KINDS = {
   normal: { name: 'Normal', line: 'The fuel runs out, like the daily run.' },
@@ -58,7 +62,7 @@ const ENDLESS_KINDS = {
 let kind = ENDLESS_KINDS[params.get('kind')] ? params.get('kind') : 'normal';
 const secretTotal = CATALOG.reduce((n, q) => n + q.roads, 0);
 const pastName = () => (warmUp ? 'Warm-up run' : playNumber === runNumber - 1 ? "Yesterday's run" : `Run #${playNumber}`);
-const modeTitle = () => (endless ? 'Endless drive' : redemption ? 'Redemption run' : beyond ? `Beyond the City #${playNumber}` : past ? pastName() : "Today's run");
+const modeTitle = () => (isGame ? game.title : endless ? 'Endless drive' : redemption ? 'Redemption run' : beyond ? `Beyond the City #${playNumber}` : past ? pastName() : "Today's run");
 
 let chrome = { refresh() {} };
 
@@ -125,7 +129,7 @@ function readAsHTML(typed, answer) {
 const SECRET_TAGLINE = 'Hardly anyone finds this one.';
 function renderProgress(safeCount, index, roads = []) {
   // Endless loops Downtown to The Pass every ten safe answers; show the current loop.
-  const base = endless ? Math.floor(safeCount / 10) * 10 : 0;
+  const base = districtOf === ENDLESS_DISTRICT ? Math.floor(safeCount / 10) * 10 : 0;
   const ticks = [];
   for (let i = 0; i < 10; i++) {
     const boundary = AREAS.some((d) => d.minSafe === i && i > 0);
@@ -134,7 +138,7 @@ function renderProgress(safeCount, index, roads = []) {
     const cls = n < safeCount ? `is-safe${road === 'secret' ? ' is-secret' : road === 'close' ? ' is-star' : ''}` : (index >= 0 && n === safeCount) ? 'is-now' : '';
     ticks.push(`<span class="progress__tick ${cls}${boundary ? ' is-gap' : ''}"></span>`);
   }
-  const ends = beyond ? '<span>The Coast</span><span>The Last Star</span>' : endless ? '<span>Downtown</span><span>The Pass, then round again</span>' : '<span>Downtown</span><span>Open Road</span>';
+  const ends = beyond ? '<span>The Coast</span><span>The Last Star</span>' : districtOf === ENDLESS_DISTRICT && MODE !== 'exit' ? '<span>Downtown</span><span>The Pass, then round again</span>' : '<span>Downtown</span><span>Open Road</span>';
   el.progress.innerHTML = `<div class="progress__inner"><div class="progress__ticks">${ticks.join('')}</div>
     <div class="progress__labels">${ends}</div></div>`;
 }
@@ -150,7 +154,8 @@ function renderStars(stars, gold, { bump = null } = {}) {
 }
 
 function hudCount(s) {
-  const n = `Question ${s.index + 1} of ${TOTAL}`;
+  const n = `Question ${s.index + 1} of ${s.total || TOTAL}`;
+  if (game) return game.count ? game.count(s) : n;
   if (redemption) return `<span class="q__mode">Redemption</span> ${n}`;
   if (beyond) return `<span class="q__mode">Beyond the City</span> ${n}`;
   if (past) return `<span class="q__mode">${warmUp ? 'Warm-up' : playNumber === runNumber - 1 ? 'Yesterday' : `Run #${playNumber}`}</span> ${n}`;
@@ -233,11 +238,12 @@ async function districtMoment(name, small = 'Entering') {
 const timer = {
   raf: 0, end: 0, total: 0, onEnd: null, lastSec: -1,
   /** `left` (ms) is less than the full tank when a run is picked up again. */
-  start(seconds, onEnd, left = seconds * 1000) {
+  start(seconds, onEnd, left = seconds * 1000, onTick = null) {
     this.stop();
     this.total = seconds * 1000;
     this.end = performance.now() + left;
     this.onEnd = onEnd;
+    this.onTick = onTick;
     this.lastSec = -1;
     el.gauge.classList.remove('is-low', 'is-practice');
     el.gauge.setAttribute('aria-label', `Fuel left, ${seconds} seconds`);
@@ -245,6 +251,7 @@ const timer = {
       if (this.paused) return;
       const left = Math.max(0, this.end - t);
       el.fill.style.transform = `scaleX(${(left / this.total).toFixed(4)})`;
+      this.onTick?.(left, this.total);
       const sec = Math.ceil(left / 1000);
       if (sec !== this.lastSec) {
         this.lastSec = sec;
@@ -261,6 +268,8 @@ const timer = {
     this.paused = false;
     this.raf = requestAnimationFrame(loop);
   },
+  /** Take time off the clock. */
+  cut(ms) { this.end -= ms; if (this.paused) this.left = Math.max(0, this.left - ms); },
   /** Freeze the fuel while the player answers "Did you mean…?". */
   pause() {
     if (!this.raf || this.paused) return;
@@ -447,7 +456,13 @@ function showStart({ resume = false } = {}) {
   show('start');
   const go = $('start-go').querySelector('span');
   $('start-kinds').innerHTML = '';
-  if (endless) {
+  if (game) {
+    $('start-title').textContent = game.title;
+    $('start-line').textContent = game.line;
+    go.textContent = 'Start driving';
+    $('start-date').textContent = game.startNote(state, memory.best(MODE));
+    $('start-practice').hidden = true;
+  } else if (endless) {
     $('start-title').textContent = 'Endless drive';
     $('start-line').textContent = "Keep going until you're gridlocked. No streak, no pressure.";
     go.textContent = 'Start driving';
@@ -501,6 +516,7 @@ let runCtx = { maxCrashes: 0, blockedTries: 0 };
 
 /** The server's name for this page's kind of run. */
 function runRequest() {
+  if (isGame) return { mode: MODE };
   if (endless) return { mode: 'endless', variant: kind };
   if (past) return { mode: 'past', run: playNumber };
   if (beyond) return { mode: 'beyond', run: playNumber };
@@ -519,15 +535,15 @@ async function beginRun() {
   try {
     run = (await startRun(runRequest())).run;
   } catch (e) {
-    if (e.code === 'tank_needed') { location.href = '/full-tank'; return; }
+    if (e.code === 'tank_needed') { location.href = isGame ? `/roads#${MODE}` : '/full-tank'; return; }
     showTrouble(e, () => beginRun());
     return;
   } finally {
     starting = false;
     $('start-go').disabled = false;
   }
-  if (run.summary) { await reload(); return; } // already finished, perhaps in another tab
-  renderStars(run.stars, run.goldStars);
+  if (run.summary) { if (game) showGameResults(run); else await reload(); return; } // already finished, perhaps in another tab
+  renderStars(game ? game.stars(run) : run.stars, run.goldStars);
   busy = false;
   el.callout.hidden = true;
   W((w) => w.goToDistrict(districtIndex(districtOf(run.safeCount)), { instant: true }));
@@ -540,8 +556,18 @@ async function nextQuestion() {
   try { data = await askQuestion(run.id); } catch (e) { showTrouble(e, () => nextQuestion()); return; }
   run = data.run;
   if (run.summary) { finishRun(run); return; } // the fuel ran out while the player was away
-  const { prompt, limit, left } = data.question;
   show('question');
+  if (data.offer || data.trapFor) {
+    el.district.textContent = districtObj(districtOf(run.safeCount)).name;
+    el.count.innerHTML = hudCount(run);
+    renderProgress(run.safeCount, run.index, run.roads);
+    el.feedback.innerHTML = '';
+    el.input.value = '';
+    clock(false);
+    if (data.offer) game.offer(run); else game.trapFor(data.trapFor, run);
+    return;
+  }
+  const { prompt, limit, left } = data.question;
   crashesThisQuestion = 0;
   ranDry = false;
   const area = districtObj(districtOf(run.safeCount));
@@ -553,9 +579,14 @@ async function nextQuestion() {
   el.input.value = '';
   lockInput(false);
   renderProgress(run.safeCount, run.index, run.roads);
-  focusInput();
-  announce(`${endless ? `${run.safeCount} safe in a row.` : `Question ${run.index + 1}.`} ${prompt}. ${limit === null ? 'No timer.' : `${limit} seconds.`}`);
-  if (limit === null) timer.practice(); else timer.start(limit, onOutOfFuel, left);
+  if (game) {
+    typing(!game.tapped);
+    clock(limit !== null && !game.full);
+    game.question(data.question, run);
+  }
+  if (!game?.tapped) focusInput();
+  if (!game?.tapped) announce(`${endless ? `${run.safeCount} safe in a row.` : `Question ${run.index + 1}.`} ${prompt}. ${limit === null ? 'No timer.' : `${limit} seconds.`}`);
+  if (limit === null) timer.practice(); else timer.start(game?.full ? game.full(data.question) : limit, onOutOfFuel, left, game?.tick);
 }
 
 /** The fuel ran out while an answer was being checked, and the answer didn't end the question. */
@@ -571,6 +602,7 @@ async function runSubmit(value, as) {
   sending = true;
   ranDry = false;
   el.go.disabled = true;
+  game?.pressed?.();
   sound.submit();
   let res;
   try {
@@ -585,6 +617,7 @@ async function runSubmit(value, as) {
   sending = false;
   el.go.disabled = false;
   if (res.result === 'late') { run = res.run; onOutOfFuel({ told: true }); return; }
+  if (!res.run) game?.released?.();
   if (res.result === 'empty') { if (!dryNow()) { shake(); focusInput(); } return; }
 
   if (res.result === 'unclear') {
@@ -606,7 +639,18 @@ async function runSubmit(value, as) {
     return;
   }
 
+  if (res.result === 'lost') {
+    const line = game.lost(res, value);
+    el.feedback.innerHTML = signHTML('deadend', line);
+    announce(line);
+    shake();
+    el.input.value = '';
+    if (!dryNow()) focusInput();
+    return;
+  }
+
   if (res.result === 'deadend') {
+    if (game?.crashCost) timer.cut(game.crashCost);
     crashesThisQuestion += 1;
     runCtx.maxCrashes = Math.max(runCtx.maxCrashes, crashesThisQuestion);
     el.feedback.innerHTML = signHTML('deadend', 'Crash', 'Nobody said that. Try another.');
@@ -622,6 +666,7 @@ async function runSubmit(value, as) {
   lockInput(true);
   el.feedback.innerHTML = '';
   run = res.run;
+  if (res.result === 'trapped') { finishRun(run); return; } // the truck needs no introduction
   await revealAnswer(res, value, run.banned);
   const topWord = run.banned === 5 ? 'Top five' : 'Top three';
 
@@ -633,6 +678,7 @@ async function runSubmit(value, as) {
     sound.gridlock();
     document.body.classList.add('is-gridlock');
     W((w) => w.gridlock());
+    await game?.banned?.(res, run);
     await wait(reducedMotion ? 1100 : 2600);
     finishRun(run);
     return;
@@ -643,7 +689,7 @@ async function runSubmit(value, as) {
   el.feedback.insertAdjacentHTML('beforeend', safeSignHTML(res.answer, road));
   el.feedback.querySelector('.sign--safe')?.insertAdjacentHTML('beforeend', readAsHTML(value, res.answer));
   const sc = run.safeCount;
-  const where = endless ? `${sc} safe in a row.` : `${sc} of ${TOTAL}.`;
+  const where = endless || game ? `${sc} safe in a row.` : `${sc} of ${TOTAL}.`;
   announce(`Safe. ${res.answer}. ${ROAD_COPY[road].say} ${where}`);
   if (road === 'secret') {
     sound.secret();
@@ -655,25 +701,32 @@ async function runSubmit(value, as) {
     sound.star(sc);
     renderStars(starState.stars + 1, starState.gold, { bump: 'star' });
   } else sound.safe(sc);
-  if (endless) el.count.innerHTML = hudCount(run);
+  if (endless || game) el.count.innerHTML = hudCount(run);
+  await game?.safe?.(res, run);
   renderProgress(sc, -1, run.roads);
   await wait(reducedMotion ? 150 : road === 'secret' ? 420 : 220);
   await Promise.resolve(W((w) => w.takeSideStreet(road)));
   if (!reducedMotion) await wait(road === 'secret' ? 360 : 120);
+  await moveOn();
+}
 
+/** After a safe answer: out of the city, into the next area, or just the next question. */
+async function moveOn() {
+  const sc = run.safeCount;
   if (run.status === 'escaped') {
     busy = false;
     W((w) => w.goToDistrict(AREAS.length - 1));
     escapeCity(run.summary);
     return;
   }
-  if (run.status === 'cleared') {
+  if (run.status !== 'playing') {
     busy = false;
     finishRun(run);
     return;
   }
   const d = districtObj(districtOf(sc));
-  if (d.id !== districtOf(sc - 1).id) {
+  // Tapped games have their own rhythm, so they skip the "Entering" moment.
+  if (!game?.tapped && sc && el.district.textContent !== d.name) {
     const p = Promise.resolve(W((w) => w.goToDistrict(districtIndex(d))));
     el.district.textContent = d.name;
     // Endless loops back from The Pass to Downtown.
@@ -749,8 +802,10 @@ async function onOutOfFuel({ told = false } = {}) {
   timer.stop();
   busy = true;
   lockInput(true);
-  el.feedback.innerHTML = `<span class="sign sign--deadend sign--fuel"><span class="sign__word">Out of fuel</span><span class="sign__note">Your tank's empty. Run over.</span></span>`;
-  announce('Out of fuel. Run over.');
+  const hunted = MODE === 'mirror';
+  el.feedback.innerHTML = hunted ? '' : `<span class="sign sign--deadend sign--fuel"><span class="sign__word">Out of fuel</span><span class="sign__note">Your tank's empty. Run over.</span></span>`;
+  if (game?.tapped) game.slot.querySelectorAll('button').forEach((b) => { b.disabled = true; });
+  announce(hunted ? 'It caught you. Run over.' : 'Out of fuel. Run over.');
   sound.gridlock();
   const beat = wait(reducedMotion ? 900 : 1400);
   const tell = async () => {
@@ -763,6 +818,7 @@ async function onOutOfFuel({ told = false } = {}) {
 
 // A soft key click for every letter typed.
 el.input.addEventListener('input', (e) => {
+  if (game?.typed?.(e)) return;
   if (e.inputType && e.inputType.startsWith('delete')) sound.backspace(); else sound.key();
 });
 
@@ -770,6 +826,7 @@ el.form.addEventListener('submit', (e) => {
   e.preventDefault();
   const v = el.input.value;
   if (tut) tutorialSubmit(v);
+  else if (game?.takes?.(v)) { /* the trapper's word, not an answer */ }
   else runSubmit(v);
 });
 
@@ -781,12 +838,13 @@ async function escapeCity(summary) {
   W((w) => w.setDim(false));
   stopHum();
   sound.escape();
-  el.escapeRun.textContent = redemption ? `Run #${runNumber} redemption` : beyond || past ? modeTitle() : `Run #${runNumber}`;
+  el.escapeRun.textContent = redemption ? `Run #${runNumber} redemption` : beyond || past || game ? modeTitle() : `Run #${runNumber}`;
   if (beyond) {
     el.escape.classList.add('escape--space');
     $('escape-title').textContent = 'You reached the last star.';
     $('escape-line').textContent = 'Ten safe answers beyond the city. There is no more road.';
   }
+  if (game) $('escape-line').textContent = `${game.title}, all ${run.total} safe. Hardly anyone gets this far.`;
   el.escape.hidden = false;
   announce(beyond ? 'You reached the last star. All ten safe.' : 'You left the city. All ten safe.');
   W((w) => w.escape());
@@ -795,7 +853,7 @@ async function escapeCity(summary) {
   el.escapeGo.onclick = async () => {
     await fresh;
     el.escape.hidden = true;
-    showModeResults(run, { justPlayed: true });
+    if (game) showGameResults(run); else showModeResults(run, { justPlayed: true });
     askForPlateName();
   };
 }
@@ -805,6 +863,11 @@ let newSecrets = 0;
 let newBest = false;
 let newUnlocks = { cars: [], badges: [] };
 function saveSummary(summary) {
+  if (game) {
+    newSecrets = safeCall(() => store.addSecrets(summary.secrets || []), 0) || 0;
+    memory.saveBest(MODE, game.score(run));
+    return;
+  }
   newUnlocks = safeCall(() => store.addUnlocks(earnedBy(summary, runCtx)), null) || { cars: [], badges: [] };
   // Secret roads count in every mode, even practice days; the daily result and streak only for today's real run.
   newSecrets = safeCall(() => store.addSecrets(summary.secrets || []), 0) || 0;
@@ -832,6 +895,17 @@ let endlessRuns = 0;
 async function finishRun(view) {
   stopHum();
   const { summary } = view;
+  if (summary.status === 'gridlocked' && summary.endedOn?.answer && MODE !== 'same') memory.write({ last: summary.endedOn.answer });
+  if (game) {
+    run = view;
+    saveSummary(summary);
+    const fresh = refreshState();
+    await game.ending?.(view);
+    await fresh;
+    busy = false;
+    showGameResults(view);
+    return;
+  }
   const runsBefore = playedRuns(store);
   saveSummary(summary);
   const fresh = refreshState();
@@ -926,6 +1000,8 @@ function answerRows(summary) {
       ? `<span class="tag tag--safe tag--road-${road}"><span class="road-ico">${roadIcons[road]}</span>${ROAD_COPY[road].tag}${road === 'secret' && a.odds ? `, est. ${formatOdds(a.odds)}` : ''}</span>`
       : result === 'banned'
         ? `<span class="tag tag--banned">${sized(icons.cross, 12)} ${summary.variant === 'rush' ? 'Top five' : 'Top three'}${a.rank ? `, #${a.rank}` : ''}</span>`
+        : result === 'trapped' || result === 'missed'
+          ? `<span class="tag tag--banned">${result === 'trapped' ? 'Trapped' : 'Crashed'}</span>`
         : result === 'timeout' || result === 'outoffuel'
           ? '<span class="tag tag--fuel">Out of fuel</span>'
           : '<span class="tag tag--deadend">Crash</span>';
@@ -939,7 +1015,11 @@ function caughtHTML(view) {
   const { status, endedOn } = summary;
   const topWord = view.banned === 5 ? 'Top five' : 'Top three';
   const yourAnswer = String(endedOn?.answer || endedOn?.input || '');
-  const yours = status === 'gridlocked'
+  const hunted = MODE === 'mirror' && status === 'outoffuel';
+  const trapped = summary.answers.at(-1)?.result === 'trapped';
+  const yours = hunted ? '' : trapped
+    ? `<div class="r-caught__you"><p class="r-sub">You said</p><div class="sign-row">${signHTML('banned', titleCase(yourAnswer), 'Trapped')}</div></div>`
+    : status === 'gridlocked'
     ? `<div class="r-caught__you"><p class="r-sub">You said</p><div class="sign-row">${signHTML('banned', `#${endedOn.rank} ${titleCase(yourAnswer)}`, topWord)}</div></div>`
     : '<div class="r-caught__you"><p class="r-sub">Your fuel ran out before a safe answer.</p></div>';
   const answers = caught.hidden
@@ -948,7 +1028,7 @@ function caughtHTML(view) {
     <div class="sign-row">${caught.top.map((t, i) => signHTML('banned', `#${i + 1} ${t}`)).join('')}</div>
     <p class="r-label">These were safe</p><div class="sign-row">${caught.safe.slice(0, 4).map((a) => signHTML('safe', a)).join('')}</div>`;
   return `<section class="r-panel r-caught" aria-labelledby="r-caught-h">
-    <h2 class="r-h" id="r-caught-h">${status === 'outoffuel' ? 'Where the fuel ran out' : 'What caught you'}</h2>
+    <h2 class="r-h" id="r-caught-h">${hunted ? 'Where it caught you' : status === 'outoffuel' ? 'Where the fuel ran out' : 'What caught you'}</h2>
     <p class="r-caught__q">${esc(caught.prompt)}</p>
     ${yours}
     ${answers}
@@ -1250,6 +1330,43 @@ function showEndlessResults(view) {
   announce(`${endlessHeadline(summary)} ${starsSay(summary)}. Best ${endlessBest}.`);
 }
 
+/** Results for a game mode: what happened, big enough to film, then one more go. */
+function showGameResults(view) {
+  stopRunUI();
+  document.body.classList.remove('is-gridlock');
+  W((w) => w.setDim(false));
+  const r = game.results(view);
+  // Someone on the free daily go gets no second button to press, and no price either.
+  const again = state?.tank || state?.freeLeft?.[MODE];
+  el.results.innerHTML = `
+    <section class="r-panel r-head" aria-labelledby="r-title">
+      <p class="r-run">${game.title}</p>
+      <h1 class="r-title" id="r-title" tabindex="-1">${r.title}</h1>
+      <p class="r-rank">${r.line}</p>
+      <div class="r-actions">
+        ${again ? `<button class="btn" type="button" id="r-again"><span>${r.again || 'Drive again'}</span></button>` : ''}
+        <button class="btn btn--quiet" type="button" id="r-share">${sized(icons.share, 20)}<span>Share</span></button>
+        <span class="r-copied" id="r-copied" role="status" aria-live="polite"></span>
+      </div>
+      <p class="r-est-note">${again ? '' : "That's today's free go. There's another tomorrow. "}This never counts for your streak or today's run.</p>
+    </section>
+    ${MODE === 'same' ? '' : caughtHTML(view)}
+    <section class="r-panel" aria-labelledby="r-ans-h">
+      <h2 class="r-h" id="r-ans-h">${view.summary.answers.length > 1 ? 'The whole drive' : 'Your answer'}</h2>
+      ${answerRows(view.summary)}
+    </section>
+    ${nextPanelHTML()}
+    <div id="r-ad"></div>
+  `;
+  show('results');
+  scrollTo(0, 0);
+  mountResultsAd($('r-ad'));
+  $('r-again')?.addEventListener('click', () => beginRun());
+  $('r-share').addEventListener('click', () => share(gameShare(game, view), `${SITE.name}: ${game.title}`));
+  $('r-title').focus({ preventScroll: true });
+  announce(`${$('r-title').textContent} ${el.results.querySelector('.r-rank').textContent}`);
+}
+
 function todayPlayed() {
   return !!savedDaily();
 }
@@ -1317,6 +1434,54 @@ async function share(text, fallbackText, msgId = 'r-copied') {
   setTimeout(() => msg.classList.remove('is-on'), 2600);
 }
 
+/* ---------- Game modes ---------- */
+/** Shows or hides the answer box, and the fuel gauge. */
+function typing(on) { el.well.hidden = !on; }
+function clock(on) { el.gauge.hidden = !on; if (!on) timer.stop(); }
+
+/** For games played by tapping: sends the word, stops the clock, and returns the verdict (or null if the run went elsewhere). */
+async function sendTap(body) {
+  if (busy || sending || run?.status !== 'playing') return null;
+  sending = true;
+  ranDry = false;
+  let res;
+  try { res = await sendAnswer(run.id, body); } catch (e) {
+    sending = false;
+    if (e.code === 'run_moved_on') nextQuestion(); else showTrouble(e, () => nextQuestion());
+    return null;
+  }
+  sending = false;
+  run = res.run;
+  if (res.result === 'late') { onOutOfFuel({ told: true }); return null; }
+  busy = true;
+  timer.stop();
+  return res;
+}
+
+if (isGame) {
+  const slot = $('q-extra');
+  slot.hidden = false;
+  slot.classList.add(`q__extra--${MODE}`);
+  document.body.classList.add('is-game', `is-game--${MODE}`);
+  el.stars.hidden = !['exit', 'satnav'].includes(MODE); // stars only where the mode is about them
+  game = createGame(MODE, {
+    slot, el, store, W, wait, announce, reduced: reducedMotion, setPrompt, renderStars, lockInput, focusInput, typing, clock,
+    send: sendTap,
+    submit: (word) => { el.input.value = word; runSubmit(word); },
+    setRun: (r) => { run = r; },
+    moveOn: () => { busy = false; return moveOn(); },
+    finish: () => finishRun(run),
+    hud: () => { el.count.innerHTML = hudCount(run); renderProgress(run.safeCount, -1, run.roads); },
+    trouble: (e) => showTrouble(e, () => nextQuestion()),
+    crash,
+    gridlock: () => { sound.gridlock(); document.body.classList.add('is-gridlock'); W((w) => w.gridlock()); },
+    scares: () => !reducedMotion && (safeCall(() => store.getSettings(), {}) || {}).scares !== false,
+  });
+  game.slot = slot;
+  if (game.place === 'top') el.prompt.before(slot);
+  if (game.body) document.body.classList.add(game.body);
+}
+
 /* ---------- Boot ---------- */
 /** Loads today from the server, then shows whichever screen fits: results, a run to carry on, or the start. */
 async function reload() {
@@ -1334,6 +1499,17 @@ async function reload() {
 }
 
 async function boot() {
+  if (game) {
+    const free = state.freeLeft?.[MODE];
+    if (!state.tank && free === undefined) { location.replace(`/roads#${MODE}`); return; }
+    if (!state.tank && !free) {
+      // Today's free go is done: asking for it again hands back its result.
+      try { run = (await startRun(runRequest())).run; showGameResults(run); } catch (e) { showTrouble(e, reload); }
+      return;
+    }
+    showStart();
+    return;
+  }
   if ((beyond || MODE === 'past') && !state.tank) { location.replace('/full-tank'); return; }
   if (redemption) {
     // Only after today's daily run was caught, and only while there are goes left.

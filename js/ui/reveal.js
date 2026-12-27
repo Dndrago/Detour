@@ -160,9 +160,9 @@ export function crashFx(host, { reduced = false } = {}) {
  * The rare jumpscare. First the fake-out: the game goes dark and silent, two far-off headlights creep closer
  * and go out. A held breath. Then a truck fills the screen with its horn blaring, and the picture shakes.
  * No gore and no strobing: one dark-to-bright jump, then it fades. Tap to skip at any point. Resolves when gone.
- * sounds: { quiet(ms), hit() }
+ * sounds: { quiet(ms), hit() }. `fakeout: false` skips straight to the truck.
  */
-export function jumpscare({ quiet = () => {}, hit = () => {} } = {}) {
+export function jumpscare({ quiet = () => {}, hit = () => {}, word = 'Gotcha.', fakeout = true } = {}) {
   return new Promise((resolve) => {
     const el = document.createElement('div');
     el.className = 'scare';
@@ -173,7 +173,8 @@ export function jumpscare({ quiet = () => {}, hit = () => {} } = {}) {
         <span class="scare__lamp l"></span><span class="scare__lamp r"></span>
         <span class="scare__grille"></span><span class="scare__bumper"></span>
       </div>
-      <p class="scare__word">Gotcha.</p>`;
+      <p class="scare__word"></p>`;
+    el.querySelector('.scare__word').textContent = word;
     document.body.appendChild(el);
     const timers = [];
     const at = (ms, fn) => timers.push(setTimeout(fn, ms));
@@ -185,11 +186,14 @@ export function jumpscare({ quiet = () => {}, hit = () => {} } = {}) {
       el.classList.add('is-out');
       setTimeout(() => { el.remove(); resolve(); }, 420);
     };
-    const QUIET = 2300;
+    const QUIET = fakeout ? 2300 : 60;
+    if (!fakeout) el.style.transition = 'none';
     requestAnimationFrame(() => el.classList.add('is-dark'));
-    quiet(QUIET);
-    at(400, () => el.classList.add('is-far'));      // two pinpricks of light, far down the road
-    at(1700, () => el.classList.add('is-gone'));    // ...and they go out
+    if (fakeout) {
+      quiet(QUIET);
+      at(400, () => el.classList.add('is-far'));      // two pinpricks of light, far down the road
+      at(1700, () => el.classList.add('is-gone'));    // ...and they go out
+    }
     at(QUIET, () => { el.classList.add('is-hit'); hit(); });
     at(QUIET + 1900, () => el.classList.add('is-word'));
     at(QUIET + 3400, done);

@@ -32,6 +32,7 @@ async function load() {
 /* ---------- Before buying ---------- */
 
 const GETS = [
+  ['Six game modes', "Take the Exit, Lying Sat Nav, Don't Look Back and Flat Tyre on your own. Same Road and Set the Trap with a friend."],
   ['Beyond the City', 'Ten harder questions a week, from the coast to outer space. Three tries at each drive.'],
   ['Three redemption runs a day', 'Instead of one. Your first result still counts.'],
   ['Past runs', "Missed a day? Go back and drive it. A few rest while today's run uses their questions."],
@@ -130,6 +131,11 @@ function owner({ thanks = false } = {}) {
         <a class="btn btn--quiet btn--small" href="${esc(mail)}"><span>Email it to myself</span></a>
         <span class="form-note" id="copy-note" role="status"></span>
       </div>
+    </section>
+    <section class="drives" aria-labelledby="modes-h">
+      <h2 id="modes-h">Six game modes</h2>
+      <p class="soft">Four to play alone, two with a friend.</p>
+      <a class="btn" href="/roads"><span>Go to More roads</span></a>
     </section>
     <section class="drives" aria-labelledby="beyond-h">
       <h2 id="beyond-h">Beyond the City</h2>

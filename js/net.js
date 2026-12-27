@@ -38,6 +38,11 @@ export const sendAnswer = (id, body) => call('POST', `runs/${id}/answer`, body);
 export const timeUp = (id) => call('POST', `runs/${id}/timeup`, {});
 export const revealAnswers = (id) => call('POST', `runs/${id}/reveal`, {});
 
+/** Take the Exit: leave with the stars (true) or drive on (false). */
+export const chooseRoad = (id, body) => call('POST', `runs/${id}/choose`, body);
+/** Set the Trap: the friend's word for this question. */
+export const setTrap = (id, body) => call('POST', `runs/${id}/trap`, body);
+
 export const getShop = () => call('GET', 'shop');
 /** Never retried on its own: the player decides whether to try a payment again. */
 export const openCheckout = () => once('POST', 'shop/checkout', { confirmed: true });

@@ -6,6 +6,8 @@
   <title>Today's run · {{name}}</title>
   <meta name="description" content="Today's {{name}} run. Ten questions. Say what others said. Never the top three.">
   <link rel="stylesheet" href="./css/play.css">
+  <link rel="stylesheet" href="./css/scenes.css">
+  <link rel="stylesheet" href="./css/games.css">
   <script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
   <script type="module" src="./js/play.js"></script>
 </head>
@@ -52,6 +54,9 @@
         </div>
 
         <h1 class="q__prompt" id="q-prompt" tabindex="-1">Name a pizza topping</h1>
+
+        <!-- The one thing a game mode adds to this screen -->
+        <div class="q__extra" id="q-extra" hidden></div>
 
         <form class="q__form" id="q-form" autocomplete="off" novalidate>
           <label class="sr-only" for="q-input">Your answer</label>

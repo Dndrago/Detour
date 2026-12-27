@@ -312,3 +312,21 @@ The first run of the day is the only one that counts: streak, stars, percentile,
   WebGL it plays over the fallback scene.
 - Marks the tutorial as seen, so the practice question on play.html is not forced afterwards (still reachable from
   "Practise first" and How to play, which also gets a "Watch the tour again" button).
+
+## Update 7: More roads and six game modes (2026-12-27)
+
+- The home screen has one big button (today's run) and, after a first run, one smaller one: "More roads" (`/roads`).
+  Every other way to play is a sign on that page. `js/game/modes.js` lists them, `js/ui/scenes.js` draws the previews.
+- Six modes, all part of the paid version. Everyone gets one free go of Take the Exit a day. None touches the daily
+  score or streak. Only stars from the same run are ever at risk.
+- Rules live in `server/modes.js`; the browser never learns the sat nav's lie or the trap before it matters.
+  `js/ui/games.js` adds one thing per mode to the ordinary question screen.
+
+| Mode | Rule | Ends when |
+| --- | --- | --- |
+| Take the Exit | Pick one of four words. 1, then 2, then 3 are top three. Safe roads pay 1, 2, 3... stars. Leave or drive on after each. | You leave, pick a bad road, or pass all ten |
+| Lying Sat Nav | It suggests an answer each question. One suggestion, somewhere from question 4 to 8, is a top-three answer. Trusting it safely earns a star. | Ten questions |
+| Same Road | Two players secretly pick from the same six words, two of them top three. | Three crashes |
+| Don't Look Back | One clock for the whole run. Safe answers win back less time each question; a crash costs 1.5 seconds. | The truck catches you |
+| Set the Trap | A friend traps one safe word before each question. | The word is said, or ten questions |
+| Flat Tyre | One more letter can't be typed each question. A, E and T are gone by question six. Every question keeps at least four safe answers. | Eight questions |

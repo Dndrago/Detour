@@ -2,15 +2,17 @@
 CREATE TABLE runs (
   id           TEXT PRIMARY KEY,
   device_id    TEXT NOT NULL CHECK (length(device_id) = 32),
-  mode         TEXT NOT NULL CHECK (mode IN ('daily', 'redemption', 'past', 'endless', 'beyond')),
-  -- Daily run number, or the Beyond the City set number. 0 for endless.
+  mode         TEXT NOT NULL CHECK (mode IN ('daily', 'redemption', 'past', 'endless', 'beyond', 'exit', 'satnav', 'same', 'mirror', 'trap', 'flat')),
+  -- Daily run number (Take the Exit too: its free go is daily), or the Beyond the City set number. 0 for the rest.
   run_number   INTEGER NOT NULL CHECK (run_number >= 0),
-  -- 1, 2, 3... for modes with several goes. For endless, the run's place in this device's endless runs.
+  -- 1, 2, 3... for modes with several goes. For endless and the game modes, the run's place in this device's runs.
   attempt      INTEGER NOT NULL CHECK (attempt >= 1),
   variant      TEXT NOT NULL DEFAULT 'normal' CHECK (variant IN ('normal', 'calm', 'rush')),
   question_ids TEXT NOT NULL CHECK (json_valid(question_ids)),
   state        TEXT NOT NULL CHECK (json_valid(state)),
-  status       TEXT NOT NULL CHECK (status IN ('playing', 'gridlocked', 'outoffuel', 'escaped', 'cleared')),
+  status       TEXT NOT NULL CHECK (status IN ('playing', 'gridlocked', 'outoffuel', 'escaped', 'cleared', 'banked')),
+  -- What a game mode has to remember between questions, such as the sat nav's lie. Players never see it raw.
+  extra        TEXT NOT NULL DEFAULT '{}' CHECK (json_valid(extra)),
   -- When the current question was shown (ms). NULL between questions.
   asked_at     INTEGER,
   -- 1 once "Did you mean…?" has paused the clock on this question.

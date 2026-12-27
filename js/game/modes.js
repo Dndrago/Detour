@@ -3,7 +3,7 @@
 // `steps` are the beats of its preview: how long each lasts (ms) and the caption in the full-size version.
 export const MODES = Object.freeze([
   {
-    id: 'exit', name: 'Take the Exit', who: 'solo', paid: true, ready: false, neon: '#6FC3FF',
+    id: 'exit', name: 'Take the Exit', who: 'solo', paid: true, ready: true, neon: '#6FC3FF',
     freeDaily: true,
     rule: 'Four roads. Pick a safe one, then leave with your stars or risk them all.',
     href: '/play?mode=exit',
@@ -21,7 +21,7 @@ export const MODES = Object.freeze([
     steps: [{ ms: 800 }, { ms: 800 }, { ms: 800 }, { ms: 1300 }],
   },
   {
-    id: 'satnav', name: 'Lying Sat Nav', who: 'solo', paid: true, ready: false, neon: '#FF86CB',
+    id: 'satnav', name: 'Lying Sat Nav', who: 'solo', paid: true, ready: true, neon: '#FF86CB',
     rule: 'It tells you what to say. Once a run, it lies.',
     href: '/play?mode=satnav',
     steps: [
@@ -32,7 +32,7 @@ export const MODES = Object.freeze([
     ],
   },
   {
-    id: 'mirror', name: "Don't Look Back", who: 'solo', paid: true, ready: false, neon: '#FF6464',
+    id: 'mirror', name: "Don't Look Back", who: 'solo', paid: true, ready: true, neon: '#FF6464',
     rule: "There's a truck in your mirror. Don't let it catch you.",
     href: '/play?mode=mirror',
     steps: [
@@ -43,7 +43,7 @@ export const MODES = Object.freeze([
     ],
   },
   {
-    id: 'flat', name: 'Flat Tyre', who: 'solo', paid: true, ready: false, neon: '#FF9F57',
+    id: 'flat', name: 'Flat Tyre', who: 'solo', paid: true, ready: true, neon: '#FF9F57',
     rule: 'You lose a letter every question. Good luck with the animals.',
     href: '/play?mode=flat',
     steps: [
@@ -79,8 +79,8 @@ export const MODES = Object.freeze([
     steps: [{ ms: 1300 }, { ms: 1300 }, { ms: 1500 }],
   },
   {
-    id: 'same', name: 'Same Road', who: 'friend', paid: true, ready: false, neon: '#8FF0A8',
-    rule: 'Two of you, one phone. Secretly say the same safe answer.',
+    id: 'same', name: 'Same Road', who: 'friend', paid: true, ready: true, neon: '#8FF0A8',
+    rule: 'Two of you, one phone. Secretly pick the same safe word.',
     href: '/play?mode=same',
     steps: [
       { ms: 1800, say: 'You both answer in secret.' },
@@ -90,7 +90,7 @@ export const MODES = Object.freeze([
     ],
   },
   {
-    id: 'trap', name: 'Set the Trap', who: 'friend', paid: true, ready: false, neon: '#FF7FA6',
+    id: 'trap', name: 'Set the Trap', who: 'friend', paid: true, ready: true, neon: '#FF7FA6',
     rule: 'Your friend picks one word. Say it and the truck hits you.',
     href: '/play?mode=trap',
     steps: [

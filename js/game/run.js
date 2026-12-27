@@ -7,7 +7,9 @@ import { districtFor, timeLimitFor, ENDLESS_DISTRICT, beyondFor } from './distri
 export const REDEMPTION_MAX_QUESTION = Infinity;
 
 const CAUGHT = new Set(['gridlocked', 'outoffuel']);
-const MODES = new Set(['daily', 'endless', 'redemption', 'yesterday', 'beyond']);
+const MODES = new Set(['daily', 'endless', 'redemption', 'yesterday', 'beyond', 'exit', 'satnav', 'same', 'mirror', 'trap', 'flat']);
+/** Modes with no last question to aim for. Reaching the end of the list is 'cleared', not 'escaped'. */
+const OPEN_ENDED = new Set(['endless', 'exit', 'same', 'mirror']);
 
 /** True when the daily run was caught (gridlock or out of fuel) within the cut-off and redemption is not declined or used. */
 export function redemptionAvailable(dailySummary, { declined = false, used = false, maxQuestion = REDEMPTION_MAX_QUESTION } = {}) {
@@ -29,7 +31,7 @@ export function blockedFromSummary(dailySummary) {
   return out;
 }
 
-const ENDED = new Set(['gridlocked', 'outoffuel', 'escaped', 'cleared']);
+const ENDED = new Set(['gridlocked', 'outoffuel', 'escaped', 'cleared', 'banked']);
 
 /**
  * mode 'daily' (default): escaped after every question is answered safely.
@@ -44,7 +46,7 @@ export function createRun({ questions, mode = 'daily', blocked = {}, now = () =>
   if (!Array.isArray(questions) || questions.length === 0) throw new Error('createRun: questions must be a non-empty array');
   const total = questions.length;
   const runMode = MODES.has(mode) ? mode : 'daily';
-  const districtOf = runMode === 'endless' ? ENDLESS_DISTRICT : runMode === 'beyond' ? beyondFor : districtFor;
+  const districtOf = OPEN_ENDED.has(runMode) ? ENDLESS_DISTRICT : runMode === 'beyond' ? beyondFor : districtFor;
   const s = resume?.state ? structuredClone(resume.state) : { index: 0, safeCount: 0, status: 'ready', answers: [] };
   let questionStartedAt = resume?.questionStartedAt ?? null;
   let endedOn = null;
@@ -96,10 +98,34 @@ export function createRun({ questions, mode = 'daily', blocked = {}, now = () =>
         s.safeCount += 1;
         s.index += 1;
         questionStartedAt = t;
-        if (s.index >= total) s.status = runMode === 'endless' ? 'cleared' : 'escaped';
+        if (s.index >= total) s.status = OPEN_ENDED.has(runMode) ? 'cleared' : 'escaped';
       }
       const district = districtOf(s.safeCount);
       return { result, answer, rank, road, via, status: s.status, districtChanged: district.id !== before.id, district };
+    },
+    /** A game mode's own way to lose: `result` says how ('trapped', 'missed'). The run is over. */
+    fail(input, { result, answer = null }) {
+      if (s.status !== 'playing') return s.status;
+      const q = current();
+      s.answers.push({ questionIndex: s.index, questionId: q.id, prompt: q.prompt, input: String(input), result, answer, rank: null, road: null, ms: now() - questionStartedAt });
+      s.status = 'gridlocked';
+      endedOn = { prompt: q.prompt, input: String(input), answer, rank: null };
+      return s.status;
+    },
+    /** A question lost without ending the run. */
+    skip(input, { result, answer = null }) {
+      this.fail(input, { result, answer });
+      s.status = 'playing';
+      endedOn = null;
+      s.index += 1;
+      questionStartedAt = now();
+      if (s.index >= total) s.status = 'cleared';
+      return s.status;
+    },
+    /** Leaves with what's been won. */
+    bank() {
+      if (s.status === 'playing') s.status = 'banked';
+      return s.status;
     },
     timeout() {
       if (s.status !== 'playing') return s.status;

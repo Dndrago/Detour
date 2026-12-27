@@ -5,6 +5,7 @@ import { matchAnswer } from '../js/game/match.js';
 import { timersFor } from '../js/game/districts.js';
 import { secretOdds, formatOdds } from '../js/game/odds.js';
 import { ApiError, randomHex, log } from './http.js';
+import { GAMES } from './modes.js';
 import { runNumberFor, dailyIds, pastRuns, spoilsDaily, endlessIds, rushQuestion, questionsFor, beyondIds, beyondOut } from './content.js';
 
 export const FREE_REDEMPTIONS = 1;
@@ -58,9 +59,9 @@ function revive(row, { blocked = {}, now } = {}) {
 async function save(db, row, patch) {
   const next = { ...row, ...patch };
   const res = await db.prepare(
-    `UPDATE runs SET state = ?, status = ?, asked_at = ?, pause_used = ?, revealed = ?, ended_at = ?, version = version + 1
+    `UPDATE runs SET state = ?, status = ?, asked_at = ?, pause_used = ?, revealed = ?, ended_at = ?, extra = ?, version = version + 1
      WHERE id = ? AND version = ?`,
-  ).bind(next.state, next.status, next.asked_at, next.pause_used, next.revealed, next.ended_at, row.id, row.version).run();
+  ).bind(next.state, next.status, next.asked_at, next.pause_used, next.revealed, next.ended_at, next.extra, row.id, row.version).run();
   if (res.meta.changes !== 1) throw new ApiError(409, 'run_moved_on', 'That run moved on in another tab.');
   return { ...next, version: row.version + 1 };
 }
@@ -70,6 +71,8 @@ function finishedPatch(run, now) {
   const ended = s.status !== 'playing';
   return { state: JSON.stringify(s), status: s.status, asked_at: null, pause_used: 0, ended_at: ended ? now : null };
 }
+
+const extraOf = (row) => JSON.parse(row.extra);
 
 /** Answers used earlier on the same questions, which later tries can't repeat. */
 function blockedBy(rows) {
@@ -123,9 +126,10 @@ function view(row, run, questions, { hide = false } = {}) {
   const summary = run.summary();
   const base = {
     id: row.id, mode: row.mode, variant: row.variant, runNumber: row.run_number, attempt: row.attempt,
-    status: s.status, index: s.index, safeCount: s.safeCount, total: row.mode === 'endless' ? null : questions.length,
+    status: s.status, index: s.index, safeCount: s.safeCount, total: row.mode === 'endless' || GAMES[row.mode]?.openEnded ? null : questions.length,
     stars: summary.stars, goldStars: summary.goldStars, roads: summary.roads, banned: row.variant === 'rush' ? 5 : 3,
     asked: row.asked_at !== null,
+    ...(GAMES[row.mode] ? { game: GAMES[row.mode].view(extraOf(row), s) } : {}),
   };
   if (s.status === 'playing') return base;
   return { ...base, summary: { ...summary, variant: row.variant, answers: withOdds(summary.answers, questions) }, caught: caughtView(run, questions, hide) };
@@ -147,16 +151,21 @@ async function present(db, row, tank, now) {
 
 /* ---------- Commands ---------- */
 
-async function insertRun(db, { device, mode, runNumber, attempt, variant = 'normal', ids, now }) {
+async function insertRun(db, { device, mode, runNumber, attempt, variant = 'normal', ids, extra = {}, now }) {
   const id = randomHex(16);
   await db.prepare(
-    `INSERT INTO runs (id, device_id, mode, run_number, attempt, variant, question_ids, state, status, created_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'playing', ?) ON CONFLICT (device_id, mode, run_number, attempt) DO NOTHING`,
-  ).bind(id, device, mode, runNumber, attempt, variant, JSON.stringify(ids), JSON.stringify(FRESH), now).run();
+    `INSERT INTO runs (id, device_id, mode, run_number, attempt, variant, question_ids, state, status, created_at, extra)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'playing', ?, ?) ON CONFLICT (device_id, mode, run_number, attempt) DO NOTHING`,
+  ).bind(id, device, mode, runNumber, attempt, variant, JSON.stringify(ids), JSON.stringify(FRESH), now, JSON.stringify(extra)).run();
   // If two tabs raced, both land on the one row that won.
   const row = await db.prepare('SELECT * FROM runs WHERE device_id = ? AND mode = ? AND run_number = ? AND attempt = ?').bind(device, mode, runNumber, attempt).first();
   if (row.id === id) log('run_started', { mode, variant, attempt });
   return row;
+}
+
+async function nextAttempt(db, device, mode) {
+  const last = await db.prepare('SELECT MAX(attempt) AS n FROM runs WHERE device_id = ? AND mode = ? AND run_number = 0').bind(device, mode).first();
+  return (last?.n || 0) + 1;
 }
 
 const needTank = () => new ApiError(402, 'tank_needed', 'That one comes with the paid version.');
@@ -194,8 +203,7 @@ export async function startRun(db, device, body, now) {
     const variant = body.variant ?? 'normal';
     if (!['normal', 'calm', 'rush'].includes(variant)) throw new ApiError(400, 'bad_request', 'Unknown kind of Endless drive.');
     if (variant === 'rush' && !tank) throw needTank();
-    const last = await db.prepare("SELECT MAX(attempt) AS n FROM runs WHERE device_id = ? AND mode = 'endless' AND run_number = 0").bind(device).first();
-    row = await insertRun(db, { device, mode, runNumber: 0, attempt: (last?.n || 0) + 1, variant, ids: endlessIds(today, variant), now });
+    row = await insertRun(db, { device, mode, runNumber: 0, attempt: await nextAttempt(db, device, mode), variant, ids: endlessIds(today, variant), now });
   } else if (mode === 'beyond') {
     if (!tank) throw needTank();
     const set = body.run;
@@ -204,6 +212,18 @@ export async function startRun(db, device, body, now) {
     const last = tries[tries.length - 1];
     if (last && (last.status === 'playing' || last.status === 'escaped' || tries.length >= BEYOND_TRIES)) row = last;
     else row = await insertRun(db, { device, mode, runNumber: set, attempt: tries.length + 1, ids: beyondIds(set), now });
+  } else if (typeof mode === 'string' && Object.hasOwn(GAMES, mode)) {
+    const game = GAMES[mode];
+    if (game.freeDaily) {
+      // Everyone gets one go a day. A go that's under way is picked up again, so reloading can't undo a bad road.
+      const tries = await runsOf(db, device, mode, today);
+      const last = tries[tries.length - 1];
+      if (last && (last.status === 'playing' || !tank)) row = last;
+      else row = await insertRun(db, { device, mode, runNumber: today, attempt: tries.length + 1, ...game.deal(today), now });
+    } else {
+      if (!tank) throw needTank();
+      row = await insertRun(db, { device, mode, runNumber: 0, attempt: await nextAttempt(db, device, mode), ...game.deal(today), now });
+    }
   } else {
     throw new ApiError(400, 'bad_request', 'Unknown kind of run.');
   }
@@ -211,6 +231,7 @@ export async function startRun(db, device, body, now) {
 }
 
 const limitMs = (row) => {
+  if (GAMES[row.mode]) return GAMES[row.mode].limit(JSON.parse(row.state).index, extraOf(row));
   const seconds = timersFor(row.mode, row.variant)(Math.min(JSON.parse(row.state).index, 9));
   return seconds === null ? null : seconds * 1000;
 };
@@ -236,7 +257,15 @@ export async function askQuestion(db, device, id, now) {
     row = await runOut(db, row, now);
     return { run: await present(db, row, tank, now) };
   }
-  if (row.asked_at === null) row = await save(db, row, { asked_at: now });
+  const game = GAMES[row.mode];
+  const extra = extraOf(row);
+  if (extra.offer) return { run: await present(db, row, tank, now), offer: true }; // Take the Exit: choose first
+  if (row.asked_at === null) {
+    const { run } = revive(row, { now });
+    if (game?.needsTrap && !extra.trap) return { run: await present(db, row, tank, now), trapFor: run.current().prompt };
+    if (game) row = { ...row, extra: JSON.stringify({ ...extra, ...game.ask(run.current(), run.state.index, extra) }) };
+    row = await save(db, row, { asked_at: now });
+  }
   const { run, questions } = revive(row, { now });
   const limit = limitMs(row);
   return {
@@ -245,8 +274,13 @@ export async function askQuestion(db, device, id, now) {
       prompt: run.current().prompt,
       limit: limit === null ? null : limit / 1000,
       left: limit === null ? null : Math.min(limit, Math.max(0, deadline(row) - now)),
+      ...(game ? game.show(extraOf(row)) : {}),
     },
   };
+}
+
+function logEnd(row, run) {
+  if (row.status !== 'playing') log('run_ended', { mode: row.mode, variant: row.variant, status: row.status, safe: run.state.safeCount });
 }
 
 /** The names the reveal animation needs, and no more. */
@@ -271,6 +305,15 @@ export async function answer(db, device, id, body, now) {
 
   const { run, questions } = revive(row, { blocked: await blockedFor(db, row), now });
   const q = run.current();
+  const game = GAMES[row.mode];
+  const extra = extraOf(row);
+  if (game?.judge) {
+    // Games played by tapping a word judge themselves.
+    const { extra: next, ...res } = game.judge({ run, q, extra, body });
+    row = await save(db, { ...row, extra: JSON.stringify({ ...extra, ...next }) }, finishedPatch(run, now));
+    logEnd(row, run);
+    return { ...res, run: view(row, run, questions) };
+  }
   let as;
   if (body.as !== undefined) {
     // "Did you mean…?" may only pick something this very input was offered.
@@ -278,7 +321,19 @@ export async function answer(db, device, id, body, now) {
     as = offered.find((c) => c.answer === body.as)?.answer;
     if (!as) throw new ApiError(400, 'bad_request', 'That was not one of the choices.');
   }
+  const special = game?.check?.({ q, extra, input, as });
+  if (special?.result === 'lost') return special;
+  if (special?.result === 'trapped') {
+    run.fail(input, special);
+    row = await save(db, row, finishedPatch(run, now));
+    logEnd(row, run);
+    return { ...special, reveal: null, run: view(row, run, questions) };
+  }
   const res = run.submit(input, as ? { as } : {});
+  if (res.result === 'unclear' && game?.offers) {
+    res.candidates = game.offers(res.candidates, extra);
+    if (!res.candidates.length) return { result: 'lost', letters: [] };
+  }
 
   if (res.result === 'empty') return { result: 'empty' };
   if (res.result === 'unclear') {
@@ -288,12 +343,13 @@ export async function answer(db, device, id, body, now) {
   }
   if (res.result === 'blocked') return { result: 'blocked', answer: res.answer };
   if (res.result === 'deadend') {
-    await save(db, row, { state: JSON.stringify(run.state) });
+    await save(db, row, { state: JSON.stringify(run.state), ...(game?.crash ? { extra: JSON.stringify({ ...extra, ...game.crash(extra) }) } : {}) });
     return { result: 'deadend' };
   }
 
+  if (game?.after) row = { ...row, extra: JSON.stringify({ ...extra, ...game.after({ res, extra, index: run.state.index, spent: now - row.asked_at - (row.pause_used ? PAUSE_MS : 0) }) }) };
   row = await save(db, row, finishedPatch(run, now));
-  if (row.status !== 'playing') log('run_ended', { mode: row.mode, variant: row.variant, status: row.status, safe: run.state.safeCount });
+  logEnd(row, run);
   const odds = res.road === 'secret' ? formatOdds(secretOdds(q, res.answer)) : null;
   return {
     result: res.result, answer: res.answer, rank: res.rank, road: res.road, odds,
@@ -306,6 +362,38 @@ export async function timeUp(db, device, id, now) {
   let row = await ownRun(db, device, id);
   if (row.status === 'playing' && row.asked_at !== null && limitMs(row) !== null) row = await runOut(db, row, now);
   return { run: await present(db, row, await hasTank(db, device), now) };
+}
+
+/** Take the Exit: leave with the stars, or drive on and risk them. */
+export async function chooseRoad(db, device, id, body, now) {
+  let row = await ownRun(db, device, id);
+  const extra = extraOf(row);
+  // The index stops a repeated tap from answering the next offer.
+  if (row.status !== 'playing' || !extra.offer || body.index !== JSON.parse(row.state).index) throw new ApiError(409, 'run_moved_on', 'That run moved on in another tab.');
+  if (typeof body.leave !== 'boolean') throw new ApiError(400, 'bad_request', 'Choose a road.');
+  const { run, questions } = revive(row, { now });
+  if (body.leave) run.bank();
+  row = await save(db, { ...row, extra: JSON.stringify({ ...extra, offer: false }) }, finishedPatch(run, now));
+  logEnd(row, run);
+  return { run: view(row, run, questions) };
+}
+
+/** Set the Trap: the friend's word. It has to be an answer that would have been safe. */
+export async function setTrap(db, device, id, body, now) {
+  let row = await ownRun(db, device, id);
+  const extra = extraOf(row);
+  if (row.status !== 'playing' || !GAMES[row.mode]?.needsTrap || extra.trap || row.asked_at !== null || body.index !== JSON.parse(row.state).index) throw new ApiError(409, 'run_moved_on', 'That run moved on in another tab.');
+  if (typeof body.input !== 'string' || body.input.length > 80) throw new ApiError(400, 'bad_request', 'That word is too long.');
+  const { run, questions } = revive(row, { now });
+  const m = body.as === undefined ? matchAnswer(body.input, run.current()) : null;
+  let word = m?.result === 'safe' ? m.answer : null;
+  if (!m) word = (matchAnswer(body.input, run.current()).candidates || []).find((c) => c.answer === body.as && !c.banned)?.answer ?? null;
+  if (!word) {
+    if (m?.result === 'unclear') return { result: 'unclear', candidates: m.candidates.map((c) => c.answer) };
+    return { result: m && m.result !== 'banned' ? m.result : 'banned' };
+  }
+  row = await save(db, row, { extra: JSON.stringify({ ...extra, trap: word }) });
+  return { result: 'set', answer: word, run: view(row, run, questions) };
 }
 
 /** "Show me the answers": gives up any redemption runs left today. */
@@ -327,7 +415,7 @@ export async function stateFor(db, device, date, now) {
   const tank = await hasTank(db, device);
   const rows = device ? (await db.prepare(
     `SELECT * FROM runs WHERE device_id = ? AND (
-       (mode IN ('daily', 'redemption') AND run_number = ?) OR mode IN ('past', 'beyond')) ORDER BY attempt`,
+       (mode IN ('daily', 'redemption', 'exit') AND run_number = ?) OR mode IN ('past', 'beyond')) ORDER BY attempt`,
   ).bind(device, today).all()).results : [];
   const of = (mode, n) => rows.filter((r) => r.mode === mode && r.run_number === n);
   const daily = of('daily', today)[0] || null;
@@ -348,6 +436,8 @@ export async function stateFor(db, device, date, now) {
     yesterday: { run: yesterday, ...(await show(of('past', yesterday)[0]) ? { played: await show(of('past', yesterday)[0]) } : { played: null }) },
     past: pastRuns(today).slice(0, 400).map((n) => ({ run: n, played: brief(of('past', n)[0]) })),
     beyond,
+    // One free go of Take the Exit a day, still there while it's part way through.
+    freeLeft: { exit: of('exit', today).every((r) => r.status === 'playing') },
   };
 }
 
@@ -355,7 +445,7 @@ export async function stateFor(db, device, date, now) {
 export async function tidy(db, now) {
   const DAY = 24 * 60 * 60 * 1000;
   const res = await db.batch([
-    db.prepare("DELETE FROM runs WHERE mode = 'endless' AND created_at < ?").bind(now - 7 * DAY),
+    db.prepare("DELETE FROM runs WHERE mode NOT IN ('daily', 'redemption', 'past', 'beyond') AND created_at < ?").bind(now - 7 * DAY),
     db.prepare('DELETE FROM runs WHERE created_at < ?').bind(now - 395 * DAY),
     db.prepare("DELETE FROM purchases WHERE status = 'pending' AND created_at < ?").bind(now - 7 * DAY),
   ]);
