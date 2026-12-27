@@ -390,8 +390,8 @@ async function tutorialSubmit(value) {
     sound.gridlock();
     flash();
   } else {
-    el.feedback.innerHTML = signHTML('deadend', 'Crash', 'Nobody said that. Try another.');
-    announce('Crash. Nobody said that. Try another.');
+    el.feedback.innerHTML = signHTML('deadend', 'Crash', 'Nobody\'s said that yet. Try another.');
+    announce("Crash. Nobody's said that yet. Try another.");
     crash();
   }
   el.input.value = '';
@@ -680,8 +680,8 @@ async function runSubmit(value, as) {
     if (game?.crashCost) timer.cut(game.crashCost);
     crashesThisQuestion += 1;
     runCtx.maxCrashes = Math.max(runCtx.maxCrashes, crashesThisQuestion);
-    el.feedback.innerHTML = signHTML('deadend', 'Crash', 'Nobody said that. Try another.');
-    announce("Crash. Nobody's said that. Try another.");
+    el.feedback.innerHTML = signHTML('deadend', 'Crash', 'Nobody\'s said that yet. Try another.');
+    announce("Crash. Nobody's said that yet. Try another.");
     crash();
     el.input.value = '';
     if (!dryNow()) focusInput();
@@ -812,6 +812,8 @@ function askDidYouMean(value, candidates, pausing) {
     el.feedback.innerHTML = '';
     timer.resume();
     lockInput(false);
+    // They meant what they typed. Tell the server in the background, in case it's a word we're missing.
+    sendAnswer(run.id, { input: value, index: run.index, none: true }).catch(() => {});
     el.input.value = '';
     focusInput();
   }, { once: true });

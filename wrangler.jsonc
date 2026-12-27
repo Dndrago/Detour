@@ -18,7 +18,8 @@
   // Counts requests without storing anyone's address in our database.
   "ratelimits": [
     { "name": "LIMIT_PLAY", "namespace_id": "1001", "simple": { "limit": 120, "period": 60 } },
-    { "name": "LIMIT_SHOP", "namespace_id": "1002", "simple": { "limit": 10, "period": 60 } }
+    { "name": "LIMIT_SHOP", "namespace_id": "1002", "simple": { "limit": 10, "period": 60 } },
+    { "name": "LIMIT_LEARN", "namespace_id": "1003", "simple": { "limit": 15, "period": 60 } }
   ],
   "triggers": { "crons": ["17 3 * * *"] },
   "observability": { "enabled": true },
@@ -32,7 +33,12 @@
     // The full Ko-fi page address. The tips link stays hidden while this is empty.
     "TIP_URL": "",
     // "yes" once Stripe has approved Managed Payments.
-    "MANAGED_PAYMENTS": "no"
+    "MANAGED_PAYMENTS": "no",
+    // Checks words players crash on, so good ones count next time. Off until ANTHROPIC_API_KEY is set.
+    "AI_MODEL": "claude-opus-5-6",
+    // The most words checked in any 24 hours. This is the lid on the AI bill.
+    "AI_DAILY_LIMIT": "200"
   }
-  // Secrets, set with `npx wrangler secret put NAME`, never here: STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET.
+  // Secrets, set with `npx wrangler secret put NAME`, never here: STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET,
+  // ANTHROPIC_API_KEY.
 }

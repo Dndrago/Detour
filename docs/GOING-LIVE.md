@@ -36,13 +36,29 @@ the friends' demo on GitHub Pages (on GitHub's free plan).
 4. `npx wrangler secret put STRIPE_WEBHOOK_SECRET` and paste its `whsec_` signing secret. **Secret.**
 5. Buy with Stripe's test card, 4242 4242 4242 4242. Refund it in the dashboard and check that the code stops working.
 
-## 5. Seller details
+## 5. Anthropic, for checking new words
+
+When a player crashes on a word nobody had, an AI checks it. If it fits, it counts for everyone after them. Until this
+is set up, a crash is just a crash and nothing is sent anywhere.
+
+1. Open an account at platform.claude.com (18 or over) and add a small amount of credit. Leave auto-reload off, so it
+   can never spend more than you put in.
+2. Make an API key, then `npx wrangler secret put ANTHROPIC_API_KEY`. **Secret.**
+3. `AI_DAILY_LIMIT` in `wrangler.jsonc` is the most words it will check in 24 hours. `AI_MODEL` is which AI does it.
+
+See what players have added:
+`npx wrangler d1 execute road-game --remote --command "SELECT question_id, answer, word FROM learned_answers WHERE status IN ('new','same') ORDER BY decided_at DESC LIMIT 50"`
+
+Take one out, for good:
+`npx wrangler d1 execute road-game --remote --command "UPDATE learned_answers SET status='no', answer=NULL, created_at=9999999999999 WHERE question_id='THE-QUESTION' AND word='the word'"`
+
+## 6. Seller details
 
 Fill in `sellerName`, `sellerAddress` and `contactEmail` in `js/site.js`. UK law asks online sellers to show them, and
 players will see them. Use a business or PO box address and a separate email rather than your home ones.
 Read the privacy and terms pages and make sure you're happy to stand by them. They're drafts, not legal advice.
 
-## 6. Stripe, for real
+## 7. Stripe, for real
 
 1. Finish Stripe's identity and bank checks.
 2. Apply for Managed Payments in the Stripe dashboard (Settings). Stripe then handles VAT and sales tax worldwide for an
@@ -50,11 +66,11 @@ Read the privacy and terms pages and make sure you're happy to stand by them. Th
    on sales abroad will be handled before going live.
 3. Repeat step 4 with the live key and a live webhook. The "Test shop" label disappears by itself.
 
-## 7. Ko-fi, for tips
+## 8. Ko-fi, for tips
 
 Open a page and put its full address in `TIP_URL` in `wrangler.jsonc`. Not secret.
 
-## 8. Google AdSense, last
+## 9. Google AdSense, last
 
 Google wants to see a finished site with real visitors.
 
@@ -64,7 +80,7 @@ Google wants to see a finished site with real visitors.
 
 `ADS_MODE` is `"off"` until then, so nobody sees an empty box.
 
-## 9. Before telling people
+## 10. Before telling people
 
 - Check whether you need to pay the data protection fee, with the ICO's self-assessment on ico.org.uk.
 - Check the Beyond the City questions in `js/data/beyond.js`. There are three weekly drives, so more must be written

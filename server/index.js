@@ -1,6 +1,8 @@
 // The Worker: everything under /api, plus /ads.txt. All other addresses are plain files from dist/.
 import { ApiError, json, log, readJson, checkOrigin, readDevice, deviceCookie, randomHex } from './http.js';
 import { startRun, askQuestion, answer, timeUp, revealAnswers, chooseRoad, setTrap, stateFor, tidy } from './runs.js';
+import { propose, tidyLearned } from './learned.js';
+import { judgeFor } from './judge.js';
 import { checkout, claim, redeem, shopFor, webhook, shopState, tipUrl } from './shop.js';
 
 function adsFor(env, tank) {
@@ -17,7 +19,20 @@ async function limit(binding, request) {
   if (!success) throw new ApiError(429, 'slow_down', 'Too many tries. Wait a minute and try again.');
 }
 
-async function api(request, env, url, now) {
+/** After a crash: check the new word once the player has their reply. Trouble here never reaches them. */
+async function learn(request, env, word, now) {
+  try {
+    const judge = judgeFor(env);
+    if (!judge) return;
+    await limit(env.LIMIT_LEARN, request);
+    await propose(env, judge, word, now);
+  } catch (e) {
+    if (e instanceof ApiError) return; // too many from one place
+    log('learn_failed', { name: e.name, message: e.message });
+  }
+}
+
+async function api(request, env, ctx, url, now) {
   const { pathname } = url;
   const db = env.DB;
 
@@ -50,7 +65,7 @@ async function api(request, env, url, now) {
   if (m) {
     const [, id, verb] = m;
     if (verb === 'question') return json(await askQuestion(db, device, id, now));
-    if (verb === 'answer') return json(await answer(db, device, id, body, now));
+    if (verb === 'answer') return json(await answer(db, device, id, body, now, { onNew: (word) => ctx.waitUntil(learn(request, env, word, now)) }));
     if (verb === 'timeup') return json(await timeUp(db, device, id, now));
     if (verb === 'choose') return json(await chooseRoad(db, device, id, body, now));
     if (verb === 'trap') return json(await setTrap(db, device, id, body, now));
@@ -63,7 +78,7 @@ async function api(request, env, url, now) {
 }
 
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     const url = new URL(request.url);
     const started = Date.now();
     if (url.pathname === '/ads.txt') {
@@ -71,7 +86,7 @@ export default {
       return id ? new Response(`google.com, ${id}, DIRECT, f08c47fec0942fa0\n`, { headers: { 'content-type': 'text/plain' } }) : new Response('Not found', { status: 404 });
     }
     try {
-      return await api(request, env, url, started);
+      return await api(request, env, ctx, url, started);
     } catch (e) {
       const route = url.pathname.replace(/[0-9a-f]{32}/, ':id');
       if (e instanceof ApiError) {
@@ -85,5 +100,6 @@ export default {
   },
   async scheduled(event, env) {
     await tidy(env.DB, Date.now());
+    await tidyLearned(env, judgeFor(env), Date.now());
   },
 };

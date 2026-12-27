@@ -6,6 +6,7 @@ import { timersFor } from '../js/game/districts.js';
 import { secretOdds, formatOdds } from '../js/game/odds.js';
 import { ApiError, randomHex, log } from './http.js';
 import { GAMES } from './modes.js';
+import { learnedFor } from './learned.js';
 import { runNumberFor, dailyIds, pastRuns, spoilsDaily, endlessIds, rushQuestion, questionsFor, beyondIds, beyondOut } from './content.js';
 
 export const FREE_REDEMPTIONS = 1;
@@ -40,20 +41,24 @@ async function ownRun(db, device, id) {
   return row;
 }
 
-function questionsOf(row) {
-  const list = questionsFor(JSON.parse(row.question_ids));
+/** `learned`: the question on screen with players' own answers added, when there's an answer to judge. */
+function questionsOf(row, learned) {
+  const list = questionsFor(JSON.parse(row.question_ids)).map((q) => (q.id === learned?.id ? learned : q));
   return row.variant === 'rush' ? list.map(rushQuestion) : list;
 }
 
 /** Rebuilds the game's own state machine from a saved row. */
-function revive(row, { blocked = {}, now } = {}) {
-  const questions = questionsOf(row);
+function revive(row, { blocked = {}, now, learned } = {}) {
+  const questions = questionsOf(row, learned);
   const run = createRun({
     questions, blocked, now: () => now, mode: engineMode(row.mode), timeLimit: timersFor(row.mode, row.variant),
     resume: { state: JSON.parse(row.state), questionStartedAt: row.asked_at === null ? now : row.asked_at + (row.pause_used ? PAUSE_MS : 0) },
   });
   return { run, questions };
 }
+
+/** The question on screen, with the answers players had added by the time it was asked. */
+const learnedNow = (db, row, before) => learnedFor(db, questionsFor([JSON.parse(row.question_ids)[JSON.parse(row.state).index]])[0], before);
 
 /** Writes a run back only if nobody else changed it first (a double tap, or two tabs). */
 async function save(db, row, patch) {
@@ -291,7 +296,8 @@ function revealFor(q, res) {
   return { top, rank, rows: rank ? names.slice(0, Math.max(rank + 1, 8)) : top };
 }
 
-export async function answer(db, device, id, body, now) {
+/** `onNew({ questionId, input })` hears about a word that's on no list, so it can be checked for next time. */
+export async function answer(db, device, id, body, now, { onNew = () => {} } = {}) {
   let row = await ownRun(db, device, id);
   const tank = await hasTank(db, device);
   const input = body.input;
@@ -303,8 +309,13 @@ export async function answer(db, device, id, body, now) {
     return { result: 'late', run: await present(db, row, tank, now) };
   }
 
-  const { run, questions } = revive(row, { blocked: await blockedFor(db, row), now });
+  const { run, questions } = revive(row, { blocked: await blockedFor(db, row), now, learned: await learnedNow(db, row, row.asked_at) });
   const q = run.current();
+  if (body.none === true) {
+    // "Did you mean…?" No, they meant what they typed. Nothing is lost, but it may be a word we're missing.
+    if (matchAnswer(input, q).result === 'unclear') onNew({ questionId: q.id, input });
+    return { result: 'noted' };
+  }
   const game = GAMES[row.mode];
   const extra = extraOf(row);
   if (game?.judge) {
@@ -344,6 +355,7 @@ export async function answer(db, device, id, body, now) {
   if (res.result === 'blocked') return { result: 'blocked', answer: res.answer };
   if (res.result === 'deadend') {
     await save(db, row, { state: JSON.stringify(run.state), ...(game?.crash ? { extra: JSON.stringify({ ...extra, ...game.crash(extra) }) } : {}) });
+    onNew({ questionId: q.id, input });
     return { result: 'deadend' };
   }
 
@@ -384,7 +396,7 @@ export async function setTrap(db, device, id, body, now) {
   const extra = extraOf(row);
   if (row.status !== 'playing' || !GAMES[row.mode]?.needsTrap || extra.trap || row.asked_at !== null || body.index !== JSON.parse(row.state).index) throw new ApiError(409, 'run_moved_on', 'That run moved on in another tab.');
   if (typeof body.input !== 'string' || body.input.length > 80) throw new ApiError(400, 'bad_request', 'That word is too long.');
-  const { run, questions } = revive(row, { now });
+  const { run, questions } = revive(row, { now, learned: await learnedNow(db, row, now) });
   const m = body.as === undefined ? matchAnswer(body.input, run.current()) : null;
   let word = m?.result === 'safe' ? m.answer : null;
   if (!m) word = (matchAnswer(body.input, run.current()).candidates || []).find((c) => c.answer === body.as && !c.banned)?.answer ?? null;

@@ -106,6 +106,8 @@ function entries(question) {
   const used = question?.used || [];
   used.forEach((e, i) => list.push({ entry: e, banned: false, rank: null, road: roadFor(i, used.length) }));
   (question?.secret || []).forEach((e) => list.push({ entry: e, banned: false, rank: null, road: 'secret' }));
+  // Answers other players added by crashing on them. Nobody planned for these, so they're back alleys: safe, no star.
+  (question?.found || []).forEach((e) => list.push({ entry: e, banned: false, rank: null, road: 'alley', found: true }));
   const items = list.map((item) => {
     const names = [item.entry.answer, ...(item.entry.aliases || [])].map(normalize).filter(Boolean);
     const raw = new Set();
@@ -118,9 +120,12 @@ function entries(question) {
     return { ...item, forms: raw, syn, loose };
   });
   // A loose form or synonym that fits two answers is too risky to use for either.
+  // An added answer never takes a form away from one of ours: it gives way instead.
+  const ours = new Set(items.filter((it) => !it.found).flatMap((it) => [...it.forms, ...it.loose]));
+  for (const it of items) if (it.found) for (const f of [...it.loose]) if (ours.has(f)) it.loose.delete(f);
   const owners = new Map();
   items.forEach((it, i) => {
-    for (const f of it.forms) (owners.get(f) || owners.set(f, new Set()).get(f)).add(i);
+    for (const f of it.found ? [...it.forms].filter((x) => !ours.has(x)) : it.forms) (owners.get(f) || owners.set(f, new Set()).get(f)).add(i);
     for (const f of it.loose) (owners.get(f) || owners.set(f, new Set()).get(f)).add(i);
   });
   items.forEach((it, i) => {

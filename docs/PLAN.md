@@ -330,3 +330,14 @@ The first run of the day is the only one that counts: streak, stars, percentile,
 | Don't Look Back | One clock for the whole run. Safe answers win back less time each question; a crash costs 1.5 seconds. | The truck catches you |
 | Set the Trap | A friend traps one safe word before each question. | The word is said, or ten questions |
 | Flat Tyre | One more letter can't be typed each question. A, E and T are gone by question six. Every question keeps at least four safe answers. | Eight questions |
+
+## Update 8: a crash can add an answer (2026-12-27)
+
+- The written lists are only a start. A word on no list still crashes, but an AI then checks it. If it fits the question,
+  it's safe for everyone who is asked that question afterwards: "beef" on pizza gets in, "chairs" never does.
+- The player who crashed can't use the word again on that same question. It counts from the next time it's asked.
+- Added answers are back alleys: safe, no star. They're never used by the sat nav, the four roads or "nearly" lists.
+- Another name for a safe answer ("jambon" for ham) joins that answer. Anything close to a top-three answer is refused.
+- "No, I'll try something else" under "Did you mean…?" also puts the word forward, at no cost to the player.
+- The check runs after the reply, so nobody waits. Each word is checked once per question, with a daily limit.
+- `server/learned.js` holds the rules and has the last word; `server/judge.js` only asks the AI for an opinion.
