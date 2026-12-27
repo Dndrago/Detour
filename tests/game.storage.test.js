@@ -21,7 +21,7 @@ test('uses one key detour:v1 holding JSON', () => {
 test('fresh profile has defaults', () => {
   const s = createStore(memoryBackend());
   assert.equal(s.tutorialSeen(), false);
-  assert.deepEqual(s.getSettings(), { sound: false, colorblind: false, scares: true });
+  assert.deepEqual(s.getSettings(), { sound: true, colorblind: false, scares: true });
   assert.equal(s.streak(), 0);
   assert.equal(s.bestDistrict(), null);
   assert.equal(s.getResult(1), null);
@@ -68,8 +68,8 @@ test('bestDistrict returns the furthest district reached', () => {
 test('settings merge patches and ignore unknown keys', () => {
   const b = memoryBackend();
   const s = createStore(b);
-  assert.deepEqual(s.setSettings({ sound: true, bogus: 1 }), { sound: true, colorblind: false, scares: true });
-  assert.deepEqual(createStore(b).getSettings(), { sound: true, colorblind: false, scares: true });
+  assert.deepEqual(s.setSettings({ sound: false, bogus: 1 }), { sound: false, colorblind: false, scares: true });
+  assert.deepEqual(createStore(b).getSettings(), { sound: false, colorblind: false, scares: true });
 });
 
 test('corrupt JSON falls back to a fresh profile and can be overwritten', () => {
@@ -84,7 +84,7 @@ test('wrong-shaped JSON is tolerated', () => {
   for (const raw of ['null', '[]', '42', '{"results":"x","settings":7}']) {
     const s = createStore(memoryBackend({ 'detour:v1': raw }));
     assert.equal(s.streak(), 0);
-    assert.deepEqual(s.getSettings(), { sound: false, colorblind: false, scares: true });
+    assert.deepEqual(s.getSettings(), { sound: true, colorblind: false, scares: true });
   }
 });
 
@@ -106,8 +106,8 @@ test('throwing backend falls back to memory', () => {
 
 test('returned objects are copies', () => {
   const s = createStore(memoryBackend());
-  s.getSettings().sound = true;
-  assert.equal(s.getSettings().sound, false);
+  s.getSettings().sound = false;
+  assert.equal(s.getSettings().sound, true);
   s.saveResult(1, 'a', summary(1));
   s.getResult(1).summary.safeCount = 9;
   assert.equal(s.getResult(1).summary.safeCount, 1);

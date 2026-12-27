@@ -12,7 +12,7 @@ import { mountChrome, safeCall, esc, playedRuns } from './ui/chrome.js';
 import { loadWorld } from './ui/fallback.js';
 import { prefersReducedMotion, wait } from './ui/motion.js';
 import { announce } from './ui/announce.js';
-import { sound, horn, bonk } from './ui/sound.js';
+import { sound, bonk, startHum, stopHum, scareQuiet, scareHit } from './ui/sound.js';
 import { splitRoads, climb, crashFx, jumpscare } from './ui/reveal.js';
 import { tauntFor, placesFromSafe, shouldScare } from './game/taunts.js';
 import { startCountdown } from './ui/countdown.js';
@@ -226,12 +226,12 @@ async function revealAnswer(q, res, value) {
   const top3 = names(q.top3);
   try {
     if (res.result === 'banned' && res.rank >= 2) {
-      await climb(el.feedback, { word, rows: [...top3, ...names(q.used)], finalRank: res.rank, reduced: reducedMotion });
+      await climb(el.feedback, { word, rows: [...top3, ...names(q.used)], finalRank: res.rank, reduced: reducedMotion, onTick: (k) => sound.climbTick(k) });
     } else if (res.result === 'safe' && res.road === 'close') {
       const i = Math.max(0, (q.used || []).findIndex((e) => sameAnswer(e, res.answer)));
-      await climb(el.feedback, { word, rows: [...top3, ...names(q.used)], finalRank: 4 + i, reduced: reducedMotion });
+      await climb(el.feedback, { word, rows: [...top3, ...names(q.used)], finalRank: 4 + i, reduced: reducedMotion, onTick: (k) => sound.climbTick(k) });
     } else {
-      await splitRoads(el.feedback, { word, top3, caughtRank: res.result === 'banned' ? res.rank : null, kind: res.road, reduced: reducedMotion });
+      await splitRoads(el.feedback, { word, top3, caughtRank: res.result === 'banned' ? res.rank : null, kind: res.road, reduced: reducedMotion, onThud: (last) => sound.thud(last) });
     }
   } catch { /* the reveal is decoration; the result still shows */ }
 }
@@ -276,7 +276,7 @@ const timer = {
         el.secs.textContent = sec;
         const low = sec <= 5 && left > 0;
         el.gauge.classList.toggle('is-low', low);
-        if (low) sound.tick();
+        if (low) sound.heartbeat(sec <= 3);
         if (sec === 5) announce('Five seconds of fuel left');
       }
       if (left <= 0) { this.raf = 0; const cb = this.onEnd; this.onEnd = null; cb && cb(); return; }
@@ -360,7 +360,7 @@ async function tutorialSubmit(value) {
     const road = res.road || 'side';
     el.feedback.innerHTML = safeSignHTML(res.answer, road);
     announce(`Safe. ${res.answer}. ${ROAD_COPY[road].say}`);
-    if (road === 'close') { sound.star(); renderStars(starState.stars + 1, 0, { bump: 'star' }); } else sound.safe();
+    if (road === 'close') { sound.star(1); renderStars(starState.stars + 1, 0, { bump: 'star' }); } else if (road === 'secret') sound.secret(); else sound.safe(1);
     W((w) => w.takeSideStreet(road));
   } else if (res.result === 'banned') {
     el.feedback.innerHTML = signHTML('banned', `#${res.rank} answer: ${res.answer}`, 'Top three. Gridlocked.');
@@ -472,6 +472,7 @@ function nextQuestion() {
   const q = run.current();
   const s = run.state;
   el.district.textContent = districtObj(districtOf(s.safeCount)).name;
+  safeCall(() => startHum(districtObj(districtOf(s.safeCount)).id));
   el.count.innerHTML = hudCount(s);
   setPrompt(q.prompt);
   el.feedback.innerHTML = '';
@@ -490,6 +491,7 @@ async function runSubmit(value) {
   const q = run.current();
   const res = run.submit(value);
   if (res.result === 'empty') { shake(); focusInput(); return; }
+  sound.submit();
 
   if (res.result === 'blocked') {
     // Redemption: an answer from this morning. No advance, the clock keeps running.
@@ -544,9 +546,9 @@ async function runSubmit(value) {
     if (odds) announce(`Secret road. Only ${odds} drivers find it, estimated.`);
     secretMoment(odds);
   } else if (road === 'close') {
-    sound.star();
+    sound.star(sc);
     renderStars(starState.stars + 1, starState.gold, { bump: 'star' });
-  } else sound.safe();
+  } else sound.safe(sc);
   if (endless) el.count.innerHTML = hudCount(run.state);
   renderProgress(sc, -1, roadsSoFar());
   await wait(reducedMotion ? 150 : road === 'secret' ? 420 : 220);
@@ -613,6 +615,11 @@ function onOutOfFuel() {
   setTimeout(() => endRun(q), reducedMotion ? 900 : 1400);
 }
 
+// A soft key click for every letter typed.
+el.input.addEventListener('input', (e) => {
+  if (e.inputType && e.inputType.startsWith('delete')) sound.backspace(); else sound.key();
+});
+
 el.form.addEventListener('submit', (e) => {
   e.preventDefault();
   const v = el.input.value;
@@ -627,6 +634,7 @@ async function escapeCity() {
   timer.stop();
   document.body.classList.remove('is-driving');
   W((w) => w.setDim(false));
+  stopHum();
   sound.escape();
   el.escapeRun.textContent = redemption ? `Run #${runNumber} redemption` : yesterday ? yesterdayName : `Run #${runNumber}`;
   el.escape.hidden = false;
@@ -662,6 +670,7 @@ let pendingTaunt = null;
 const SCARE_KEY = 'detour:scare';
 
 async function endRun(caughtQuestion) {
+  stopHum();
   const summary = run.summary();
   const runsBefore = playedRuns(store);
   saveSummary(summary);
@@ -674,7 +683,7 @@ async function endRun(caughtQuestion) {
     try { last = localStorage.getItem(SCARE_KEY); } catch { /* ignore */ }
     if (shouldScare({ enabled: settings.scares !== false, reducedMotion, runsPlayed: runsBefore, lastScareDay: last, today, roll: Math.random() })) {
       try { localStorage.setItem(SCARE_KEY, today); } catch { /* ignore */ }
-      await jumpscare({ horn });
+      await jumpscare({ quiet: scareQuiet, hit: scareHit });
     }
   }
   busy = false;

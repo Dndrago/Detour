@@ -488,16 +488,31 @@
 .r-taunt { margin-top: var(--s-2); color: var(--amber); font-weight: 700; max-width: 40ch; }
 .gridlock-line { display: block; margin-top: 4px; font-size: var(--t-xs); opacity: 0.92; }
 
-/* The rare jumpscare: headlights rush out of the dark. One rush, one hold, one fade. No strobing. */
-.scare { position: fixed; inset: 0; z-index: 200; display: grid; place-items: center; background: #05060F; opacity: 0; transition: opacity 120ms linear; cursor: pointer; }
-.scare.is-on { opacity: 1; }
-.scare.is-out { opacity: 0; transition-duration: 360ms; }
-.scare__truck { position: relative; width: 70vmin; height: 34vmin; transform: scale(0.08); }
-.scare.is-on .scare__truck { animation: scare-rush 560ms cubic-bezier(0.7, 0, 0.84, 0) 160ms forwards; }
-.scare__lamp { position: absolute; top: 18%; width: 24%; height: 44%; border-radius: 40%; background: radial-gradient(circle, #FFFFFF 0 35%, #FFF4C8 55%, rgba(255, 230, 160, 0) 72%); box-shadow: 0 0 60px 30px rgba(255, 240, 200, 0.55); }
-.scare__lamp.l { left: 4%; } .scare__lamp.r { right: 4%; }
-.scare__grille { position: absolute; left: 34%; right: 34%; top: 26%; bottom: 20%; border-radius: 6px; background: repeating-linear-gradient(90deg, #2A2E45 0 6px, #11131F 6px 12px); }
-@keyframes scare-rush { to { transform: scale(2.3); } }
-.scare__word { position: absolute; bottom: 14vh; left: 0; right: 0; text-align: center; font-family: var(--font-display); font-weight: 900; font-size: var(--t-2xl); color: var(--white); opacity: 0; }
-.scare.is-on .scare__word { animation: scare-word 300ms ease-out 1100ms forwards; }
-@keyframes scare-word { to { opacity: 1; } }
+/* The rare jumpscare: a quiet fake-out, then a truck. One dark-to-bright jump, a shake, a fade. No strobing. */
+.scare { position: fixed; inset: 0; z-index: 200; overflow: hidden; background: #000; opacity: 0; transition: opacity 700ms ease; cursor: pointer; }
+.scare.is-dark { opacity: 1; }
+.scare.is-out { opacity: 0; transition: opacity 400ms ease; }
+.scare__far { position: absolute; left: 50%; top: 52%; display: flex; gap: 10px; transform: translate(-50%, -50%) scale(0.6); opacity: 0; transition: opacity 900ms ease, transform 1300ms ease-in; }
+.scare__far span { width: 6px; height: 6px; border-radius: 50%; background: #FFF4C8; box-shadow: 0 0 10px 3px rgba(255, 240, 200, 0.5); }
+.scare.is-far .scare__far { opacity: 0.9; transform: translate(-50%, -50%) scale(1.15); }
+.scare.is-gone .scare__far { opacity: 0; transition-duration: 500ms; }
+.scare__truck { position: absolute; left: 50%; top: 50%; width: min(104vw, 130vh); aspect-ratio: 4 / 3; transform: translate(-50%, -50%) scale(0.04); opacity: 0; }
+.scare.is-hit .scare__truck { opacity: 1; animation: scare-hit 260ms cubic-bezier(0.2, 0.9, 0.3, 1) forwards, scare-shake 70ms linear 260ms 7; }
+.scare__cab { position: absolute; inset: 0 8% 0; border-radius: 6% 6% 0 0; background: linear-gradient(#1A1D2B, #0B0C14 60%); }
+.scare__lamp { position: absolute; top: 46%; width: 22%; height: 18%; border-radius: 30%; background: radial-gradient(circle, #FFFFFF 0 40%, #FFF6D8 58%, rgba(255, 236, 170, 0) 74%); box-shadow: 0 0 120px 70px rgba(255, 244, 210, 0.75); }
+.scare__lamp.l { left: 11%; } .scare__lamp.r { right: 11%; }
+.scare__grille { position: absolute; left: 36%; right: 36%; top: 40%; height: 34%; border-radius: 4px; background: repeating-linear-gradient(90deg, #4A4F6A 0 8px, #0C0D16 8px 18px); box-shadow: inset 0 0 0 6px #2A2E44; }
+.scare__bumper { position: absolute; left: 8%; right: 8%; top: 78%; height: 9%; background: linear-gradient(#5B6080, #1E2133); }
+@keyframes scare-hit { from { transform: translate(-50%, -50%) scale(0.04); } to { transform: translate(-50%, -50%) scale(1.12); } }
+@keyframes scare-shake { 0% { margin-left: -14px; margin-top: 6px; } 50% { margin-left: 12px; margin-top: -8px; } 100% { margin-left: 0; margin-top: 0; } }
+.scare.is-word .scare__truck { opacity: 0; transition: opacity 600ms ease; }
+.scare__word { position: absolute; left: 0; right: 0; top: 50%; transform: translateY(-50%); text-align: center; font-family: var(--font-display); font-weight: 900; font-size: var(--t-2xl); color: var(--white); opacity: 0; transition: opacity 500ms ease; margin: 0; }
+.scare.is-word .scare__word { opacity: 1; }
+
+/* Mute, in the question screen (the top bar is hidden while driving) */
+.q__mute { display: inline-grid; place-items: center; width: 40px; height: 40px; margin: -10px -8px -10px 0; border: 0; border-radius: 50%; background: transparent; color: var(--white-soft); cursor: pointer; align-self: center; }
+.q__mute svg { width: 20px; height: 20px; }
+.q__mute span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+.q__mute:focus-visible { outline: 3px solid var(--white); }
+.q__mute[aria-pressed="true"] { color: var(--amber); }
+@media (orientation: portrait) { .scare__truck { width: 128vw; } }

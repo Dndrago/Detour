@@ -1,6 +1,6 @@
 // Top bar (wordmark, Streak, How to play, Settings) and its three dialogs.
 import { icons } from './icons.js';
-import { setSoundEnabled } from './sound.js';
+import { setSoundEnabled, unlockOnFirstGesture, sound } from './sound.js';
 import { prefersReducedMotion } from './motion.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -37,6 +37,12 @@ export function applySettings(settings) {
  */
 export function mountChrome({ store, districts = [], homeHref = './', runNumber, onTour = null } = {}) {
   applySettings(safeCall(() => store.getSettings(), {}));
+  unlockOnFirstGesture();
+  // A chunky press sound on every button (the answer button has its own thunk).
+  addEventListener('click', (e) => {
+    const b = e.target.closest && e.target.closest('button, a.btn, a.link-btn');
+    if (b && !b.disabled && b.id !== 'q-go' && !b.hasAttribute('data-mute')) sound.press();
+  }, true);
 
   const bar = document.createElement('header');
   bar.className = 'topbar';
@@ -45,6 +51,7 @@ export function mountChrome({ store, districts = [], homeHref = './', runNumber,
     <nav class="topbar__nav" aria-label="Game">
       <button class="topbar__btn" type="button" data-open="streak">${icons.streak}<span>Streak <span class="count num" data-streak>0</span></span></button>
       <button class="topbar__btn" type="button" data-open="howto">${icons.help}<span>How to play</span></button>
+      <button class="topbar__btn" type="button" data-mute aria-pressed="false"></button>
       <button class="topbar__btn" type="button" data-open="settings">${icons.settings}<span>Settings</span></button>
     </nav>`;
   document.body.prepend(bar);
@@ -68,7 +75,7 @@ export function mountChrome({ store, districts = [], homeHref = './', runNumber,
   const settings = dialog('settings', `
     <div class="sheet__head"><h2 id="settings-title">Settings</h2>${closeBtn}</div>
     <div class="setting">
-      <div class="setting__text"><label class="setting__label" for="set-sound">Sound</label><span class="setting__hint">Small cues for safe turns and gridlock.</span></div>
+      <div class="setting__text"><label class="setting__label" for="set-sound">Sound</label><span class="setting__hint">Clicks, chimes and the hum of the city.</span></div>
       <span class="switch"><input type="checkbox" role="switch" id="set-sound" data-setting="sound"></span>
     </div>
     <div class="setting">
@@ -110,11 +117,32 @@ export function mountChrome({ store, districts = [], homeHref = './', runNumber,
     });
   });
 
+  // Mute: a button in the top bar and one in the question screen, for anyone playing in class.
+  function syncMute() {
+    const on = (safeCall(() => store.getSettings(), {}) || {}).sound !== false;
+    document.querySelectorAll('[data-mute]').forEach((b) => {
+      b.innerHTML = `${on ? icons.soundOn : icons.soundOff}<span>${on ? 'Sound on' : 'Muted'}</span>`;
+      b.setAttribute('aria-pressed', on ? 'false' : 'true');
+      b.setAttribute('aria-label', on ? 'Mute sound' : 'Turn sound on');
+    });
+  }
+  document.addEventListener('click', (e) => {
+    const b = e.target.closest && e.target.closest('[data-mute]');
+    if (!b) return;
+    const on = (safeCall(() => store.getSettings(), {}) || {}).sound !== false;
+    safeCall(() => store.setSettings({ sound: !on }));
+    applySettings({ ...safeCall(() => store.getSettings(), {}), sound: !on });
+    syncMute();
+    if (!on) sound.press();
+  });
+  syncMute();
+
   settings.querySelectorAll('[data-setting]').forEach((input) => {
     input.addEventListener('change', () => {
       const patch = { [input.dataset.setting]: input.checked };
       safeCall(() => store.setSettings(patch));
       applySettings({ ...safeCall(() => store.getSettings(), {}), ...patch });
+      syncMute();
     });
   });
 

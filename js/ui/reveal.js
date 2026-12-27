@@ -13,7 +13,7 @@ const ROAD_X = [34, 97, 160, 223, 286];
  * one at a time. Yours is decided on the last beat: it either stays open or is one of the three.
  * opts: { word, top3: string[] (3 names), caughtRank: 1|2|3|null, kind: 'side'|'alley'|'secret'|..., reduced }
  */
-export async function splitRoads(host, { word, top3 = [], caughtRank = null, kind = 'side', reduced = false } = {}) {
+export async function splitRoads(host, { word, top3 = [], caughtRank = null, kind = 'side', reduced = false, onThud = () => {} } = {}) {
   const mine = Math.floor(Math.random() * 5);
   const others = shuffle([0, 1, 2, 3, 4].filter((k) => k !== mine));
   // Which roads are the top three: if you're caught, yours is one of them.
@@ -60,10 +60,11 @@ export async function splitRoads(host, { word, top3 = [], caughtRank = null, kin
   const goRed = (k) => { roads[k].classList.add('is-red'); labels[k].classList.add('is-red'); if (k !== mine) labels[k].textContent = short(label[k].text); };
   const beat = reduced ? 260 : 420;
   await wait(reduced ? 120 : 320);
-  goRed(red[0]);
+  goRed(red[0]); onThud(false);
   await wait(beat);
-  goRed(red[1]);
+  goRed(red[1]); onThud(false);
   await wait(beat + (reduced ? 0 : 260)); // the held breath before your road
+  onThud(!!caughtRank);
   if (caughtRank) {
     goRed(mine);
     labels[mine].textContent = short(label[mine].text);
@@ -86,7 +87,7 @@ export async function splitRoads(host, { word, top3 = [], caughtRank = null, kin
  * It stops at its real place: below the line you're safe, above it you're caught.
  * opts: { word, rows: string[] (names by rank, index 0 = #1), finalRank: number (1-based), reduced }
  */
-export async function climb(host, { word, rows = [], finalRank, reduced = false } = {}) {
+export async function climb(host, { word, rows = [], finalRank, reduced = false, onTick = () => {} } = {}) {
   const n = Math.max(finalRank + 1, Math.min(8, Math.max(rows.length, 6)));
   // Until the last beat the board shows everyone else's answers, so no empty row gives your place away.
   const others = rows.filter((_, k) => k + 1 !== finalRank);
@@ -101,7 +102,13 @@ export async function climb(host, { word, rows = [], finalRank, reduced = false 
   host.prepend(wrap);
   const chip = wrap.querySelector('.climb__chip');
   const chipRank = wrap.querySelector('.climb__chip-rank');
-  const place = (r) => { chip.style.setProperty('--r', r); chipRank.textContent = `${Math.round(r)}`; };
+  let shownRank = -1;
+  const place = (r) => {
+    chip.style.setProperty('--r', r);
+    const rr = Math.round(r);
+    if (rr !== shownRank) { if (shownRank !== -1) onTick(n - rr); shownRank = rr; }
+    chipRank.textContent = `${rr}`;
+  };
   const startR = n + 0.6;
   place(startR);
   const hover = Math.max(finalRank, 4); // everyone near the top hangs at 4th before the last move
@@ -147,20 +154,42 @@ export function crashFx(host, { reduced = false } = {}) {
 }
 
 /**
- * The rare jumpscare: a truck's headlights rush at you out of the dark, with a horn, then "Gotcha."
- * No gore, no strobing: one rush, one hold, one fade. Resolves when it's gone.
+ * The rare jumpscare. First the fake-out: the game goes dark and silent, two far-off headlights creep closer
+ * and go out. A held breath. Then a truck fills the screen with its horn blaring, and the picture shakes.
+ * No gore and no strobing: one dark-to-bright jump, then it fades. Tap to skip at any point. Resolves when gone.
+ * sounds: { quiet(ms), hit() }
  */
-export function jumpscare({ horn = () => {} } = {}) {
+export function jumpscare({ quiet = () => {}, hit = () => {} } = {}) {
   return new Promise((resolve) => {
     const el = document.createElement('div');
     el.className = 'scare';
     el.setAttribute('aria-hidden', 'true');
-    el.innerHTML = `<div class="scare__truck"><span class="scare__lamp l"></span><span class="scare__lamp r"></span><span class="scare__grille"></span></div><p class="scare__word">Gotcha.</p>`;
+    el.innerHTML = `<div class="scare__far"><span></span><span></span></div>
+      <div class="scare__truck">
+        <span class="scare__cab"></span>
+        <span class="scare__lamp l"></span><span class="scare__lamp r"></span>
+        <span class="scare__grille"></span><span class="scare__bumper"></span>
+      </div>
+      <p class="scare__word">Gotcha.</p>`;
     document.body.appendChild(el);
-    requestAnimationFrame(() => el.classList.add('is-on'));
-    setTimeout(horn, 420);
-    const done = () => { el.classList.add('is-out'); setTimeout(() => { el.remove(); resolve(); }, 380); };
-    const t = setTimeout(done, 2100);
-    el.addEventListener('click', () => { clearTimeout(t); done(); }, { once: true });
+    const timers = [];
+    const at = (ms, fn) => timers.push(setTimeout(fn, ms));
+    let over = false;
+    const done = () => {
+      if (over) return;
+      over = true;
+      timers.forEach(clearTimeout);
+      el.classList.add('is-out');
+      setTimeout(() => { el.remove(); resolve(); }, 420);
+    };
+    const QUIET = 2300;
+    requestAnimationFrame(() => el.classList.add('is-dark'));
+    quiet(QUIET);
+    at(400, () => el.classList.add('is-far'));      // two pinpricks of light, far down the road
+    at(1700, () => el.classList.add('is-gone'));    // ...and they go out
+    at(QUIET, () => { el.classList.add('is-hit'); hit(); });
+    at(QUIET + 1900, () => el.classList.add('is-word'));
+    at(QUIET + 3400, done);
+    el.addEventListener('click', done);
   });
 }
