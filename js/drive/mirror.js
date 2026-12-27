@@ -2,9 +2,8 @@
 import { LANES } from './stage.js';
 import { makeTraffic } from './traffic.js';
 import { makeCockpit } from './cockpit.js';
-import { chaser, Kit } from './models.js';
-import { solid, signMaterial } from './shade.js';
-import { makeFace } from './signs.js';
+import { Kit } from './models.js';
+import { makeTruck } from './truck.js';
 import { smooth } from './fork.js';
 
 const SHAPE = 3; // the mirror is three times as wide as it's tall
@@ -17,10 +16,7 @@ export function createMirror(S, { sound, scares, scare }) {
   const put = (geo, mat, order = 3) => { const m = new THREE.Mesh(geo, mat); m.frustumCulled = false; m.renderOrder = order; return m; };
 
   /* ---------- the truck ---------- */
-  const mat = solid(U); mat.uniforms.uLit.value.set(1, 1, 0, 1); mat.uniforms.uFill.value = 0.5; const truck = new THREE.Group(); truck.add(put(chaser(), mat, 3));
-  const board = makeFace(12, 3.6, 56), sign = put(new THREE.PlaneGeometry(3.2, 0.96).rotateY(Math.PI), signMaterial(U, board.tex), 6); sign.position.set(0, 4.12, 2.12); sign.material.uniforms.uLitUp.value = 1.25; truck.add(sign); truck.visible = false; S.scene.add(truck);
-  const say = (text, color = '#ff3a2a') => board.matrix(text, { color, lines: 2 });
-  const lamps = S.points(9); S.scene.add(lamps.m); const RED = new THREE.Color('#ff4a20'), WHITE = new THREE.Color('#fff4dc');
+  const rig = makeTruck(S), truck = rig.group; const { say } = rig;
   const chase = { dist: HIDDEN, want: HIDDEN, on: 1, held: false, x: LANES[1], smash: true, rate: 1.6 };
 
   /* ---------- the mirror ---------- */
@@ -54,8 +50,8 @@ export function createMirror(S, { sound, scares, scare }) {
     chase.dist += (chase.want - chase.dist) * (1 - Math.exp(-dt * chase.rate)); hum += dt; const d = chase.dist, near = 1 - Math.min(1, d / 60);
     chase.x += (car.x - chase.x) * Math.min(1, dt * 1.4); const sway = S.reduced ? 0 : Math.sin(hum * 1.7) * 0.12;
     truck.position.set(chase.x + sway, S.reduced ? 0 : Math.abs(Math.sin(hum * 13)) * 0.02, car.z + 2.3 + d); truck.rotation.z = sway * 0.05; const on = truck.visible ? chase.on : 0;
-    mat.uniforms.uLit.value.set(on, on * 1.5, 0, on); sign.material.uniforms.uShow.value = on > 0.5 ? 1 : 0; const z = truck.position.z, x = truck.position.x, big = Math.max(0.5, Math.min(1, d / 7));
-    U.uChase.value.set(x, z, on * (0.6 + near * 1.1)); let i = 0; for (const s of [-1, 1]) { lamps.set(i++, x + s * 1.02, 1.32, z - 0.4, WHITE, 6.5 * big, on); lamps.set(i++, x + s * 1.05, 0.95, z - 0.4, RED, 1.6, on * 0.8); } for (const q of [-0.92, -0.46, 0, 0.46, 0.92]) lamps.set(i++, x + q, 4.78, z + 2.1, RED, 1.1, on * 0.8); lamps.done();
+    const z = truck.position.z, x = truck.position.x, big = Math.max(0.5, Math.min(1, d / 7));
+    U.uChase.value.set(x, z, on * (0.6 + near * 1.1)); rig.light(on, big);
     glassMat.uniforms.uHot.value = on * near; if (truck.visible && !S.reduced && mode !== 'dark') plough(dt); if (near > 0.72 && on && mode === 'ask' && !S.reduced) S.jolt((near - 0.72) * 0.55);
     // The mirror stays at the top of whatever you can see of the road.
     const { camera } = S, deep = 0.72, tall = 2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * deep, wide = tall * camera.aspect; const w = Math.min(wide * 0.9, tall * 0.36 * SHAPE), k = w / SHAPE; mirror.scale.setScalar(k); const rattle = S.reduced ? 0 : near * 0.0022;

@@ -7,13 +7,14 @@ const DIRECTORS = {
   flat: () => import('../drive/flat.js').then((m) => m.createFlat),
   satnav: () => import('../drive/satnav.js').then((m) => m.createSatnav),
   mirror: () => import('../drive/mirror.js').then((m) => m.createMirror),
+  trap: () => import('../drive/trap.js').then((m) => m.createTrap),
   same: () => import('../drive/same.js').then((m) => m.createSame),
   exit: () => import('../drive/exit.js').then((m) => m.createExit),
 };
 /** Modes that are played on the road. */
 export const DRIVEN = Object.keys(DIRECTORS);
 /** The ones answered by typing. */
-const TYPED = ['flat', 'satnav', 'mirror'];
+const TYPED = ['flat', 'satnav', 'mirror', 'trap'];
 
 /** Loads the 3D road for a mode. Null if this device can't show it. */
 export async function loadDrive(mode, canvas, { reduced, store, sound, scares, scare }) {

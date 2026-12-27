@@ -64,6 +64,7 @@
 .key--cap { position: fixed; z-index: 90; pointer-events: none; background: #dd1220; box-shadow: 0 4px 0 #7c0811, 0 10px 30px rgba(0, 0, 0, 0.5); }
 .has-keys .dock { padding-bottom: calc(10px + var(--safe-bottom)); }
 .has-keys .well__go { display: none; }
+.has-keys .dock:has(.well[hidden]) .keys { display: none; }
 .has-keys .well__input { height: 54px; }
 .has-keys .dock .gauge { margin-top: var(--s-3); }
 .has-keys .dock .lost { display: none; }

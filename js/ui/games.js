@@ -363,7 +363,7 @@ const MAKE = {
         feedback.innerHTML = '';
         setting = null;
         ctx.typing(false);
-        sound.thud(true);
+        if (ctx.drive()) { ctx.slot.innerHTML = ''; await ctx.drive().act.armed(res.answer); } else sound.thud(true);
         await handOver(ctx, 'Trap set.', "Hand the phone to the driver. Don't smile.", "I'm the driver");
         ctx.slot.innerHTML = '';
         ctx.moveOn();
@@ -378,6 +378,7 @@ const MAKE = {
       feedback.innerHTML = `<p class="hand__line">${why}</p>`;
       ctx.announce(why);
       input.value = '';
+      ctx.drive()?.act.spell('');
       ctx.focusInput();
     }
     return {
@@ -390,6 +391,11 @@ const MAKE = {
         ctx.typing(true);
         ctx.clock(false);
         ctx.setPrompt(prompt);
+        if (ctx.drive()) {
+          ctx.drive().act.set(prompt); ctx.slot.innerHTML = '<p class="hand__who">Trapper only. Driver, look away.</p>';
+          ctx.el.input.placeholder = "Trap the word they'll say"; ctx.lockInput(false); ctx.focusInput(); ctx.announce(`Trapper only. ${prompt}. Trap the word they'll say.`);
+          return;
+        }
         const dodged = run.game.dodged ? `<p class="hand__was">Last trap: <strong>${esc(low(run.game.dodged))}</strong>. Missed.</p>` : '';
         ctx.slot.innerHTML = `${dodged}<p class="hand__who">Trapper only. Driver, look away.</p>`;
         ctx.el.input.placeholder = 'Trap a word';
@@ -398,10 +404,14 @@ const MAKE = {
         ctx.announce(`Trapper only. ${prompt}. Trap the word they'll say.`);
       },
       takes(value) { if (!setting) return false; if (value.trim()) lay(value); return true; },
-      question() { ctx.slot.innerHTML = '<p class="hand__who">Driver, one of these words is trapped.</p>'; ctx.el.input.placeholder = 'Type your answer'; },
+      /** The truck spells it out as the trapper types. */
+      typed() { if (setting && ctx.drive()) ctx.drive().act.spell(ctx.el.input.value); return false; },
+      fate: (res, run) => ({ dodged: res.result === 'safe' ? run.game.dodged : null }),
+      question(q) { ctx.drive()?.act.question(q.prompt); ctx.slot.innerHTML = '<p class="hand__who">Driver, one of these words is trapped.</p>'; ctx.el.input.placeholder = 'Type your answer'; },
       ending: async (run) => {
         const last = run.summary.answers.at(-1);
         if (last?.result !== 'trapped') return;
+        if (ctx.drive()) { ctx.announce(`${last.answer} was the trap.`); await ctx.drive().act.hit(last.answer); return; }
         if (ctx.scares()) await jumpscare({ hit: scareHit, fakeout: false, word: `“${low(last.answer)}”` });
         else await ctx.wait(1200);
       },
