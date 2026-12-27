@@ -35,7 +35,7 @@
     // "yes" once Stripe has approved Managed Payments.
     "MANAGED_PAYMENTS": "no",
     // Checks words players crash on, so good ones count next time. Off until ANTHROPIC_API_KEY is set.
-    "AI_MODEL": "claude-opus-5-6",
+    "AI_MODEL": "claude-haiku-5-5",
     // The most words checked in any 24 hours. This is the lid on the AI bill.
     "AI_DAILY_LIMIT": "200"
   }

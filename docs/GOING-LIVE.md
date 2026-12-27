@@ -44,7 +44,7 @@ is set up, a crash is just a crash and nothing is sent anywhere.
 1. Open an account at platform.claude.com (18 or over) and add a small amount of credit. Leave auto-reload off, so it
    can never spend more than you put in.
 2. Make an API key, then `npx wrangler secret put ANTHROPIC_API_KEY`. **Secret.**
-3. `AI_DAILY_LIMIT` in `wrangler.jsonc` is the most words it will check in 24 hours. `AI_MODEL` is which AI does it.
+3. `AI_DAILY_LIMIT` in `wrangler.jsonc` is the most words it will check in 24 hours. `AI_MODEL` is which AI does it: Haiku is the cheap one, `claude-opus-5-6` is smarter and costs about 40 times more.
 
 See what players have added:
 `npx wrangler d1 execute road-game --remote --command "SELECT question_id, answer, word FROM learned_answers WHERE status IN ('new','same') ORDER BY decided_at DESC LIMIT 50"`
