@@ -20,6 +20,8 @@ import { routeMapSVG, roadLegendHTML, roadStripHTML } from './ui/route.js';
 import { compareChartHTML, leaderboardHTML } from './ui/placeholders.js';
 import { icons, roadIcons, ROAD_COPY, sized } from './ui/icons.js';
 import { isBrandNew } from './ui/tour.js';
+import { plateFor, plateShareLine } from './game/plate.js';
+import { plateHTML, openNameSheet } from './ui/plate.js';
 
 const reducedMotion = prefersReducedMotion();
 const params = new URLSearchParams(location.search);
@@ -644,6 +646,7 @@ async function escapeCity() {
   el.escapeGo.onclick = () => {
     el.escape.hidden = true;
     showModeResults(summary, { justPlayed: true });
+    askForPlateName();
   };
 }
 
@@ -689,6 +692,13 @@ async function endRun(caughtQuestion) {
   busy = false;
   if (endless) showEndlessResults(summary, { caughtQuestion });
   else showModeResults(summary, { justPlayed: true, caughtQuestion });
+  askForPlateName();
+}
+
+/** After a player's first run, offer them a plate name once. They can skip and pick one later. */
+function askForPlateName() {
+  if (safeCall(() => store.usernameAsked(), true) || safeCall(() => store.getUsername(), null)) return;
+  setTimeout(() => { if (!document.querySelector('dialog[open]')) editPlate({ first: true }); }, reducedMotion ? 600 : 1800);
 }
 
 /** Daily and redemption both land on today's daily results; yesterday has its own. */
@@ -864,6 +874,7 @@ function showResults(rawSummary, { justPlayed = false, caughtQuestion = null, re
       <p class="r-rank"><span class="r-rank__stars num" aria-label="${starsSay(summary)}">${stars}★</span> · You beat <strong class="num">${pct}%</strong> of drivers <span class="r-rank__est">(estimated)</span></p>
       ${redSummary ? redemptionResultHTML(redSummary, { isNew: justRedeemed }) : ''}
       ${offer ? '<p class="r-redeem-jump"><a href="#r-redeem">Bad luck? One redemption run is waiting below.</a></p>' : ''}
+      ${plateBlockHTML()}
       <dl class="r-stats">
         <div class="r-stat"><dt>Reached</dt><dd>${esc(dObj.name)}</dd></div>
         <div class="r-stat"><dt>Safe answers</dt><dd class="num">${safeCount}/${total}</dd></div>
@@ -1017,6 +1028,7 @@ function showEndlessResults(summary, { caughtQuestion = null } = {}) {
       <p class="r-run">Endless drive${newBest ? ' <span class="r-best-badge">New best</span>' : ''}</p>
       <h1 class="r-title" id="r-title" tabindex="-1">${esc(endlessHeadline(summary))}</h1>${takeTaunt()}
       <p class="r-rank"><span class="r-rank__stars num" aria-label="${starsSay(summary)}">${stars}★</span> · Your best: <strong class="num">${endlessBest}</strong> safe in a row</p>
+      ${plateBlockHTML()}
       <dl class="r-stats">
         <div class="r-stat"><dt>Safe in a row</dt><dd class="num">${summary.safeCount}</dd></div>
         <div class="r-stat"><dt>Stars</dt><dd class="num">${summary.stars || 0}${summary.goldStars ? `<span class="r-stat__gold"> + ${summary.goldStars} gold</span>` : ''}</dd></div>
@@ -1075,8 +1087,35 @@ function withOdds(text, summary) {
   return best && text ? `${text}\n⭐ Found a secret road, est. ${formatOdds(best)}` : text;
 }
 
+/** The player's plate, from what this browser remembers. */
+function currentPlate() {
+  const info = safeCall(() => store.plateInfo(), {}) || {};
+  return plateFor({ username: safeCall(() => store.getUsername(), null), ...info });
+}
+
+/** The plate block on the results: the plate, and a button to pick or change the name. */
+function plateBlockHTML() {
+  const plate = currentPlate();
+  return `<div class="r-plate">
+    ${plateHTML(plate, { big: true })}
+    <button class="link-btn" type="button" data-plate-edit>${plate.name ? 'Change plate name' : 'Pick your plate name'}</button>
+  </div>`;
+}
+
+async function editPlate({ first = false } = {}) {
+  const name = await openNameSheet(store, { current: safeCall(() => store.getUsername(), '') || '', first });
+  const block = el.results.querySelector('.r-plate');
+  if (block) block.outerHTML = plateBlockHTML();
+  if (name) announce(`Plate saved: ${name}.`);
+}
+el.results.addEventListener('click', (e) => {
+  if (e.target.closest('[data-plate-edit]')) editPlate();
+});
+
 async function share(text, fallbackText, msgId = 'r-copied') {
   text = text || fallbackText;
+  const plateLine = plateShareLine(currentPlate());
+  if (plateLine && text) text = `${text}\n${plateLine}`;
   const msg = $(msgId);
   const url = new URL('./', location.href).href;
   try {

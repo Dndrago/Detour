@@ -1,5 +1,6 @@
 // Local profile: daily results, streak, tutorial flag, settings, secrets found and endless best under one JSON key.
 import { DISTRICTS } from './districts.js';
+import { validateUsername } from './plate.js';
 
 export const STORAGE_KEY = 'detour:v1';
 const DEFAULT_SETTINGS = Object.freeze({ sound: true, colorblind: false, scares: true });
@@ -30,7 +31,8 @@ function sanitize(raw) {
     if (isObj(v)) for (const [k, e] of Object.entries(v)) if (/^\d+$/.test(k) && isObj(e) && (e.declined === true || isObj(e.summary))) o[k] = e;
     return o;
   };
-  return { results, redemption: byRun(p.redemption), yesterday: byRun(p.yesterday), tutorialSeen: p.tutorialSeen === true, settings, secrets, endlessBest };
+  const username = typeof p.username === 'string' && validateUsername(p.username).ok ? p.username : null;
+  return { results, redemption: byRun(p.redemption), yesterday: byRun(p.yesterday), tutorialSeen: p.tutorialSeen === true, settings, secrets, endlessBest, username, usernameAsked: p.usernameAsked === true };
 }
 
 export function createStore(backend = defaultBackend()) {
@@ -90,6 +92,33 @@ export function createStore(backend = defaultBackend()) {
       let best = -1;
       for (const r of Object.values(load().results)) best = Math.max(best, districtIndex(r.summary));
       return best >= 0 ? DISTRICTS[best] : null;
+    },
+    /** The plate name, or null. */
+    getUsername: () => load().username,
+    /** Saves a valid name (or null to clear it). Returns { ok, name } or { ok: false, reason }. */
+    setUsername(name) {
+      const p = load();
+      if (name === null) { p.username = null; p.usernameAsked = true; save(p); return { ok: true, name: null }; }
+      const v = validateUsername(name);
+      if (!v.ok) return v;
+      p.username = v.name; p.usernameAsked = true; save(p);
+      return v;
+    },
+    usernameAsked: () => load().usernameAsked,
+    markUsernameAsked() { const p = load(); if (!p.usernameAsked) { p.usernameAsked = true; save(p); } },
+    /** For the plate: furthest area on a daily or redemption run, and the date of the first escape. */
+    plateInfo() {
+      const p = load();
+      let best = -1;
+      let escapedOn = null;
+      for (const [k, r] of Object.entries(p.results)) {
+        const runs = [r.summary, p.redemption[k]?.summary].filter(Boolean);
+        for (const sm of runs) {
+          best = Math.max(best, districtIndex(sm));
+          if (sm.status === 'escaped' && r.dateKey && (!escapedOn || r.dateKey < escapedOn)) escapedOn = r.dateKey;
+        }
+      }
+      return { bestDistrictId: best >= 0 ? DISTRICTS[best].id : null, escapedOn };
     },
     /** Record secret roads found ('questionId:Answer'). Returns how many were new. */
     addSecrets(keys) {

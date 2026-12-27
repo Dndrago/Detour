@@ -218,3 +218,18 @@ test('yesterday: save once per run number, does not touch daily, streak or endle
   assert.equal(s.endlessBest(), 0);
   assert.equal(s.bestDistrict(), null);
 });
+
+test('username and plate info', () => {
+  const b = memoryBackend();
+  const s = createStore(b);
+  assert.equal(s.getUsername(), null);
+  assert.equal(s.setUsername('no').ok, false);
+  assert.equal(s.usernameAsked(), false);
+  assert.equal(s.setUsername('zoom42').ok, true);
+  assert.equal(createStore(b).getUsername(), 'zoom42');
+  assert.equal(s.usernameAsked(), true);
+  s.saveResult(1, '2026-12-27', { ...summary(4), district: { id: 'overpass' } });
+  assert.deepEqual(s.plateInfo(), { bestDistrictId: 'overpass', escapedOn: null });
+  s.saveResult(2, '2026-12-28', { ...summary(10), status: 'escaped', district: { id: 'openroad' } });
+  assert.deepEqual(s.plateInfo(), { bestDistrictId: 'openroad', escapedOn: '2026-12-28' });
+});
