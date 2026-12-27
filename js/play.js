@@ -22,6 +22,8 @@ import { icons, roadIcons, ROAD_COPY, sized } from './ui/icons.js';
 import { isBrandNew } from './ui/tour.js';
 import { plateFor, plateShareLine } from './game/plate.js';
 import { plateHTML, openNameSheet } from './ui/plate.js';
+import { carColor } from './ui/city.js';
+import { earnedBy, CARS, BADGES } from './game/unlocks.js';
 
 const reducedMotion = prefersReducedMotion();
 const params = new URLSearchParams(location.search);
@@ -455,8 +457,13 @@ function showStart() {
 $('start-go').addEventListener('click', beginRun);
 $('start-practice').addEventListener('click', startTutorial);
 
+// Counted during a run for the hall of shame.
+let crashesThisQuestion = 0;
+let runCtx = { maxCrashes: 0, blockedTries: 0 };
+
 function beginRun() {
   stopRunUI();
+  runCtx = { maxCrashes: 0, blockedTries: 0 };
   if (endless && run) questions = endlessQuestions(); // a fresh shuffle for "Drive again"
   newSecrets = 0;
   newBest = false;
@@ -473,6 +480,7 @@ function beginRun() {
 function nextQuestion() {
   const q = run.current();
   const s = run.state;
+  crashesThisQuestion = 0;
   el.district.textContent = districtObj(districtOf(s.safeCount)).name;
   safeCall(() => startHum(districtObj(districtOf(s.safeCount)).id));
   el.count.innerHTML = hudCount(s);
@@ -499,6 +507,7 @@ async function runSubmit(value) {
     // Redemption: an answer from this morning. No advance, the clock keeps running.
     el.feedback.innerHTML = `<span class="sign sign--blocked"><span class="sign__word">${esc(titleCase(res.answer || value))}</span><span class="sign__note">You used that this morning. Pick another.</span></span>`;
     announce('You used that this morning. Pick another.');
+    runCtx.blockedTries += 1;
     sound.deadend();
     shake();
     W((w) => w.deadEnd());
@@ -508,6 +517,8 @@ async function runSubmit(value) {
   }
 
   if (res.result === 'deadend') {
+    crashesThisQuestion += 1;
+    runCtx.maxCrashes = Math.max(runCtx.maxCrashes, crashesThisQuestion);
     el.feedback.innerHTML = signHTML('deadend', 'Crash', "Nobody's said that. Back on the road, try another.");
     announce("Crash. Nobody's said that. Try another.");
     crash();
@@ -653,7 +664,9 @@ async function escapeCity() {
 /* ---------- Save and results ---------- */
 let newSecrets = 0;
 let newBest = false;
+let newUnlocks = { cars: [], badges: [] };
 function saveSummary(summary) {
+  newUnlocks = safeCall(() => store.addUnlocks(earnedBy(summary, runCtx)), null) || { cars: [], badges: [] };
   // Secret roads count in every mode, even practice days; the daily result and streak only for today's real run.
   newSecrets = safeCall(() => store.addSecrets(summary.secrets || []), 0) || 0;
   if (endless) {
@@ -710,6 +723,21 @@ function showModeResults(summary, opts = {}) {
     return;
   }
   showResults(summary, opts);
+}
+
+/** New cars and shame badges from the run that just ended, shown once on the results. */
+function unlocksHTML() {
+  const u = newUnlocks;
+  newUnlocks = { cars: [], badges: [] };
+  const cars = u.cars.map((id) => CARS.find((c) => c.id === id)).filter(Boolean);
+  const badges = u.badges.map((id) => BADGES.find((b) => b.id === id)).filter(Boolean);
+  if (!cars.length && !badges.length) return '';
+  const item = (kind, x, extra = '') => `<li class="unlock unlock--${kind}"${extra}><span class="unlock__kind">${kind === 'car' ? 'New car' : 'Hall of shame'}</span><strong class="unlock__name">${esc(x.name)}</strong><span class="unlock__how">${esc(x.how)}</span></li>`;
+  return `<section class="r-panel r-unlocks" aria-labelledby="r-unl-h">
+    <h2 class="r-h" id="r-unl-h">Unlocked</h2>
+    <ul class="unlocks">${cars.map((c) => item('car', c, ` style="--car:${c.color}"`)).join('')}${badges.map((b) => item('badge', b)).join('')}</ul>
+    <button class="btn btn--quiet" type="button" data-city="${cars.length ? 'garage' : 'shame'}"><span>${cars.length ? 'Open your garage' : 'See your hall of shame'}</span></button>
+  </section>`;
 }
 
 /** The taunt for a run that just ended, shown once under the results title. */
@@ -811,6 +839,7 @@ function secretsHTML() {
       <h2 class="r-h" id="r-sec-h">Secret roads found: <span class="num">${found}</span> of <span class="num">${secretTotal}</span></h2>
       <div class="r-secrets__meter" aria-hidden="true"><span style="width:${pct.toFixed(1)}%"></span></div>
       <p class="r-sub">${note}</p>
+      <button class="link-btn" type="button" data-city="map">See them on your city map</button>
     </div>
   </section>`;
 }
@@ -896,6 +925,7 @@ function showResults(rawSummary, { justPlayed = false, caughtQuestion = null, re
 
     ${caughtHTML(summary, q, { hide: offer })}
 
+    ${unlocksHTML()}
     ${secretsHTML()}
 
     <section class="r-panel" aria-labelledby="r-ans-h">
@@ -990,6 +1020,7 @@ function showYesterdayResults(rawSummary, { justPlayed = false, caughtQuestion =
 
     ${caughtHTML(summary, q)}
 
+    ${unlocksHTML()}
     ${secretsHTML()}
 
     <section class="r-panel" aria-labelledby="r-ans-h">
@@ -1048,6 +1079,7 @@ function showEndlessResults(summary, { caughtQuestion = null } = {}) {
 
     ${caughtHTML(summary, q)}
 
+    ${unlocksHTML()}
     ${secretsHTML()}
 
     <section class="r-panel" aria-labelledby="r-ans-h">
@@ -1169,6 +1201,15 @@ function boot() {
   if (!seen) startTutorial();
   else showStart();
 }
+
+// Your car's light colour in the city (cars are earned in "Your city").
+function applyCar(id) {
+  const car = id || (safeCall(() => store.getUnlocks(), null) || {}).car || 'light';
+  worldReady.then((w) => { if (w && typeof w.setHeadColor === 'function') w.setHeadColor(carColor(car)); });
+}
+applyCar();
+addEventListener('detour:car', (e) => applyCar(e.detail));
+
 worldReady.finally(() => {});
 const firstVisit = isBrandNew();
 boot();

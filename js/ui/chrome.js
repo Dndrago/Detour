@@ -1,6 +1,9 @@
 // Top bar (wordmark, Streak, How to play, Settings) and its three dialogs.
 import { icons } from './icons.js';
 import { setSoundEnabled, unlockOnFirstGesture, sound } from './sound.js';
+import { openCity } from './city.js';
+import { QUESTIONS } from '../data/questions.js';
+import { DISTRICTS } from '../game/districts.js';
 import { prefersReducedMotion } from './motion.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -50,6 +53,7 @@ export function mountChrome({ store, districts = [], homeHref = './', runNumber,
     <a class="wordmark" href="${homeHref}" aria-label="Detour home"><span class="wordmark__dot" aria-hidden="true"></span>Detour</a>
     <nav class="topbar__nav" aria-label="Game">
       <button class="topbar__btn" type="button" data-open="streak">${icons.streak}<span>Streak <span class="count num" data-streak>0</span></span></button>
+      <button class="topbar__btn" type="button" data-city>${icons.map}<span>Your city</span></button>
       <button class="topbar__btn" type="button" data-open="howto">${icons.help}<span>How to play</span></button>
       <button class="topbar__btn" type="button" data-mute aria-pressed="false"></button>
       <button class="topbar__btn" type="button" data-open="settings">${icons.settings}<span>Settings</span></button>
@@ -106,6 +110,15 @@ export function mountChrome({ store, districts = [], homeHref = './', runNumber,
     e.preventDefault();
     howto.close();
     onTour();
+  });
+
+  // "Your city": the map, garage and hall of shame. Any [data-city] button opens it (optionally at a tab).
+  document.addEventListener('click', (e) => {
+    const b = e.target.closest && e.target.closest('[data-city]');
+    if (!b) return;
+    const info = safeCall(() => store.plateInfo(), {}) || {};
+    const bestIndex = info.escapedOn ? 5 : (DISTRICTS.find((d) => d.id === info.bestDistrictId)?.index ?? -1);
+    openCity(store, { questions: QUESTIONS, bestIndex, tab: b.dataset.city || 'map', onCar: (id) => dispatchEvent(new CustomEvent('detour:car', { detail: id })) });
   });
 
   bar.querySelectorAll('[data-open]').forEach((btn) => {

@@ -10,6 +10,7 @@ import { prefersReducedMotion, wait } from './ui/motion.js';
 import { startCountdown } from './ui/countdown.js';
 import { districtLineHTML } from './ui/route.js';
 import { compareChartHTML, leaderboardHTML } from './ui/placeholders.js';
+import { carColor } from './ui/city.js';
 import { roadIcons } from './ui/icons.js';
 import { redemptionAvailable } from './game/run.js';
 import { isBrandNew, playTour, markTourAsked } from './ui/tour.js';
@@ -149,6 +150,14 @@ const worldReady = loadWorld(canvas, { mode: 'home', reducedMotion }).then((w) =
   world.setScroll(progressFor(scrollY));
   return w;
 });
+
+// Your car's light colour in the city (cars are earned in "Your city").
+function applyCar(id) {
+  const car = id || (safeCall(() => store.getUnlocks(), null) || {}).car || 'light';
+  worldReady.then((w) => { if (w && typeof w.setHeadColor === 'function') w.setHeadColor(carColor(car)); });
+}
+applyCar();
+addEventListener('detour:car', (e) => applyCar(e.detail));
 
 /* ---------- First-visit tour ---------- */
 // Starts by itself the first time someone opens Detour in this browser (Skip is always on screen).

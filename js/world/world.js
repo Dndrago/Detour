@@ -857,6 +857,10 @@ export async function createWorld(canvas, { mode = 'home', reducedMotion = false
     escape,
     reset,
     setDim(on) { st.dimTarget = on ? 1 : 0; poke(); },
+    /** Your car's light colour (a CSS hex). */
+    setHeadColor(hex) {
+      try { P.amber.set(hex); P.headUniforms.uColor.value.copy(P.amber); poke(); } catch { /* keep gold */ }
+    },
     setPaused(on) {
       st.paused = !!on;
       if (st.paused) stop(); else poke();

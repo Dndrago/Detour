@@ -484,3 +484,55 @@ body.is-touring main, body.is-touring .topbar, body.is-touring .fastlane { visib
 .name-sheet__acts .btn { width: 100%; }
 
 .r-plate { display: grid; gap: var(--s-3); justify-items: start; }
+
+/* ---------- Your city: map, garage, hall of shame ---------- */
+.city .sheet__inner { max-height: min(88vh, 760px); overflow-y: auto; }
+.city__tabs { display: flex; gap: 6px; margin-top: var(--s-4); padding: 4px; border-radius: 12px; background: rgba(15, 18, 44, 0.6); }
+.city__tab { flex: 1; min-height: 44px; border: 0; border-radius: 9px; background: transparent; color: var(--white-soft); font: 700 var(--t-xs) var(--font-text); cursor: pointer; }
+.city__tab .num { opacity: 0.7; font-weight: 500; }
+.city__tab.is-on { background: var(--amber); color: var(--amber-ink); }
+.city__tab:focus-visible { outline: 3px solid var(--white); outline-offset: 2px; }
+.city__lead { margin: var(--s-4) 0 var(--s-3); color: var(--white-soft); font-size: var(--t-sm); max-width: 44ch; }
+
+.map { display: block; width: 100%; height: auto; }
+.map__ground { fill: rgba(23, 28, 61, 0.9); stroke: var(--line); }
+.map__area.is-cleared .map__ground { fill: rgba(245, 184, 61, 0.14); stroke: rgba(245, 184, 61, 0.5); }
+.map__block { fill: #232A55; }
+.map__area.is-cleared .map__block { fill: #3B3A55; }
+.map__name { fill: var(--white); font: 800 13px var(--font-display); }
+.map__count { fill: var(--white-faint); font: 500 11px var(--font-text); }
+.map__main { fill: none; stroke: #3A4175; stroke-width: 10; stroke-linecap: round; }
+.map__secret { fill: none; stroke: rgba(201, 184, 255, 0.22); stroke-width: 2.5; stroke-dasharray: 4 5; stroke-linecap: round; }
+.map__secret.is-found { stroke: var(--secret); stroke-dasharray: none; stroke-width: 3.5; filter: drop-shadow(0 0 4px rgba(201, 184, 255, 0.9)); }
+.map__open rect { fill: rgba(23, 28, 61, 0.9); stroke: var(--line); }
+.map__sun { fill: #3A4175; }
+.map__open.is-lit rect { fill: rgba(255, 170, 90, 0.22); stroke: rgba(255, 200, 120, 0.7); }
+.map__open.is-lit .map__sun { fill: #FFC46B; }
+
+.garage, .shame { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 140px), 1fr)); gap: 10px; }
+.car { width: 100%; display: grid; justify-items: center; gap: 4px; padding: 12px 10px; border: 2px solid transparent; border-radius: 12px; background: rgba(15, 18, 44, 0.7); color: var(--white); text-align: center; cursor: pointer; font: inherit; }
+.car.is-on { border-color: var(--amber); }
+.car.is-locked { cursor: default; }
+.car:focus-visible { outline: 3px solid var(--white); outline-offset: 2px; }
+.car__art { width: 84px; height: auto; }
+.car__q { fill: #5A6196; font: 900 14px var(--font-display); }
+.car__name { font-weight: 800; font-family: var(--font-display); }
+.car__how { font-size: 0.72rem; color: var(--white-faint); }
+.car.is-locked .car__name { color: var(--white-faint); }
+.badge { display: grid; justify-items: center; gap: 4px; padding: 12px 10px; border-radius: 12px; background: rgba(15, 18, 44, 0.7); text-align: center; }
+.badge__medal { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #C9A27A, #7A5532); color: #2B1A08; font: 900 1.3rem var(--font-display); box-shadow: inset 0 0 0 3px rgba(255, 255, 255, 0.25), 0 3px 8px rgba(0, 0, 0, 0.4); }
+.badge.is-locked .badge__medal { background: #232A55; color: #5A6196; box-shadow: inset 0 0 0 2px var(--line); }
+.badge__name { font-weight: 800; font-family: var(--font-display); }
+.badge.is-locked .badge__name { color: var(--white-faint); }
+.badge__how { font-size: 0.72rem; color: var(--white-faint); }
+
+/* Unlocked on the results */
+.unlocks { list-style: none; margin: var(--s-3) 0 var(--s-4); padding: 0; display: grid; gap: 8px; }
+.unlock { display: grid; gap: 2px; padding: 12px 14px; border-radius: 12px; background: rgba(15, 18, 44, 0.6); box-shadow: inset 3px 0 0 var(--car, #C9A27A); animation: unlock-in 500ms var(--ease-out) both; }
+.unlock + .unlock { animation-delay: 150ms; }
+.unlock__kind { font-size: var(--t-xs); color: var(--white-faint); }
+.unlock__name { font-family: var(--font-display); font-size: var(--t-lg, 1.25rem); }
+.unlock__how { font-size: var(--t-xs); color: var(--white-soft); }
+@keyframes unlock-in { from { opacity: 0; transform: scale(0.94); } }
+@media (prefers-reduced-motion: reduce) { .unlock { animation: none; } }
+.map__dot { fill: rgba(201, 184, 255, 0.28); }

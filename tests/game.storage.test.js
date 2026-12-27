@@ -233,3 +233,13 @@ test('username and plate info', () => {
   s.saveResult(2, '2026-12-28', { ...summary(10), status: 'escaped', district: { id: 'openroad' } });
   assert.deepEqual(s.plateInfo(), { bestDistrictId: 'openroad', escapedOn: '2026-12-28' });
 });
+
+test('unlocks: only new ones are reported, and only earned cars can be driven', () => {
+  const s = createStore(memoryBackend());
+  assert.deepEqual(s.getUnlocks(), { cars: [], badges: [], car: 'light' });
+  assert.deepEqual(s.addUnlocks({ cars: ['daredevil'], badges: ['mushroom'] }), { cars: ['daredevil'], badges: ['mushroom'] });
+  assert.deepEqual(s.addUnlocks({ cars: ['daredevil'], badges: ['sheep'] }), { cars: [], badges: ['sheep'] });
+  assert.equal(s.setCar('ghost'), 'light');
+  assert.equal(s.setCar('daredevil'), 'daredevil');
+  assert.equal(s.getUnlocks().car, 'daredevil');
+});

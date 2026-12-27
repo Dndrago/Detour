@@ -31,8 +31,11 @@ function sanitize(raw) {
     if (isObj(v)) for (const [k, e] of Object.entries(v)) if (/^\d+$/.test(k) && isObj(e) && (e.declined === true || isObj(e.summary))) o[k] = e;
     return o;
   };
+  const ids = (v) => (Array.isArray(v) ? [...new Set(v.filter(isKey))] : []);
+  const u = isObj(p.unlocks) ? p.unlocks : {};
+  const unlocks = { cars: ids(u.cars), badges: ids(u.badges), car: isKey(u.car) ? u.car : 'light' };
   const username = typeof p.username === 'string' && validateUsername(p.username).ok ? p.username : null;
-  return { results, redemption: byRun(p.redemption), yesterday: byRun(p.yesterday), tutorialSeen: p.tutorialSeen === true, settings, secrets, endlessBest, username, usernameAsked: p.usernameAsked === true };
+  return { results, redemption: byRun(p.redemption), yesterday: byRun(p.yesterday), tutorialSeen: p.tutorialSeen === true, settings, secrets, endlessBest, username, usernameAsked: p.usernameAsked === true, unlocks };
 }
 
 export function createStore(backend = defaultBackend()) {
@@ -92,6 +95,26 @@ export function createStore(backend = defaultBackend()) {
       let best = -1;
       for (const r of Object.values(load().results)) best = Math.max(best, districtIndex(r.summary));
       return best >= 0 ? DISTRICTS[best] : null;
+    },
+    /** Cars and badges earned, and the car in use: { cars, badges, car }. */
+    getUnlocks: () => clone(load().unlocks),
+    /** Adds earned ids; returns only the new ones: { cars, badges }. */
+    addUnlocks({ cars = [], badges = [] } = {}) {
+      const p = load();
+      const fresh = { cars: cars.filter((c) => isKey(c) && !p.unlocks.cars.includes(c)), badges: badges.filter((b) => isKey(b) && !p.unlocks.badges.includes(b)) };
+      if (fresh.cars.length || fresh.badges.length) {
+        p.unlocks.cars.push(...fresh.cars);
+        p.unlocks.badges.push(...fresh.badges);
+        save(p);
+      }
+      return fresh;
+    },
+    /** Picks the car to drive (must be earned, or the starter). */
+    setCar(id) {
+      const p = load();
+      if (id !== 'light' && !p.unlocks.cars.includes(id)) return p.unlocks.car;
+      p.unlocks.car = id; save(p);
+      return id;
     },
     /** The plate name, or null. */
     getUsername: () => load().username,
