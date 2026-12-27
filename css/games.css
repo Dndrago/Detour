@@ -81,7 +81,7 @@
 .mir .sc-truck { position: absolute; left: 50%; bottom: 24%; margin-left: -15cqw; transform: scale(0.1); transform-origin: 50% 88%; will-change: transform; }
 .mir__glass.is-near { animation: mir-shake 90ms linear infinite; }
 @keyframes mir-shake { 0% { transform: translate(1px, -1px); } 50% { transform: translate(-1px, 1px); } }
-.play.is-hunted.is-driving .veil { background: radial-gradient(90% 70% at 50% 45%, rgba(8, 9, 22, 0.72), rgba(3, 3, 10, 0.95)); }
+.play.is-hunted.is-driving:not(.is-drive) .veil { background: radial-gradient(90% 70% at 50% 45%, rgba(8, 9, 22, 0.72), rgba(3, 3, 10, 0.95)); }
 
 /* ---------- Flat Tyre ---------- */
 .lost { display: flex; flex-wrap: wrap; gap: 6px; }

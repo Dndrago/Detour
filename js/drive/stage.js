@@ -49,6 +49,7 @@ export async function createStage(canvas, { reduced = false, color = '#F5B83D', 
   const sky = mesh(new THREE.SphereGeometry(1, 24, 16), skyMaterial(U), { order: -10 });
   const water = mesh(new THREE.PlaneGeometry(1400, 1500, 1, 40).rotateX(-Math.PI / 2), waterMaterial(U), { order: 1 });
   water.position.y = -14;
+  const shift = { value: 60 }; // how far behind you the city goes before it comes round again
   const towers = (() => {
     const n = can.weak ? 150 : 230; const box = new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0);
     const g = new THREE.InstancedBufferGeometry(); g.index = box.index; g.attributes.position = box.attributes.position; g.attributes.normal = box.attributes.normal; g.instanceCount = n;
@@ -60,7 +61,7 @@ export async function createStage(canvas, { reduced = false, color = '#F5B83D', 
       size.set([w, rng.range(22, 60) * (0.7 + row * 1.5) * (rng.next() < 0.12 ? 1.7 : 1), rng.range(12, 30), rng.next()], i * 4);
     }
     g.setAttribute('aPlace', new THREE.InstancedBufferAttribute(place, 4)); g.setAttribute('aSize', new THREE.InstancedBufferAttribute(size, 4));
-    const up = mesh(g, towerMaterial(U)); const down = mesh(g, towerMaterial(U, { flip: true }));
+    const up = mesh(g, towerMaterial(U, { own: { uShift: shift } })); const down = mesh(g, towerMaterial(U, { flip: true, own: { uShift: shift } }));
     return [up, down];
   })();
 
@@ -253,6 +254,21 @@ export async function createStage(canvas, { reduced = false, color = '#F5B83D', 
     U.uPx.value = (h * ratio) / (2 * Math.tan(v / 2));
   }
   function size() { W = Math.max(1, canvas.clientWidth); H = Math.max(1, canvas.clientHeight); renderer.setPixelRatio(ratio); renderer.setSize(W, H, false); lens(); }
+
+  /* ---------- looking back ---------- */
+  /** The scenery is built to be seen from behind the car. This turns it round. */
+  let turned = false;
+  function faceBack(on) { if (on === turned) return; turned = on; const k = on ? -1 : 1; for (const o of [deck, other, edges, lamps, lampGlow.m]) o.scale.z = k; water.position.z = car.z - 500 * k; shift.value = on ? 840 : 60; }
+  /** A mirror: what's behind you, drawn small. Call rear.on() with its shape and use rear.tex. */
+  const rear = { cam: new THREE.PerspectiveCamera(24, 3, 1.5, 900), target: null, live: false, hide: [], n: 0,
+    on(aspect) { if (!rear.target) { const w = can.weak ? 420 : 560; rear.target = new THREE.WebGLRenderTarget(w, Math.round(w / aspect), { samples: can.weak ? 0 : 4 }); keep(rear.target); } rear.cam.aspect = aspect; rear.cam.updateProjectionMatrix(); rear.live = true; return rear.target.texture; },
+    draw() {
+      if (!rear.live || turned || (rear.n++ % (can.weak ? 3 : 2) && !rear.sharp)) return;
+      const was = rear.hide.map((o) => o.visible); rear.hide.forEach((o) => { o.visible = false; }); faceBack(true); const px = U.uPx.value, at = U.uCam.value.clone(); U.uPx.value = rear.target.height / (2 * Math.tan(THREE.MathUtils.degToRad(rear.cam.fov / 2)));
+      U.uCam.value.copy(rear.cam.position); sky.position.copy(rear.cam.position); renderer.setRenderTarget(rear.target); renderer.render(scene, rear.cam); renderer.setRenderTarget(null);
+      U.uCam.value.copy(at); sky.position.copy(eyeNow); U.uPx.value = px; faceBack(false); rear.hide.forEach((o, i) => { o.visible = was[i]; });
+    } };
+  const draw = () => { rear.draw(); renderer.render(scene, camera); };
   const watch = new ResizeObserver(() => { if (raf) resize = true; else size(); }); watch.observe(canvas);
 
   /* ---------- time ---------- */
@@ -323,7 +339,7 @@ export async function createStage(canvas, { reduced = false, color = '#F5B83D', 
     sky.position.copy(eyeNow);
 
     // the road goes on for ever: slide the repeating parts along with the car
-    deck.position.z = other.position.z = Math.round(car.z / 3) * 3 + 0; water.position.z = car.z - 500;
+    deck.position.z = other.position.z = Math.round(car.z / 3) * 3 + 0; water.position.z = car.z - (turned ? -500 : 500);
     edges.position.z = Math.round(car.z / EDGE) * EDGE; lamps.position.z = lampGlow.m.position.z = Math.round(car.z / LAMP.gap) * LAMP.gap;
     for (let i = 0; i < STREAM; i++) {
       const s = streamCars[i]; s.z -= (s.v + car.speed) * dt * (reduced ? 0 : 1); if (s.z < -30) s.z += 620;
@@ -359,7 +375,7 @@ export async function createStage(canvas, { reduced = false, color = '#F5B83D', 
     raf = requestAnimationFrame(loop);
     const ms = Math.min(80, now - last || 16); last = now;
     if (resize) { resize = false; size(); } // just before drawing, as resizing wipes the canvas
-    update((ms / 1000) * pace); renderer.render(scene, camera);
+    update((ms / 1000) * pace); draw();
     seen++;
     if (seen > 20 && ratio > 0.8) { slow = damp(slow, ms, 1, ms / 1000); if (seen > 100 && slow > 23) { ratio = Math.max(0.8, ratio * 0.8); seen = 0; slow = 0; resize = true; } }
   }
@@ -375,7 +391,7 @@ export async function createStage(canvas, { reduced = false, color = '#F5B83D', 
     Object.assign(car, { x: LANES[1], aim: LANES[1], vx: 0, y: 0, speed: 22, want: 22, grip: 3.2, turn: 0, pitch: 0, brake: 0, wobble: 0, tilt: 0, nose: 0, heave: 0, free: true, hazard: false, headlights: 1, flicker: 0, scrape: 0, drop: [0, 0, 0, 0], burst: [false, false, false, false] });
     Object.assign(cam, { back: 8.6, up: 2.7, ahead: 14, aimY: 2.3, swing: 0, follow: 0.72, pull: 0, zoom: 1, roll: 0, hold: null });
     bumper.visible = pipe.visible = true; for (const p of [bumper, pipe]) p.rotation.set(0, 0, 0); bumper.position.set(0, 0, 0); plate.rotation.z = 0;
-    ask.hide(); verdict.hide(); clearJam(); dropLetter(); Object.assign(ground, { x: 0, y: 0, slope: 0 }); cut.value = -1e7; gap.value.set(1e7, 1e7);
+    ask.hide(); verdict.hide(); clearJam(); dropLetter(); Object.assign(ground, { x: 0, y: 0, slope: 0 }); cut.value = -1e7; gap.value.set(1e7, 1e7); U.uChase.value.set(0, 0, 0); faceBack(false); rear.live = false;
   }
 
   /* ---------- traffic ---------- */
@@ -397,7 +413,7 @@ export async function createStage(canvas, { reduced = false, color = '#F5B83D', 
   const stage = {
     cb: colourblind,
     THREE, U, scene, camera, car, cam, root, shell, wheels, parts: { bumper, pipe, plate, body: heroBody }, ask, verdict, jamCars, each, reduced, small: can.small,
-    ground, points, glowMat, solidMat: plainSolid, eye, aim, HEADC,
+    ground, points, glowMat, rear, faceBack, solidMat: plainSolid, eye, aim, HEADC,
     /** Where the bridge stops (z), and the hole in its left edge (from z, to z). */
     cutAt(z = -1e7) { cut.value = z; }, openEdge(a = 1e7, b = 1e7) { gap.value.set(a, b); },
     /** Moves the other bridge out of the way. */
@@ -424,7 +440,7 @@ export async function createStage(canvas, { reduced = false, color = '#F5B83D', 
     stats: () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, ratio, ms: slow }),
     /** For tests and films: time by hand, then one frame. */
     tick: update,
-    step(dt) { update(dt); renderer.render(scene, camera); },
+    step(dt) { update(dt); draw(); },
     dispose() { gone = true; stop(); watch.disconnect(); document.removeEventListener('visibilitychange', onHide); for (const x of trash) x.dispose?.(); renderer.dispose(); },
     // The daily run's world has these; here the director decides what happens instead.
     goToDistrict: (i, { instant = false } = {}) => { setNight(i, instant); return Promise.resolve(); },

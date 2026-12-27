@@ -323,11 +323,13 @@ const MAKE = {
       },
       count: (run) => `Survived <strong class="num">${run.safeCount}</strong>`,
       full: (q) => q.full,
-      question() {
+      question(q) {
+        if (ctx.drive()) { ctx.drive().act.question(q.prompt); return; }
         if (!shown) { ctx.slot.innerHTML = `<div class="mir"><div class="mir__glass"><span class="mir__road"></span>${truck}</div></div>`; shown = ctx.slot.querySelector('.sc-truck'); }
       },
       /** The truck's size is the clock. Close to the end it shakes. */
       tick(left, total) {
+        if (ctx.drive()) { ctx.drive().act.tick(left, total); return; }
         if (!shown) return;
         const near = 1 - Math.min(1, left / total);
         shown.style.transform = `scale(${(0.1 + 1.55 * near ** 2.2).toFixed(3)})`;
@@ -335,7 +337,7 @@ const MAKE = {
       },
       crashCost: 1500,
       ending: async (run) => {
-        if (run.status === 'cleared') return;
+        if (run.status === 'cleared' || ctx.drive()) return;
         if (ctx.scares()) await jumpscare({ quiet: scareQuiet, hit: scareHit, word: "Shouldn't have stopped." });
       },
       score: (run) => run.safeCount,

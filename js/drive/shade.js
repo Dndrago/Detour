@@ -24,6 +24,7 @@ export const makeUniforms = () => ({
   uTail: { value: 0.5 },
   uRed: { value: new THREE.Color('#ff2a35') },
   uJam: { value: new THREE.Vector4(0, 0, -9999, 0) }, // x, road height, z of the nearest stopped row, brightness
+  uChase: { value: new THREE.Vector3(0, 0, 0) }, // headlights of something behind you: x, z of its nose, brightness
   uFlash: { value: 0 },
   uSun: { value: 0 },
   uPx: { value: 800 },
@@ -40,7 +41,7 @@ vec3 bend(vec3 p) { float d = max(0.0, uCam.z - p.z - 14.0); p.xy += uBend * d *
 const COMMON = /* glsl */ `
 precision highp float;
 uniform vec3 uCam, uFog, uSkyTop, uSkyMid, uHorizon, uLamp, uCar, uRed;
-uniform vec2 uCarDir; uniform vec4 uJam;
+uniform vec2 uCarDir; uniform vec4 uJam; uniform vec3 uChase;
 uniform float uTime, uFogNear, uFogFar, uHead, uTail, uFlash, uSun, uEnd; uniform vec2 uGround, uGap;
 const float GAP = ${LAMP.gap.toFixed(1)}; const float LX = ${LAMP.x.toFixed(1)}; const float LY = ${LAMP.y.toFixed(1)};
 float hash(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
@@ -66,6 +67,11 @@ float headLight(vec3 p) {
 }
 // Red light spilling back from stopped traffic.
 float jamLight(vec3 p) { float d = p.z - uJam.z; return uJam.w * exp(-abs(d) * 0.06) * step(-60.0, d) * exp(-max(0.0, abs(p.x - uJam.x) - 9.0) * 0.3); }
+// Headlights coming up behind you, two hard-edged cones.
+float chaseLight(vec3 p) {
+  if (uChase.z < 0.001) return 0.0; float d = uChase.y - p.z; float l = abs(p.x - uChase.x) - 0.75; float w = 1.0 + max(0.0, d) * 0.16;
+  return uChase.z * exp(-pow(max(0.0, l) / w, 2.0)) * smoothstep(-0.2, 1.6, d) * exp(-max(0.0, d) * 0.045) * exp(-max(0.0, p.y - 2.6) * 0.8);
+}
 vec3 skyAt(vec3 r) {
   float h = max(0.0, r.y);
   vec3 c = mix(uHorizon, uSkyMid, smoothstep(0.0, 0.16, h));
@@ -122,7 +128,7 @@ export function solid(U, { instanced = false, own = {}, transparent = false } = 
         vec3 amb = mix(uFog * 0.55, uSkyMid * 0.9 + 0.05, n.y * 0.5 + 0.5) + vec3(0.05, 0.05, 0.08);
         vec3 light = amb + lampLight(vP, n) + vec3(1.0, 0.95, 0.85) * headLight(vP) * (0.4 + 0.6 * max(0.0, dot(n, vec3(-uCarDir.x, 0.0, -uCarDir.y)))) * 1.6
           + uFill * vec3(0.95, 0.9, 1.0) * max(0.0, dot(n, normalize(vec3(-0.35, 0.75, 0.6))))
-          + uRed * jamLight(vP) * (0.35 + 0.65 * max(0.0, n.z)) * 1.1 + uFlash;
+          + uRed * jamLight(vP) * (0.35 + 0.65 * max(0.0, n.z)) * 1.1 + vec3(1.0, 0.95, 0.82) * chaseLight(vP) * (0.18 + 1.5 * max(0.0, n.z)) + uFlash;
         vec3 c = base * light;
         float fres = pow(1.0 - max(0.0, -dot(n, v)), 4.0);
         c += mirrorOf(vP, reflect(v, n), 0.35 - vM.y * 0.3) * vM.y * mix(0.3, 1.0, fres);
@@ -171,7 +177,7 @@ export function roadMaterial(U, own = {}) {
         // joints in the bridge every 18 m
         base *= 1.0 - 0.65 * line(fract(vP.z / 18.0) * 18.0, 9.0, 0.07) * smoothstep(90.0, 20.0, vD);
         vec3 n = vec3(0.0, 1.0, 0.0);
-        vec3 light = mix(uFog * 0.5, uSkyMid, 0.7) * 0.8 + 0.035 + lampLight(vP, n) + vec3(1.0, 0.93, 0.8) * headLight(vP) * 2.6 + uRed * jamLight(vP) * 1.2 + uFlash;
+        vec3 light = mix(uFog * 0.5, uSkyMid, 0.7) * 0.8 + 0.035 + lampLight(vP, n) + vec3(1.0, 0.93, 0.8) * headLight(vP) * 2.6 + uRed * jamLight(vP) * 1.2 + vec3(1.0, 0.95, 0.82) * chaseLight(vP) * 1.9 + uFlash;
         vec3 c = base * light;
         // reflections, stretched towards you the way a wet road does it
         float wet = uWet * (0.35 + 0.65 * smoothstep(0.25, 0.7, blot)) * (1.0 - paint * 0.5);
@@ -200,17 +206,17 @@ export function roadMaterial(U, own = {}) {
 }
 
 /** Towers with lit windows. Instanced boxes standing in the water; `flip` draws their reflection. */
-export function towerMaterial(U, { flip = false } = {}) {
+export function towerMaterial(U, { flip = false, own = {} } = {}) {
   return new THREE.ShaderMaterial({
-    uniforms: { ...U, uSpan: { value: 900 } },
+    uniforms: { ...U, uSpan: { value: 900 }, uShift: { value: 60 }, ...own },
     side: flip ? THREE.BackSide : THREE.FrontSide,
     vertexShader: /* glsl */ `
       ${BEND}
-      attribute vec4 aPlace; attribute vec4 aSize; uniform float uSpan;
+      attribute vec4 aPlace; attribute vec4 aSize; uniform float uSpan, uShift;
       varying vec3 vL, vN; varying vec4 vS; varying float vD, vUp;
       void main() {
         // each tower comes round again far ahead once it's behind you
-        float z = uCam.z + 60.0 - mod(uCam.z + 60.0 - aPlace.z, uSpan);
+        float z = uCam.z + uShift - mod(uCam.z + uShift - aPlace.z, uSpan);
         vec3 p = position * aSize.xyz; vL = p; vN = normal; vS = vec4(aSize.xyz, aSize.w);
         vec3 w = vec3(aPlace.x + p.x, p.y, z + p.z); vUp = p.y;
         w.y = ${flip ? '-14.0 - w.y' : '-14.0 + w.y'};

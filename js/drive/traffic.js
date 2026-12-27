@@ -34,9 +34,9 @@ export function makeTraffic(S, { sound, scares = () => false } = {}) {
   const home = { back: 8.6, up: 2.7, ahead: 14, aimY: 2.3, swing: 0, zoom: 1, roll: 0, follow: 0.72 };
 
   /** The question comes up on an overhead sign and stays ahead of you until you answer. */
-  function askOnSign(text, { from = 95, ms = 800 } = {}) {
+  function askOnSign(text, { from = 95, ms = 800, to = S.signAt } = {}) {
     ask.face.sign(text); ask.mat.uniforms.uShow.value = 1; ask.hold = from;
-    return S.tween(S.reduced ? 1 : ms, (k) => { ask.hold = from + (S.signAt - from) * k; }, S.ease.out);
+    return S.tween(S.reduced ? 1 : ms, (k) => { ask.hold = from + (to - from) * k; }, S.ease.out);
   }
 
   /** Runs past a row of cars: a red flick on the camera for each. */

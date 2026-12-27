@@ -97,6 +97,7 @@ const worldReady = (async () => {
   if (DRIVEN.includes(MODE)) {
     drive = await loadDrive(MODE, $('world'), {
       reduced: reducedMotion, store, sound, scares: () => !reducedMotion && (safeCall(() => store.getSettings(), {}) || {}).scares !== false,
+      scare: { quiet: scareQuiet, hit: scareHit },
     });
     if (drive) { drive.attach(el); return drive.stage; }
   }
@@ -853,7 +854,7 @@ async function onOutOfFuel({ told = false } = {}) {
   if (game?.tapped) game.slot.querySelectorAll('button').forEach((b) => { b.disabled = true; });
   const rolled = drive?.empty();
   announce(hunted ? 'It caught you. Run over.' : 'Out of fuel. Run over.');
-  sound.gridlock();
+  if (!(hunted && drive)) sound.gridlock();
   const beat = Promise.all([wait(reducedMotion ? 900 : 1400), rolled]);
   const tell = async () => {
     try { if (!told) run = (await timeUp(run.id)).run; } catch (e) { showTrouble(e, tell); return; }

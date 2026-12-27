@@ -223,6 +223,28 @@ export function lorry() {
   return k.build();
 }
 
+/** The truck that's after you, seen from the front. It points down -z like everything else, nose at z = 0. */
+export function chaser() {
+  const k = new Kit(); const body = { color: C('#6e1420'), gloss: 0.6 }, dark = { color: C('#07080c'), gloss: 0.3 }, steel = { color: C('#8d93a3'), gloss: 1 };
+  // a long nose with a wall of chrome on it
+  k.add(loft([{ z: 0.0, w: 0.98, top: 0.86, y0: 0.7, y1: 2.05, r: 0.25 }, { z: 0.5, w: 1.04, top: 0.93, y0: 0.62, y1: 2.16, r: 0.2 }, { z: 2.3, w: 1.12, top: 1.0, y0: 0.6, y1: 2.32, r: 0.2 }], { around: 24, along: 3 }), body);
+  k.box(1.5, 1.2, 0.08, 0, 1.36, -0.03, dark); for (let i = 0; i < 9; i++) k.box(0.055, 1.12, 0.07, -0.64 + i * 0.16, 1.36, -0.09, steel); k.box(1.66, 0.1, 0.12, 0, 2.0, -0.05, steel); for (const s of [-1, 1]) k.box(0.09, 1.3, 0.12, s * 0.8, 1.38, -0.05, steel);
+  // bumper like a snow plough
+  k.box(2.6, 0.5, 0.3, 0, 0.58, -0.3, steel); k.box(2.66, 0.1, 0.34, 0, 0.84, -0.3, dark); for (const x of [-0.85, -0.28, 0.28, 0.85]) k.box(0.1, 0.62, 0.12, x, 0.6, -0.48, dark);
+  // cab, split screen, visor, stacks
+  k.box(2.42, 2.1, 2.2, 0, 2.55, 3.3, body); k.box(2.1, 0.86, 0.06, 0, 2.92, 2.18, { color: C('#0a0d16'), gloss: 1 }); k.box(0.07, 0.9, 0.1, 0, 2.92, 2.15, body); k.box(2.5, 0.1, 0.55, 0, 3.42, 1.98, dark, [0.25, 0, 0]);
+  for (const s of [-1, 1]) {
+    k.add(new THREE.CylinderGeometry(0.1, 0.1, 3.0, 12), steel, new THREE.Matrix4().makeTranslation(s * 1.36, 3.0, 3.2)); k.add(new THREE.CylinderGeometry(0.13, 0.1, 0.4, 12), dark, new THREE.Matrix4().makeTranslation(s * 1.36, 4.5, 3.2));
+    k.box(0.5, 0.95, 1.5, s * 1.12, 0.85, 1.0, body); k.add(cyl(0.52, 0.34, 18), { color: RUBBER }, new THREE.Matrix4().makeTranslation(s * 1.05, 0.52, 1.1)); k.box(0.1, 0.5, 0.18, s * 1.62, 2.8, 2.2, dark); k.box(0.36, 0.05, 0.05, s * 1.42, 2.95, 2.25, dark);
+    // round lamps in chrome bowls, with a smaller one under each
+    k.add(new THREE.CylinderGeometry(0.29, 0.24, 0.2, 22).rotateX(Math.PI / 2), steel, new THREE.Matrix4().makeTranslation(s * 1.02, 1.32, -0.1)); k.add(new THREE.SphereGeometry(0.24, 18, 12).scale(1, 1, 0.45), { color: WARM, light: HEAD, gloss: 1 }, new THREE.Matrix4().makeTranslation(s * 1.02, 1.32, -0.2));
+    k.add(new THREE.SphereGeometry(0.12, 12, 8).scale(1, 1, 0.4), { color: C('#ff3a20'), light: TAIL, gloss: 1 }, new THREE.Matrix4().makeTranslation(s * 1.05, 0.95, -0.22));
+  }
+  for (const x of [-0.92, -0.46, 0, 0.46, 0.92]) k.box(0.16, 0.09, 0.1, x, 4.78, 2.25, { color: ORANGE, light: TAIL });
+  k.box(3.34, 1.08, 0.2, 0, 4.12, 2.24, dark); k.box(2.6, 3.7, 10, 0, 2.6, 9.6, { color: C('#14161f'), gloss: 0.2 }); k.box(2.4, 0.5, 14, 0, 0.7, 7, dark);
+  return k.build();
+}
+
 /** A stretch of the bridge's edge, repeated: parapet, handrail and a thin line of light. */
 export function parapet(len) {
   const k = new Kit(); const stone = { color: C('#3b4056'), gloss: 0.08 };
