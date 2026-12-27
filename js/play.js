@@ -1,6 +1,7 @@
 // Play controller: tutorial, the daily run, redemption, yesterday's run, endless mode, results, already-played.
 import { QUESTIONS, SCHEDULE, ENDLESS, LAUNCH_DATE } from './data/questions.js';
 import { getDaily, msUntilNextRun } from './game/daily.js';
+import { secretOdds, formatOdds } from './game/odds.js';
 import { DISTRICTS, districtFor, ENDLESS_DISTRICT } from './game/districts.js';
 import { createRun, redemptionAvailable, blockedFromSummary } from './game/run.js';
 import { classifyAnswer } from './game/match.js';
@@ -137,6 +138,12 @@ function safeSignHTML(answer, road) {
 }
 
 const SECRET_TAGLINE = 'Hardly anyone finds this one.';
+/** Estimated odds for a found secret answer, e.g. "1 in 400". Null if unknown. */
+function oddsFor(questionId, answer) {
+  const q = byId.get(questionId);
+  if (!q || !answer) return null;
+  return safeCall(() => formatOdds(secretOdds(q, answer)), null);
+}
 
 function renderProgress(safeCount, index, roads = []) {
   // Endless loops Downtown to The Pass every ten safe answers; show the current loop.
@@ -499,7 +506,10 @@ async function runSubmit(value) {
   if (road === 'secret') {
     sound.secret();
     renderStars(starState.stars, starState.gold + 1, { bump: 'gold' });
-    secretMoment();
+    const last = run.state.answers.slice(-1)[0];
+    const odds = last ? oddsFor(last.questionId, last.answer) : null;
+    if (odds) announce(`Secret road. Only ${odds} drivers find it, estimated.`);
+    secretMoment(odds);
   } else if (road === 'close') {
     sound.star();
     renderStars(starState.stars + 1, starState.gold, { bump: 'star' });
@@ -538,13 +548,21 @@ function roadsSoFar() {
 }
 
 /** A short beat for a secret road: the sign lifts and glints, the header gold star pops. */
-function secretMoment() {
+function secretMoment(odds) {
   document.body.classList.add('is-secret');
   const sign = el.feedback.querySelector('.sign');
   if (sign) {
     const line = document.createElement('span');
     line.className = 'sign__tagline';
-    line.textContent = SECRET_TAGLINE;
+    if (odds) {
+      const big = document.createElement('strong');
+      big.className = 'sign__odds';
+      big.textContent = `Only ${odds} drivers find this road.`;
+      const est = document.createElement('small');
+      est.className = 'sign__est';
+      est.textContent = ' (estimated)';
+      line.append(big, est);
+    } else line.textContent = SECRET_TAGLINE;
     sign.appendChild(line);
   }
   setTimeout(() => document.body.classList.remove('is-secret'), reducedMotion ? 400 : 1100);
@@ -672,7 +690,7 @@ function answerRows(summary) {
     const result = a.result || 'safe';
     const road = ROAD_COPY[a.road] ? a.road : 'side';
     const tag = result === 'safe'
-      ? `<span class="tag tag--safe tag--road-${road}"><span class="road-ico">${roadIcons[road]}</span>${ROAD_COPY[road].tag}</span>`
+      ? `<span class="tag tag--safe tag--road-${road}"><span class="road-ico">${roadIcons[road]}</span>${ROAD_COPY[road].tag}${road === 'secret' && oddsFor(a.questionId, a.answer) ? `, ${oddsFor(a.questionId, a.answer)}` : ''}</span>`
       : result === 'banned'
         ? `<span class="tag tag--banned">${sized(icons.cross, 12)} Top three${a.rank ? `, #${a.rank}` : ''}</span>`
         : result === 'timeout' || result === 'outoffuel'
@@ -836,9 +854,9 @@ function showResults(rawSummary, { justPlayed = false, caughtQuestion = null, re
     const t = $('r-countdown');
     if (t) t.textContent = 'Ready now. Refresh for the new run.';
   });
-  $('r-share').addEventListener('click', () => share(shareText({ runNumber, summary, streak: streakNow, percentile: pct }), `Detour #${runNumber}`));
+  $('r-share').addEventListener('click', () => share(withOdds(shareText({ runNumber, summary, streak: streakNow, percentile: pct }), summary), `Detour #${runNumber}`));
   if (redSummary) {
-    $('r-red-share').addEventListener('click', () => share(shareText({ runNumber, summary: { ...redSummary, mode: 'redemption' } }), `Detour #${runNumber} redemption`, 'r-red-copied'));
+    $('r-red-share').addEventListener('click', () => share(withOdds(shareText({ runNumber, summary: { ...redSummary, mode: 'redemption' } }), redSummary), `Detour #${runNumber} redemption`, 'r-red-copied'));
   }
   if (offer) {
     $('r-redeem-skip').addEventListener('click', () => {
@@ -916,7 +934,7 @@ function showYesterdayResults(rawSummary, { justPlayed = false, caughtQuestion =
   scrollTo(0, 0);
   $('r-share').addEventListener('click', () => {
     const text = shareText({ runNumber: runNumber - 1, summary: { ...summary, mode: 'yesterday' } }).replace(/^[^\n]*/, shareTitle);
-    share(text, shareTitle);
+    share(withOdds(text, summary), shareTitle);
   });
   $('r-title').focus({ preventScroll: true });
   announce(`${yesterdayName}. ${headline(summary, dObj.name)} ${starsSay(summary)}.`);
@@ -971,13 +989,25 @@ function showEndlessResults(summary, { caughtQuestion = null } = {}) {
   show('results');
   scrollTo(0, 0);
   $('r-again').addEventListener('click', () => beginRun());
-  $('r-share').addEventListener('click', () => share(shareText({ summary }), 'Detour Endless'));
+  $('r-share').addEventListener('click', () => share(withOdds(shareText({ summary }), summary), 'Detour Endless'));
   $('r-title').focus({ preventScroll: true });
   announce(`${endlessHeadline(summary)} ${starsSay(summary)}. Best ${endlessBest}.`);
 }
 
 function todayPlayed() {
   return !!safeCall(() => store.getResult(runNumber), null);
+}
+
+/** Adds the rarest secret road found to share text, e.g. "⭐ Found a 1 in 210 secret road". */
+function withOdds(text, summary) {
+  const found = (summary?.answers || []).filter((a) => a.road === 'secret');
+  let best = 0;
+  for (const a of found) {
+    const q = byId.get(a.questionId);
+    const n = q ? safeCall(() => secretOdds(q, a.answer), 0) : 0;
+    if (n > best) best = n;
+  }
+  return best && text ? `${text}\n⭐ Found a ${formatOdds(best)} secret road` : text;
 }
 
 async function share(text, fallbackText, msgId = 'r-copied') {

@@ -124,6 +124,8 @@
 .sign .road--side .road-ico, .sign .road--alley .road-ico { color: #fff; }
 .sign .road--secret .road-ico { color: var(--gold); }
 .sign__tagline { font-family: var(--font-text); font-weight: 500; font-size: var(--t-xs); color: var(--secret); margin-top: 2px; letter-spacing: 0; }
+.sign__odds { display: block; font-family: var(--font-display); font-weight: 800; font-size: var(--t-sm, 17px); color: var(--secret); letter-spacing: -0.01em; }
+.sign__est { font-size: var(--t-xs); color: var(--secret); opacity: .75; }
 
 /* Secret road: the sign lifts off like the skyway, a ring of glints bursts out once. */
 .sign--road-secret { position: relative; box-shadow: inset 0 0 0 2px var(--sign-bg), inset 0 0 0 4px var(--secret), 0 0 0 2px rgba(201, 184, 255, 0.35), var(--e2); }
