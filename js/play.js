@@ -5,6 +5,7 @@ import { secretOdds, formatOdds } from './game/odds.js';
 import { DISTRICTS, districtFor, ENDLESS_DISTRICT } from './game/districts.js';
 import { createRun, redemptionAvailable, blockedFromSummary } from './game/run.js';
 import { classifyAnswer } from './game/match.js';
+import { normalize, singular } from './game/normalize.js';
 import { createStore } from './game/storage.js';
 import { shareText } from './game/share.js';
 import { estimatePercentile } from './game/percentile.js';
@@ -144,6 +145,15 @@ function safeSignHTML(answer, road) {
   return `<span class="sign sign--safe sign--road-${kind}">${burst}<span class="sign__word">${esc(answer)}</span><span class="sign__note sign__road road--${kind}"><span class="road-ico">${roadIcons[kind]}</span>${ROAD_COPY[kind].line}</span></span>`;
 }
 
+/** "arugula" read as Rocket: shown when what was typed isn't the answer's own name. */
+function readAsHTML(typed, answer) {
+  if (!typed || !answer) return '';
+  const a = singular(normalize(typed)).replace(/ /g, '');
+  const b = singular(normalize(answer)).replace(/ /g, '');
+  if (a === b) return '';
+  return `<span class="sign__readas">You typed “${esc(String(typed).trim().slice(0, 40))}”</span>`;
+}
+
 const SECRET_TAGLINE = 'Hardly anyone finds this one.';
 /** Estimated odds for a found secret answer, e.g. "1 in 400". Null if unknown. */
 function oddsFor(questionId, answer) {
@@ -273,6 +283,7 @@ const timer = {
     el.gauge.classList.remove('is-low', 'is-practice');
     el.gauge.setAttribute('aria-label', `Fuel left, ${seconds} seconds`);
     const loop = (t) => {
+      if (this.paused) return;
       const left = Math.max(0, this.end - t);
       el.fill.style.transform = `scaleX(${(left / this.total).toFixed(4)})`;
       const sec = Math.ceil(left / 1000);
@@ -287,9 +298,27 @@ const timer = {
       if (left <= 0) { this.raf = 0; const cb = this.onEnd; this.onEnd = null; cb && cb(); return; }
       this.raf = requestAnimationFrame(loop);
     };
+    this.loop = loop;
+    this.paused = false;
     this.raf = requestAnimationFrame(loop);
   },
-  stop() { if (this.raf) cancelAnimationFrame(this.raf); this.raf = 0; this.onEnd = null; },
+  /** Freeze the fuel while the player answers "Did you mean…?". */
+  pause() {
+    if (!this.raf || this.paused) return;
+    cancelAnimationFrame(this.raf);
+    this.raf = 0;
+    this.paused = true;
+    this.left = Math.max(0, this.end - performance.now());
+    el.gauge.classList.add('is-paused');
+  },
+  resume() {
+    if (!this.paused) return;
+    this.paused = false;
+    el.gauge.classList.remove('is-paused');
+    this.end = performance.now() + this.left;
+    if (this.loop && this.onEnd) this.raf = requestAnimationFrame(this.loop);
+  },
+  stop() { if (this.raf) cancelAnimationFrame(this.raf); this.raf = 0; this.onEnd = null; this.paused = false; el.gauge.classList.remove('is-paused'); },
   practice() {
     this.stop();
     el.gauge.classList.remove('is-low');
@@ -499,12 +528,17 @@ function nextQuestion() {
   timer.start(run.timeLimit(), onOutOfFuel);
 }
 
-async function runSubmit(value) {
+async function runSubmit(value, opts) {
   if (busy || !run || run.state.status !== 'playing') return;
   const q = run.current();
-  const res = run.submit(value);
+  const res = run.submit(value, opts);
   if (res.result === 'empty') { shake(); focusInput(); return; }
   sound.submit();
+
+  if (res.result === 'unclear') {
+    askDidYouMean(value, res.candidates || []);
+    return;
+  }
 
   if (res.result === 'blocked') {
     // Redemption: an answer from this morning. No advance, the clock keeps running.
@@ -538,6 +572,7 @@ async function runSubmit(value) {
 
   if (res.result === 'banned') {
     el.feedback.insertAdjacentHTML('beforeend', signHTML('banned', `#${res.rank} answer: ${res.answer}`, 'Top three. Gridlocked.'));
+    el.feedback.querySelector('.sign--banned')?.insertAdjacentHTML('beforeend', readAsHTML(value, res.answer));
     el.feedback.querySelector('.sign--banned .sign__note')?.insertAdjacentHTML('beforeend', `<span class="gridlock-line">${esc(placesFromSafe(res.rank))}</span>`);
     announce(`Gridlocked. ${res.answer} is the number ${res.rank} answer. Run over.`);
     sound.gridlock();
@@ -551,6 +586,7 @@ async function runSubmit(value) {
   // Safe: the road kind decides the feedback and the world's turn.
   const road = ROAD_COPY[res.road] ? res.road : 'side';
   el.feedback.insertAdjacentHTML('beforeend', safeSignHTML(res.answer, road));
+  el.feedback.querySelector('.sign--safe')?.insertAdjacentHTML('beforeend', readAsHTML(value, res.answer));
   const sc = run.state.safeCount;
   const where = endless ? `${sc} safe in a row.` : `${sc} of ${questions.length}.`;
   announce(`Safe. ${res.answer}. ${ROAD_COPY[road].say} ${where}`);
@@ -592,6 +628,37 @@ async function runSubmit(value) {
   }
   busy = false;
   nextQuestion();
+}
+
+/** "Did you mean…?" The fuel stops until the player picks. Nothing is lost by saying no. */
+function askDidYouMean(value, candidates) {
+  timer.pause();
+  lockInput(true);
+  const opts = candidates.map((c, i) => `<button class="btn dym__opt" type="button" data-i="${i}"><span>${esc(c.answer)}</span></button>`).join('');
+  el.feedback.innerHTML = `<div class="dym" role="group" aria-labelledby="dym-q">
+    <p class="dym__q" id="dym-q">Did you mean${candidates.length > 1 ? ' one of these' : ''}?</p>
+    <div class="dym__opts">${opts}</div>
+    <button class="dym__none" type="button">No, I'll try something else</button>
+    <p class="dym__note">Fuel paused while you choose.</p>
+  </div>`;
+  const first = candidates[0]?.answer;
+  announce(`Did you mean ${candidates.map((c) => c.answer).join(' or ')}? Fuel paused.`);
+  el.feedback.querySelectorAll('.dym__opt').forEach((b) => b.addEventListener('click', () => {
+    const pick = candidates[Number(b.dataset.i)];
+    el.feedback.innerHTML = '';
+    timer.resume();
+    lockInput(false);
+    runSubmit(value, { as: pick.answer });
+  }, { once: true }));
+  el.feedback.querySelector('.dym__none').addEventListener('click', () => {
+    el.feedback.innerHTML = '';
+    timer.resume();
+    lockInput(false);
+    el.input.value = '';
+    focusInput();
+  }, { once: true });
+  const btn = el.feedback.querySelector('.dym__opt');
+  if (btn && first) btn.focus({ preventScroll: true });
 }
 
 function roadsSoFar() {

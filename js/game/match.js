@@ -1,5 +1,6 @@
 // Classify a player's answer against a question's top three (banned), used and secret (safe) lists.
 import { normalize, singular } from './normalize.js';
+import { SYNONYMS, NUMBERS, FILLERS } from '../data/synonyms.js';
 
 const MAX_INPUT = 80;
 
@@ -51,18 +52,81 @@ function roadFor(i, n) {
   return 'side';
 }
 
+/** Loose spelling: UK/US endings, doubled letters, -ing and a final e, number words. Both sides get it. */
+const NUM = new Map(NUMBERS.map((w, i) => [w, String(i)]));
+function canonWord(w) {
+  if (NUM.has(w)) return NUM.get(w);
+  if (w.length > 4) {
+    w = w.replace(/isation$/, 'ization').replace(/is(e|ed|es|ing)$/, 'iz$1').replace(/yse$/, 'yze')
+      .replace(/our$/, 'or').replace(/ours$/, 'ors').replace(/tre$/, 'ter').replace(/bre$/, 'ber')
+      .replace(/ogue$/, 'og').replace(/ae/g, 'e');
+  }
+  w = w.replace(/(.)\1+/g, '$1');
+  if (w.length > 5 && w.endsWith('ing')) w = w.slice(0, -3);
+  if (w.length > 3 && w.endsWith('e')) w = w.slice(0, -1);
+  return w;
+}
+export function canon(n) {
+  return n.split(' ').map(canonWord).join(' ');
+}
+
+const FILLER_RE = new RegExp(`^(?:(?:${FILLERS.join('|')}) )+`);
+function stripFillers(n) {
+  const out = n.replace(FILLER_RE, '');
+  return out || n;
+}
+
+/** Synonym groups by every normalised form of every member. */
+const GROUPS = new Map();
+for (const group of SYNONYMS) {
+  const members = group.map(normalize).filter(Boolean);
+  for (const m of members) for (const f of forms(m)) {
+    if (!GROUPS.has(f)) GROUPS.set(f, new Set());
+    for (const other of members) GROUPS.get(f).add(other);
+  }
+}
+
+function looseOf(rawForms) {
+  const out = new Set();
+  for (const f of rawForms) { out.add(canon(f)); out.add(canon(f).replace(/ /g, '')); }
+  return out;
+}
+
+const cache = new WeakMap();
 function entries(question) {
+  if (question && cache.has(question)) return cache.get(question);
   const list = [];
   (question?.top3 || []).forEach((e, i) => list.push({ entry: e, banned: true, rank: i + 1, road: null }));
   const used = question?.used || [];
   used.forEach((e, i) => list.push({ entry: e, banned: false, rank: null, road: roadFor(i, used.length) }));
   (question?.secret || []).forEach((e) => list.push({ entry: e, banned: false, rank: null, road: 'secret' }));
-  return list.map((item) => {
+  const items = list.map((item) => {
     const names = [item.entry.answer, ...(item.entry.aliases || [])].map(normalize).filter(Boolean);
-    const all = new Set();
-    for (const n of names) for (const f of forms(n)) all.add(f);
-    return { ...item, forms: all };
+    const raw = new Set();
+    for (const n of names) for (const f of forms(n)) raw.add(f);
+    // Synonyms join through any raw form of this answer.
+    const syn = new Set();
+    for (const f of raw) for (const m of GROUPS.get(f) || []) for (const g of forms(m)) syn.add(g);
+    for (const f of raw) syn.delete(f);
+    const loose = new Set([...looseOf(raw), ...syn, ...looseOf(syn)]);
+    return { ...item, forms: raw, syn, loose };
   });
+  // A loose form or synonym that fits two answers is too risky to use for either.
+  const owners = new Map();
+  items.forEach((it, i) => {
+    for (const f of it.forms) (owners.get(f) || owners.set(f, new Set()).get(f)).add(i);
+    for (const f of it.loose) (owners.get(f) || owners.set(f, new Set()).get(f)).add(i);
+  });
+  items.forEach((it, i) => {
+    for (const f of [...it.loose]) {
+      const o = owners.get(f);
+      if (it.forms.has(f)) { it.loose.delete(f); continue; }
+      if (o.size > 1) it.loose.delete(f);
+    }
+    it.fuzzy = it.forms;
+  });
+  if (question && typeof question === 'object') cache.set(question, items);
+  return items;
 }
 
 const miss = (result) => ({ result, answer: null, rank: null, road: null });
@@ -73,39 +137,103 @@ function hit(item) {
     : { result: 'safe', answer: item.entry.answer, rank: null, road: item.road };
 }
 
+/** Typos worth asking about (one more than we accept on our own). */
+function askTolerance(len) {
+  if (len < 4) return 0;
+  if (len === 4) return 1;
+  if (len <= 8) return 2;
+  return 3;
+}
+
+const asCandidate = (c) => ({ answer: c.item.entry.answer, banned: c.item.banned, rank: c.item.rank, d: c.d });
+const better = (a, b) => a.d - b.d || (a.item.banned === b.item.banned ? a.i - b.i : a.item.banned ? 1 : -1);
+
+/**
+ * Full matcher used by runs. Besides the four classic fields it gives:
+ *   via: 'exact' | 'synonym' | 'typo' (how the answer was read), and for
+ *   result 'unclear', candidates to offer as "Did you mean…?", best first.
+ * A typo never lands on a top-three answer without asking, and never picks
+ * between two answers on its own.
+ */
+export function matchAnswer(input, question) {
+  const n0 = normalize(input);
+  if (!n0) return { ...miss('empty'), via: null };
+  if (n0.length > MAX_INPUT) return { ...miss('deadend'), via: null };
+  const n = stripFillers(n0);
+  const items = entries(question);
+  const inputForms = new Set([...forms(n), ...forms(n0)]);
+  const inputLoose = new Set([...inputForms, ...looseOf(inputForms)]);
+
+  // 1. Exact, alias and plural matches. Top three first: it is the authoritative list.
+  for (const item of items) for (const f of inputForms) if (item.forms.has(f)) return { ...hit(item), via: 'exact' };
+
+  // 2. Loose spelling and synonyms, only where they point at one answer.
+  const loose = items.filter((item) => [...inputLoose].some((f) => item.loose.has(f)));
+  if (loose.length === 1) {
+    const item = loose[0];
+    const bySynonym = [...inputForms].some((f) => item.syn.has(f));
+    if (bySynonym || !item.banned) return { ...hit(item), via: bySynonym ? 'synonym' : 'typo' };
+    // Only a spelling slip away from a top-three answer: check first.
+    return { ...miss('unclear'), via: 'typo', candidates: [asCandidate({ item, d: 0 })], auto: 0, tol: 0 };
+  }
+
+  // 3. Typos.
+  const compact = n.replace(/ /g, '');
+  const scored = [];
+  if (compact.length >= 4) {
+    items.forEach((item, i) => {
+      let d = Infinity;
+      let tol = 0;
+      for (const target of item.fuzzy) {
+        const max = askTolerance(target.length);
+        if (max === 0) continue;
+        for (const f of inputForms) {
+          const dist = distance(f, target, max);
+          if (dist <= max && dist < d) { d = dist; tol = tolerance(target.length); }
+        }
+      }
+      if (d !== Infinity) scored.push({ item, i, d, tol });
+    });
+  }
+  scored.sort(better);
+  if (scored.length) {
+    const best = scored[0];
+    const near = scored.filter((c) => c.d <= best.d + 1).slice(0, 3);
+    const rival = near.some((c) => c !== best && (c.item.banned || c.d === best.d));
+    if (best.d <= best.tol && !best.item.banned && !rival) return { ...hit(best.item), via: 'typo', d: best.d, tol: best.tol };
+    return { ...miss('unclear'), via: 'typo', candidates: near.map(asCandidate), auto: best.d <= best.tol ? 0 : -1, tol: best.tol };
+  }
+
+  // 4. A known answer inside a longer phrase ("ham and pineapple", "a big pizza with ham").
+  const padded = ` ${n} `;
+  const inside = items
+    .map((item, i) => ({ item, i, d: 0, f: [...item.forms, ...item.loose].filter((f) => f.length >= 3 && f !== n && padded.includes(` ${f} `)) }))
+    .filter((c) => c.f.length);
+  if (inside.length) return { ...miss('unclear'), via: 'phrase', candidates: inside.sort(better).slice(0, 3).map(asCandidate), auto: -1 };
+  return { ...miss('deadend'), via: null };
+}
+
 /**
  * Lists checked: top3 (banned), used (safe, road by position), optional secret (safe, secret road).
+ * Best guess, never asks: used by the practice round and tests.
  * @returns {{ result: 'banned'|'safe'|'deadend'|'empty', answer: string|null, rank: number|null,
  *   road: 'close'|'side'|'alley'|'secret'|null }}
  */
 export function classifyAnswer(input, question) {
-  const n = normalize(input);
-  if (!n) return miss('empty');
-  if (n.length > MAX_INPUT) return miss('deadend');
-
-  const items = entries(question);
-  const inputForms = forms(n);
-
-  // 1. Exact, alias and plural matches. Top three first: it is the authoritative list.
-  for (const item of items) {
-    for (const f of inputForms) if (item.forms.has(f)) return hit(item);
-  }
-
-  // 2. Fuzzy. Inputs under 4 characters never match fuzzily.
-  if (n.replace(/ /g, '').length < 4) return miss('deadend');
-  let best = null;
-  for (const item of items) {
-    let d = Infinity;
-    for (const target of item.forms) {
-      const max = tolerance(target.length);
-      if (max === 0) continue;
-      for (const f of inputForms) {
-        const dist = distance(f, target, max);
-        if (dist <= max && dist < d) d = dist;
-      }
+  const m = matchAnswer(input, question);
+  if (m.result === 'unclear') {
+    const c = m.via === 'typo' ? m.candidates[0] : null;
+    if (c && c.d <= m.tol) {
+      const item = entries(question).find((it) => it.entry.answer === c.answer);
+      return hit(item);
     }
-    if (d === Infinity) continue;
-    if (!best || d < best.d || (d === best.d && best.item.banned && !item.banned)) best = { item, d };
+    return miss('deadend');
   }
-  return best ? hit(best.item) : miss('deadend');
+  return { result: m.result, answer: m.answer, rank: m.rank, road: m.road };
+}
+
+/** Classify by a chosen canonical answer (after "Did you mean…?"). */
+export function answerByName(name, question) {
+  const item = entries(question).find((it) => it.entry.answer === name);
+  return item ? hit(item) : miss('deadend');
 }

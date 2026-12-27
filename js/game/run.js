@@ -1,5 +1,5 @@
 // One run (daily or endless): a state machine over a question list. Pure, clock injected.
-import { classifyAnswer } from './match.js';
+import { matchAnswer, answerByName } from './match.js';
 import { normalize } from './normalize.js';
 import { districtFor, timeLimitFor, ENDLESS_DISTRICT } from './districts.js';
 
@@ -59,12 +59,18 @@ export function createRun({ questions, mode = 'daily', blocked = {}, now = () =>
       questionStartedAt = now();
       return s.status;
     },
-    submit(input) {
+    /**
+     * `as`: the canonical answer the player picked from "Did you mean…?".
+     * An unclear answer changes nothing: the player is asked first.
+     */
+    submit(input, { as } = {}) {
       if (s.status !== 'playing') return noop();
       const q = current();
-      const { result, answer, rank, road } = classifyAnswer(input, q);
+      const m = as ? { ...answerByName(as, q), via: 'confirmed' } : matchAnswer(input, q);
+      const { result, answer, rank, road, via } = m;
       const before = districtOf(s.safeCount);
       if (result === 'empty') return { result, answer, rank, road, status: s.status, districtChanged: false, district: before };
+      if (result === 'unclear') return { result, answer: null, rank: null, road: null, via, candidates: m.candidates, status: s.status, districtChanged: false, district: before };
       if (runMode === 'redemption') {
         const keys = Array.isArray(blocked?.[q.id]) ? blocked[q.id] : [];
         if (keys.includes(normalize(input)) || (answer && keys.includes(normalize(answer)))) {
@@ -85,7 +91,7 @@ export function createRun({ questions, mode = 'daily', blocked = {}, now = () =>
         if (s.index >= total) s.status = runMode === 'endless' ? 'cleared' : 'escaped';
       }
       const district = districtOf(s.safeCount);
-      return { result, answer, rank, road, status: s.status, districtChanged: district.id !== before.id, district };
+      return { result, answer, rank, road, via, status: s.status, districtChanged: district.id !== before.id, district };
     },
     timeout() {
       if (s.status !== 'playing') return s.status;
