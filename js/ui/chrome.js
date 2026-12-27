@@ -35,7 +35,7 @@ export function applySettings(settings) {
  * mountChrome({ store, districts, home: bool })
  * Returns { refresh(), openHowTo() }.
  */
-export function mountChrome({ store, districts = [], homeHref = './', runNumber } = {}) {
+export function mountChrome({ store, districts = [], homeHref = './', runNumber, onTour = null } = {}) {
   applySettings(safeCall(() => store.getSettings(), {}));
 
   const bar = document.createElement('header');
@@ -60,9 +60,10 @@ export function mountChrome({ store, districts = [], homeHref = './', runNumber 
     </ul>
     <ul class="rule-lines rule-lines--more">
       <li><span class="rule-ico rule-ico--star" aria-hidden="true">${icons.star}</span><span><strong>Close to the crowd earns a star.</strong> A popular answer just below the top three is a close call. Some answers open a secret road and a gold star.</span></li>
-      <li><span class="rule-ico" aria-hidden="true">${icons.loop}</span><span><strong>Want more?</strong> Endless drive keeps going until you're caught. It doesn't count for your streak.</span></li>
+      <li><span class="rule-ico" aria-hidden="true">${icons.loop}</span><span><strong>One run counts a day.</strong> Caught? You get one redemption run where your old answers are blocked. Yesterday's run and Endless drive don't count for your streak.</span></li>
     </ul>
-    <p style="margin-top:20px;color:var(--white-soft);font-size:var(--t-sm)">Ten questions a day, the same for everyone. The fuel runs out faster the further you get. Furthest district wins, then stars.</p>`);
+    <p style="margin-top:20px;color:var(--white-soft);font-size:var(--t-sm)">Ten questions a day, the same for everyone. The fuel runs out faster the further you get. Furthest district wins, then stars.</p>
+    <a class="btn btn--quiet howto-tour" href="./index.html?tour=1" data-tour-again><span>Watch the tour again</span></a>`);
 
   const settings = dialog('settings', `
     <div class="sheet__head"><h2 id="settings-title">Settings</h2>${closeBtn}</div>
@@ -87,6 +88,14 @@ export function mountChrome({ store, districts = [], homeHref = './', runNumber 
     <p style="margin-top:16px;color:var(--white-soft)" data-s-best></p>`);
 
   const dialogs = { howto, settings, streak };
+
+  // On the home page the tour plays in place; elsewhere the link opens it on the home page.
+  howto.querySelector('[data-tour-again]').addEventListener('click', (e) => {
+    if (!onTour) return;
+    e.preventDefault();
+    howto.close();
+    onTour();
+  });
 
   bar.querySelectorAll('[data-open]').forEach((btn) => {
     btn.addEventListener('click', () => {

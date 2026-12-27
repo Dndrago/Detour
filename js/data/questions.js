@@ -1,4 +1,4 @@
-// Detour question bank, day schedule and endless pool (version A).
+// Detour question bank, day schedule, extra daily sets and endless pool (version A).
 //
 // Each entry is written as 'Answer|alias|alias' and expanded into the
 // { answer, aliases } shape described in docs/PLAN.md. Plurals and simple
@@ -806,6 +806,753 @@ export const QUESTIONS = [
       'Ukrainian', 'Afrikaans', 'Esperanto', 'Hungarian', 'Czech', 'Tamil',
     ],
     ['Klingon', 'Toki Pona']),
+
+  // ================================================================ Extra sets
+  // Six more daily-shaped sets for second and third runs (EXTRA_SETS). Never in DAYS or ENDLESS.
+
+  // ---------------------------------------------------------------- Extra set 1
+  q('pet', 'Name a pet', 'nature', 1,
+    ['Dog|puppy', 'Cat|kitten', 'Fish|goldfish'],
+    [
+      'Hamster', 'Rabbit|bunny', 'Guinea pig', 'Budgie|budgerigar|parakeet', 'Parrot', 'Tortoise', 'Snake', 'Lizard',
+      'Mouse', 'Rat', 'Gerbil', 'Turtle', 'Horse|pony', 'Ferret', 'Bearded dragon', 'Chinchilla', 'Canary',
+      'Tarantula|spider', 'Chicken', 'Frog', 'Gecko', 'Axolotl', 'Cockatiel', 'Hedgehog', 'Stick insect', 'Pig|micro pig',
+      'Goat', 'Degu', 'Duck', 'Iguana', 'Hermit crab', 'Chameleon', 'Lovebird', 'Sugar glider', 'Giant African land snail|snail',
+    ],
+    // Sea-Monkeys are brine shrimp sold as pets; the Pet Rock was a 1975 craze.
+    ['Sea-Monkeys|brine shrimp', 'Pet rock']),
+
+  q('condiment', 'Name a sauce or condiment', 'food', 1,
+    ['Ketchup|tomato ketchup|tomato sauce|catsup', 'Mayonnaise|mayo', 'Mustard|english mustard|dijon mustard|yellow mustard'],
+    [
+      'Brown sauce|hp sauce', 'Barbecue sauce|bbq sauce|bbq', 'Hot sauce|tabasco|chilli sauce|chili sauce', 'Soy sauce',
+      'Salad cream', 'Gravy', 'Sriracha', 'Mint sauce', 'Ranch|ranch dressing', 'Sweet chilli sauce|sweet chili sauce',
+      'Relish', 'Salsa', 'Garlic mayo|aioli', 'Tartare sauce|tartar sauce', 'Worcestershire sauce|worcester sauce',
+      'Horseradish', 'Pesto', 'Vinegar|malt vinegar', 'Salt', 'Pepper|black pepper', 'Cranberry sauce', 'Apple sauce',
+      'Peri-peri sauce|piri piri|peri peri', 'Branston Pickle|pickle', 'Piccalilli', 'Hollandaise', 'Thousand Island',
+      'Caesar dressing', 'Blue cheese dressing', 'Teriyaki sauce|teriyaki', 'Mango chutney|chutney', 'Guacamole',
+      'Tzatziki', 'Hummus|houmous', 'Honey',
+    ],
+    ['Gochujang', 'Marie Rose sauce|marie rose']),
+
+  q('christmas-tree', 'Name something you hang on a Christmas tree', 'everyday', 2,
+    ['Baubles|bauble|ornaments|balls', 'Lights|fairy lights|christmas lights', 'Tinsel'],
+    [
+      'Star|tree topper', 'Angel', 'Candy cane', 'Chocolates|chocolate decorations', 'Bells', 'Snowflakes', 'Icicles',
+      'Ribbon|bows', 'Pine cones', 'Garland', 'Santa|father christmas', 'Snowman', 'Reindeer', 'Robin', 'Fairy',
+      'Gingerbread man|gingerbread', 'Beads', 'Popcorn|popcorn garland', 'Candles', 'Photos|pictures', 'Hearts',
+      'Sweets|candy', 'Stocking', 'Elf', 'Bird', 'Cranberries', 'Snow globe', 'Owl', 'Glass ball', 'Paper chain',
+    ],
+    // The Christmas pickle (US/German) and the Christmas spider web (Ukraine) are real tree traditions.
+    ['Pickle|christmas pickle|gherkin', 'Spider web|christmas spider|cobweb']),
+
+  q('water-sport', 'Name a water sport', 'sport', 2,
+    ['Swimming', 'Surfing', 'Water polo'],
+    [
+      'Water skiing', 'Kayaking', 'Canoeing', 'Rowing', 'Sailing', 'Diving|high diving|platform diving',
+      'Scuba diving|scuba', 'Jet skiing|jet ski', 'Windsurfing', 'Paddleboarding|paddle boarding|sup',
+      'Bodyboarding|boogie boarding', 'Snorkelling|snorkeling', 'Kitesurfing|kiteboarding', 'Wakeboarding',
+      'Synchronised swimming|synchronized swimming|artistic swimming', 'White water rafting|rafting', 'Fishing',
+      'Cliff diving', 'Freediving|free diving', 'Dragon boat racing|dragon boat', 'Parasailing', 'Canoe polo',
+      'Coasteering', 'Tubing', 'Flyboarding', 'Open water swimming|wild swimming', 'Powerboat racing|powerboating',
+    ],
+    ['Underwater hockey|octopush', 'Underwater rugby']),
+
+  q('pokemon', 'Name a Pokémon', 'entertainment', 3,
+    ['Pikachu', 'Charizard', 'Bulbasaur'],
+    [
+      'Squirtle', 'Charmander', 'Eevee', 'Mewtwo', 'Jigglypuff', 'Mew', 'Snorlax', 'Psyduck', 'Gengar', 'Meowth',
+      'Lucario', 'Gyarados', 'Blastoise', 'Venusaur', 'Magikarp', 'Dragonite', 'Greninja', 'Ditto', 'Togepi', 'Vulpix',
+      'Machamp', 'Onix', 'Raichu', 'Lapras', 'Arcanine', 'Rayquaza', 'Lugia', 'Umbreon', 'Sylveon', 'Pichu', 'Ivysaur',
+      'Wartortle', 'Charmeleon', 'Growlithe', 'Ninetales', 'Piplup', 'Sprigatito', 'Mimikyu', 'Garchomp', 'Rowlet',
+    ],
+    // Trubbish is a bin bag; Klefki is a keyring.
+    ['Trubbish', 'Klefki']),
+
+  q('airline', 'Name an airline', 'brands', 3,
+    ['British Airways|ba', 'Ryanair', 'easyJet|easy jet'],
+    [
+      'Emirates', 'Virgin Atlantic|virgin', 'American Airlines|american', 'Delta|delta air lines', 'United|united airlines',
+      'Jet2', 'Qatar Airways|qatar', 'Lufthansa', 'Air France', 'KLM', 'Singapore Airlines', 'Southwest|southwest airlines',
+      'Etihad', 'Qantas', 'TUI|tui airways', 'Turkish Airlines', 'Wizz Air|wizz', 'Aer Lingus', 'Cathay Pacific',
+      'Air Canada', 'JetBlue', 'Iberia', 'Japan Airlines|jal', 'Air India', 'Alaska Airlines', 'Spirit|spirit airlines',
+      'Air New Zealand', 'Norwegian', 'Vueling', 'Loganair', 'Frontier', 'Aeroflot', 'Ethiopian Airlines',
+    ],
+    // Air Koryo is North Korea's airline; Pan Am flew until 1991.
+    ['Air Koryo', 'Pan Am|pan american']),
+
+  q('river', 'Name a river', 'places', 4,
+    ['Thames|river thames', 'Nile|river nile', 'Amazon|river amazon|amazon river'],
+    [
+      'Mississippi|mississippi river', 'Danube', 'Seine', 'Rhine', 'Severn|river severn', 'Ganges', 'Yangtze',
+      'Mersey|river mersey', 'Missouri', 'Tyne|river tyne', 'Hudson|hudson river', 'Colorado|colorado river', 'Volga',
+      'Shannon|river shannon', 'Clyde|river clyde', 'Trent|river trent', 'Avon|river avon', 'Liffey', 'Tiber',
+      'Jordan|river jordan', 'Euphrates', 'Tigris', 'Zambezi', 'Congo|congo river', 'Rio Grande', 'Mekong', 'Indus',
+      'Loire', 'Ouse|river ouse', 'Tay|river tay', 'Wear|river wear', 'Tees|river tees', 'Ohio', 'St Lawrence|saint lawrence',
+      'Potomac', 'Po', 'Yukon', 'Dee|river dee',
+    ],
+    // The Fleet still flows under London; the Okavango never reaches the sea.
+    ['Fleet|river fleet', 'Okavango']),
+
+  q('royal-family', 'Name a member of the British royal family', 'people', 4,
+    ['King Charles|charles|prince charles|charles iii', 'Prince William|william', 'Prince Harry|harry'],
+    [
+      'Kate|catherine|kate middleton|princess of wales', 'Queen Elizabeth|queen elizabeth ii|elizabeth|the queen',
+      'Camilla|queen camilla', 'Meghan|meghan markle', 'Prince George|george', 'Princess Charlotte|charlotte',
+      'Prince Louis|louis', 'Princess Diana|diana', 'Princess Anne|anne', 'Prince Andrew|andrew|andrew mountbatten windsor',
+      'Prince Philip|philip', 'Prince Edward|edward', 'Princess Beatrice|beatrice', 'Princess Eugenie|eugenie',
+      'Zara Tindall|zara', 'Princess Margaret|margaret', 'Archie', 'Lilibet', 'Sophie|duchess of edinburgh',
+      'Mike Tindall', 'Peter Phillips', 'Lady Louise Windsor|lady louise', 'Queen Victoria|victoria',
+      'James|earl of wessex', 'Jack Brooksbank',
+    ],
+    ['Prince Michael of Kent|michael of kent', 'Lady Amelia Windsor|amelia windsor']),
+
+  q('planet', 'Name a planet or dwarf planet', 'nature', 5,
+    ['Mars', 'Jupiter', 'Saturn'],
+    ['Earth', 'Venus', 'Mercury', 'Pluto', 'Neptune', 'Uranus', 'Eris'],
+    // Ceres sits in the asteroid belt; Makemake is a dwarf planet out beyond Neptune.
+    ['Ceres', 'Makemake']),
+
+  q('roald-dahl-book', 'Name a book by Roald Dahl', 'entertainment', 5,
+    ['Charlie and the Chocolate Factory|charlie', 'Matilda', 'The BFG|big friendly giant'],
+    [
+      'James and the Giant Peach', 'The Witches', 'Fantastic Mr Fox', 'The Twits',
+      "George's Marvellous Medicine|georges marvelous medicine", 'Danny the Champion of the World',
+      'Charlie and the Great Glass Elevator|great glass elevator', 'Esio Trot', 'The Enormous Crocodile',
+      'Revolting Rhymes', 'The Giraffe and the Pelly and Me', 'The Magic Finger',
+    ],
+    // Boy is his childhood memoir; The Gremlins (1943) was his first children's book.
+    ['Boy|boy tales of childhood', 'The Gremlins']),
+
+  // ---------------------------------------------------------------- Extra set 2
+  q('room', 'Name a room in a house', 'everyday', 1,
+    ['Kitchen', 'Bedroom', 'Bathroom'],
+    [
+      'Living room|lounge|sitting room|front room|family room', 'Dining room', 'Toilet|loo|downstairs toilet|wc',
+      'Garage', 'Hallway|hall', 'Study|office|home office', 'Attic|loft', 'Basement|cellar',
+      'Conservatory|sunroom', 'Utility room|laundry room', 'Playroom', 'Spare room|guest room|guest bedroom',
+      'Landing', 'Pantry|larder', 'En suite|ensuite', 'Porch', 'Den', 'Games room|game room', 'Nursery', 'Library',
+      'Cloakroom', 'Home gym|gym', 'Walk-in wardrobe|walk in closet', 'Boot room|mudroom', 'Box room', 'Snug',
+      'Home cinema|cinema room|media room', 'Wine cellar', 'Music room', 'Sauna',
+    ],
+    ['Panic room|safe room', 'Priest hole']),
+
+  q('celebration', 'Name a holiday or celebration', 'everyday', 1,
+    ['Christmas|xmas', 'Easter', 'Halloween'],
+    [
+      'Birthday', 'New Year|new years eve|new years day', "Valentine's Day|valentines", 'Thanksgiving', 'Diwali',
+      'Eid|eid al fitr|eid al adha', 'Hanukkah|chanukah', 'Bonfire Night|guy fawkes night|fireworks night',
+      "St Patrick's Day|saint patricks day|paddys day", "Mother's Day|mothering sunday", "Father's Day",
+      'Chinese New Year|lunar new year', 'Independence Day|fourth of july|4th of july', 'Wedding', 'Ramadan',
+      'Boxing Day', 'Anniversary', 'Pancake Day|shrove tuesday|mardi gras', 'Passover', 'Holi', 'Hogmanay',
+      'Christmas Eve', 'Burns Night', 'Kwanzaa', 'Labor Day|labour day', 'Memorial Day', 'Remembrance Day|armistice day',
+      'Day of the Dead|dia de los muertos', 'Graduation', 'Baby shower', 'Oktoberfest', 'Carnival', 'Cinco de Mayo',
+      'Yom Kippur', 'Rosh Hashanah', "St George's Day", "St David's Day", "St Andrew's Day",
+    ],
+    ['Pi Day', 'May the Fourth|star wars day|may the 4th']),
+
+  q('mexican-food', 'Name a Mexican food', 'food', 2,
+    ['Taco', 'Burrito', 'Nachos'],
+    [
+      'Quesadilla', 'Fajitas', 'Enchiladas', 'Guacamole|guac', 'Salsa', 'Churros', 'Tortilla',
+      'Chilli con carne|chili con carne', 'Tamales|tamale', 'Refried beans', 'Chimichanga', 'Tostada', 'Taquitos',
+      'Mole', 'Tortilla chips', 'Pico de gallo', 'Elote|mexican street corn', 'Empanadas', 'Pozole', 'Carnitas',
+      'Tres leches|tres leches cake', 'Queso|chile con queso', 'Al pastor', 'Huevos rancheros', 'Chalupa', 'Flautas',
+      'Ceviche', 'Barbacoa', 'Birria', 'Torta', 'Sopes', 'Horchata',
+    ],
+    // Chapulines are toasted grasshoppers; huitlacoche is a corn fungus eaten as a delicacy.
+    ['Chapulines|grasshoppers', 'Huitlacoche|corn smut']),
+
+  q('fairground-ride', 'Name a fairground ride', 'entertainment', 2,
+    ['Rollercoaster|roller coaster', 'Ferris wheel|big wheel', 'Dodgems|bumper cars'],
+    [
+      'Carousel|merry-go-round|gallopers', 'Waltzer', 'Teacups', 'Log flume', 'Ghost train', 'Helter skelter',
+      'Drop tower|freefall', 'Pirate ship', 'Swing ride|chair swing|chairoplane', 'Haunted house', 'Water slide',
+      'Go-karts|karting', 'Twister', 'Octopus', 'Zipper', 'Tilt-A-Whirl', 'Bungee|reverse bungee', 'Gravitron|rotor',
+      'Scrambler', 'Miniature railway|mini train', 'Big slide', 'Wild mouse', 'River rapids|rapids', 'Top Spin',
+      'Paratrooper', 'Swingboats|swing boat', 'Booster', 'Matterhorn', 'Monorail', 'Bouncy castle',
+    ],
+    ['Cakewalk', 'Steam yachts']),
+
+  q('mountain', 'Name a famous mountain', 'places', 3,
+    ['Mount Everest|everest', 'Kilimanjaro|mount kilimanjaro', 'K2'],
+    [
+      'Ben Nevis', 'Snowdon|yr wyddfa|mount snowdon', 'Mont Blanc', 'Matterhorn', 'Mount Fuji|fuji|fujiyama',
+      'Mount Olympus|olympus', 'Mount Etna|etna', 'Vesuvius|mount vesuvius', 'Table Mountain', 'Denali|mount mckinley',
+      'Mount St Helens|mount saint helens', 'Scafell Pike|scafell', 'Eiger', 'Aconcagua', 'Mount Elbrus|elbrus',
+      'Uluru|ayers rock', 'Sugarloaf Mountain|sugarloaf', 'Mount Kenya', 'Aoraki|mount cook', 'Annapurna',
+      'Mount Ararat|ararat', 'Mount Kosciuszko|kosciuszko', 'Ben Lomond', 'Pen y Fan', 'Slieve Donard',
+      'Mount Whitney', 'Mount Rainier|rainier', 'Pikes Peak', 'Mount Hood', 'Mont Ventoux|ventoux',
+      'Mount Sinai|sinai', 'Kangchenjunga', 'Mount Rushmore|rushmore', 'Lhotse', 'Mount Kailash', "Arthur's Seat",
+    ],
+    // Olympus Mons is on Mars; Mauna Kea is taller than Everest measured from its base on the sea floor.
+    ['Olympus Mons', 'Mauna Kea']),
+
+  q('reptile', 'Name a reptile', 'nature', 3,
+    ['Snake', 'Lizard', 'Crocodile'],
+    [
+      'Turtle', 'Tortoise', 'Alligator', 'Chameleon', 'Iguana', 'Gecko', 'Komodo dragon', 'Python', 'Cobra|king cobra',
+      'Rattlesnake', 'Anaconda', 'Boa constrictor|boa', 'Bearded dragon', 'Terrapin', 'Viper|adder', 'Monitor lizard',
+      'Gila monster', 'Skink', 'Caiman', 'Gharial', 'Mamba|black mamba', 'Frilled lizard', 'Thorny devil', 'Anole',
+      'Horned lizard', 'Sidewinder', 'Grass snake', 'Garter snake', 'Sea turtle|leatherback', 'Basilisk lizard',
+      'Dinosaur',
+    ],
+    // The slow worm is a legless lizard; the tuatara is the last of an ancient reptile order.
+    ['Slow worm|slowworm', 'Tuatara']),
+
+  q('tennis-player', 'Name a famous tennis player', 'sport', 4,
+    ['Roger Federer|federer', 'Serena Williams|serena', 'Rafael Nadal|nadal|rafa'],
+    [
+      'Novak Djokovic|djokovic', 'Andy Murray|murray', 'Venus Williams|venus', 'Emma Raducanu|raducanu',
+      'Carlos Alcaraz|alcaraz', 'Jannik Sinner|sinner', 'Maria Sharapova|sharapova', 'Pete Sampras|sampras',
+      'Andre Agassi|agassi', 'John McEnroe|mcenroe', 'Bjorn Borg|borg', 'Steffi Graf|graf',
+      'Martina Navratilova|navratilova', 'Billie Jean King', 'Naomi Osaka|osaka', 'Coco Gauff|gauff',
+      'Boris Becker|becker', 'Tim Henman|henman', 'Aryna Sabalenka|sabalenka', 'Iga Swiatek|swiatek',
+      'Jimmy Connors|connors', 'Andy Roddick|roddick', 'Arthur Ashe|ashe', 'Chris Evert|evert', 'Monica Seles|seles',
+      'Martina Hingis|hingis', 'Kim Clijsters|clijsters', 'Ivan Lendl|lendl', 'Nick Kyrgios|kyrgios',
+      'Daniil Medvedev|medvedev', 'Rod Laver|laver', 'Virginia Wade', 'Fred Perry', 'Jack Draper|draper',
+      'Ashleigh Barty|ash barty|barty', 'Stan Wawrinka|wawrinka', 'Alexander Zverev|zverev',
+    ],
+    // Wheelchair tennis greats: Vergeer won 470 matches in a row; Hewett has a career Grand Slam.
+    ['Esther Vergeer|vergeer', 'Alfie Hewett|hewett']),
+
+  q('hotel-chain', 'Name a hotel chain', 'brands', 4,
+    ['Hilton', 'Premier Inn', 'Marriott'],
+    [
+      'Holiday Inn', 'Travelodge', 'Hyatt', 'Ritz-Carlton|ritz', 'Best Western', 'Radisson', 'InterContinental',
+      'Sheraton', 'Four Seasons', 'Ibis', 'Novotel', 'Crowne Plaza', 'Hampton Inn|hampton by hilton', 'Days Inn',
+      'Motel 6', 'Comfort Inn', 'DoubleTree', 'Westin', 'Mandarin Oriental', 'Waldorf Astoria', 'Mercure', 'Wyndham',
+      'Ramada', 'La Quinta', 'Embassy Suites', 'Courtyard', 'Shangri-La', 'Fairmont', 'Peninsula', 'W Hotels',
+      'Raffles', 'Accor', 'Hoxton', 'Malmaison', 'Hotel du Vin',
+    ],
+    // OYO grew into one of the world's largest hotel networks; Toyoko Inn runs hundreds of hotels across Japan.
+    ['OYO|oyo rooms', 'Toyoko Inn']),
+
+  q('friends-character', 'Name a character from Friends', 'entertainment', 5,
+    ['Ross|ross geller', 'Rachel|rachel green', 'Joey|joey tribbiani'],
+    [
+      'Chandler|chandler bing', 'Monica|monica geller', 'Phoebe|phoebe buffay', 'Gunther', 'Janice',
+      'Mike|mike hannigan', 'Carol', 'Emily', 'Richard|richard burke', 'Ben', 'Ursula', 'Susan',
+    ],
+    // Marcel is Ross's monkey; Ugly Naked Guy lives across the street.
+    ['Marcel|marcel the monkey', 'Ugly Naked Guy']),
+
+  q('nut', 'Name a type of nut', 'food', 5,
+    ['Peanut|monkey nut', 'Almond', 'Cashew'],
+    ['Walnut', 'Hazelnut|cobnut|filbert', 'Pistachio', 'Brazil nut|brazil', 'Pecan', 'Macadamia', 'Chestnut', 'Pine nut', 'Coconut', 'Acorn'],
+    // Kola nuts flavoured the first colas; candlenuts are so oily they were burned as candles.
+    ['Kola nut|cola nut', 'Candlenut']),
+
+  // ---------------------------------------------------------------- Extra set 3
+  q('toy', 'Name a toy', 'everyday', 1,
+    ['Teddy bear|teddy|soft toy', 'Lego', 'Barbie'],
+    [
+      'Doll', 'Ball', 'Yo-yo', 'Action figure', 'Toy car', 'Hot Wheels', "Rubik's Cube", 'Jigsaw|jigsaw puzzle|puzzle',
+      'Kite', 'Skipping rope|jump rope', 'Spinning top', 'Slinky', 'Train set|toy train', 'Play-Doh|playdough',
+      'Rocking horse', "Doll's house|dollhouse", 'Nerf gun|nerf', 'Scooter', 'Frisbee', 'Marbles',
+      'Water pistol|water gun|squirt gun', 'Etch A Sketch', 'Transformers', 'Furby', 'Tamagotchi', 'Jack-in-the-box',
+      'Fidget spinner', 'Pogo stick', 'Bubbles', 'Hula hoop', 'Remote control car|rc car', 'Kaleidoscope',
+      'Bouncy ball', 'Toy soldiers|army men', 'Beanie Babies', 'Squishmallow', 'Polly Pocket', 'Sylvanian Families|calico critters',
+    ],
+    // Both are in the US National Toy Hall of Fame (2005 and 2008).
+    ['Cardboard box', 'Stick']),
+
+  q('can-fly', 'Name something that can fly', 'everyday', 1,
+    ['Bird', 'Plane|aeroplane|airplane|aircraft|jet', 'Helicopter'],
+    [
+      'Bee|bumblebee', 'Butterfly', 'Kite', 'Drone', 'Rocket', 'Hot air balloon|balloon', 'Bat', 'Fly|housefly',
+      'Superman', 'Dragon', 'Glider', 'Airship|blimp|zeppelin', 'Mosquito', 'Wasp', 'Eagle', 'Owl', 'Fairy',
+      'Witch|broomstick', 'Pigeon', 'Paper aeroplane|paper plane|paper airplane', 'Frisbee', 'Dragonfly', 'Moth',
+      'Ladybird|ladybug', 'Parrot', 'Seagull|gull', 'Duck', 'Peter Pan', 'Jetpack', 'Hang glider', 'Paraglider',
+      'Space shuttle', 'Crow', 'Swan', 'Goose', 'Flying fish', 'Santa|father christmas',
+    ],
+    ['Sycamore seed|helicopter seed|maple seed', 'Dandelion seed|dandelion clock']),
+
+  q('hot-drink', 'Name a hot drink', 'food', 2,
+    ['Tea|cup of tea|cuppa', 'Coffee', 'Hot chocolate|cocoa|hot cocoa'],
+    [
+      'Latte', 'Cappuccino', 'Espresso', 'Green tea', 'Mocha', 'Americano', 'Flat white', 'Chai|chai latte',
+      'Herbal tea|fruit tea', 'Peppermint tea|mint tea', 'Hot water|hot water and lemon', 'Mulled wine|gluhwein',
+      'Horlicks', 'Ovaltine', 'Bovril', 'Hot toddy', 'Macchiato', 'Matcha|matcha latte', 'Earl Grey', 'Chamomile|camomile',
+      'Rooibos|redbush', 'Hot milk|warm milk', 'Irish coffee', 'Cortado', 'Milo', 'Golden milk|turmeric latte', 'Oxo',
+      'Mulled cider', 'Lemsip', 'Pumpkin spice latte', 'Hot Ribena', 'Yerba mate|mate', 'Babyccino', 'Masala chai',
+    ],
+    // Butter tea is drunk in Tibet; salep is a Turkish drink made from orchid roots.
+    ['Butter tea|po cha', 'Salep|sahlab']),
+
+  q('sweets', "Name a sweet or candy that isn't chocolate", 'brands', 2,
+    ['Haribo', 'Skittles', 'Starburst|opal fruits'],
+    [
+      'Jelly Babies', 'Wine Gums', 'Fruit Pastilles', 'Gummy bears|jelly bears', 'Jelly beans|jelly belly',
+      'Lollipop|lolly|chupa chups', 'Maoam', 'Sour Patch Kids', 'Love Hearts', 'Drumstick', 'Refreshers', 'Polo|polo mints',
+      'Tic Tac', 'Mentos', "Werther's Original|werthers", 'Jolly Rancher', 'Twizzlers', 'Nerds', 'Airheads',
+      'Laffy Taffy', 'Warheads', 'Life Savers', 'Swedish Fish', 'Toxic Waste', 'Candy floss|cotton candy',
+      'Parma Violets', 'Black Jacks', 'Fruit Salad', 'Rhubarb and custard', 'Sherbet lemons|sherbet', 'Liquorice|licorice',
+      'Candy cane', 'Marshmallows', 'Toffee', 'Gobstopper|jawbreaker', 'Fudge', 'Rock|seaside rock', 'Humbugs',
+      'Turkish delight', 'Fizzers',
+    ],
+    // Kendal Mint Cake went up Everest in 1953; Pontefract cakes are liquorice sweets from Yorkshire.
+    ['Kendal Mint Cake|mint cake', 'Pontefract cakes']),
+
+  q('star-wars', 'Name a Star Wars character', 'entertainment', 3,
+    ['Darth Vader|vader|anakin skywalker|anakin', 'Luke Skywalker|luke', 'Yoda'],
+    [
+      'Han Solo|han', 'Princess Leia|leia', 'Chewbacca|chewie', 'R2-D2|r2d2', 'C-3PO|c3po',
+      'Obi-Wan Kenobi|obi wan|kenobi', 'Darth Maul|maul', 'Emperor Palpatine|palpatine|the emperor|darth sidious',
+      'Boba Fett', 'Jabba the Hutt|jabba', 'Grogu|baby yoda', 'Kylo Ren', 'Rey', 'BB-8|bb8', 'Stormtrooper',
+      'Lando Calrissian|lando', 'Padmé Amidala|padme', 'Jar Jar Binks|jar jar', 'Mace Windu', 'Qui-Gon Jinn|qui gon',
+      'Count Dooku|dooku', 'General Grievous|grievous', 'Finn', 'Poe Dameron|poe', 'The Mandalorian|din djarin|mando',
+      'Ahsoka Tano|ahsoka', 'Ewok|wicket', 'Admiral Ackbar|ackbar', 'Greedo', 'Grand Moff Tarkin|tarkin', 'Snoke',
+      'Cassian Andor|andor', 'Jyn Erso', 'Captain Phasma|phasma', 'Porg', 'Wedge Antilles',
+    ],
+    // Max Rebo leads the band in Jabba's palace; Salacious Crumb is Jabba's cackling pet.
+    ['Max Rebo', 'Salacious Crumb']),
+
+  q('indian-dish', "Name a dish you'd order at an Indian restaurant", 'food', 3,
+    ['Chicken tikka masala|tikka masala', 'Korma|chicken korma', 'Butter chicken|murgh makhani'],
+    [
+      'Naan|naan bread|nan', 'Onion bhaji|bhaji', 'Poppadoms|poppadum|papadum', 'Biryani', 'Vindaloo', 'Jalfrezi',
+      'Madras', 'Balti', 'Rogan josh', 'Bhuna', 'Samosa', 'Pilau rice|pilau', 'Tandoori chicken|tandoori',
+      'Dal|dhal|daal', 'Saag aloo|saag', 'Bombay potatoes|bombay aloo', 'Pakora', 'Dopiaza', 'Dhansak', 'Pasanda',
+      'Chicken tikka|tikka', 'Aloo gobi', 'Chana masala|chole', 'Palak paneer|saag paneer', 'Paneer tikka', 'Keema',
+      'Chapati|roti', 'Paratha', 'Raita', 'Mango chutney', 'Masala dosa|dosa', 'Mango lassi|lassi', 'Kulfi',
+      'Gulab jamun', 'Chicken 65', 'Lamb chops', 'Puri',
+    ],
+    // Phaal, the hottest curry on the menu, was invented in British curry houses; a kati roll is Kolkata street food.
+    ['Phaal|phall', 'Kati roll|kathi roll']),
+
+  q('desert', 'Name a desert', 'places', 4,
+    ['Sahara|sahara desert', 'Gobi|gobi desert', 'Kalahari|kalahari desert'],
+    [
+      'Mojave|mojave desert|mohave', 'Atacama|atacama desert', 'Arabian Desert|arabian', 'Death Valley',
+      'Sonoran|sonoran desert', 'Thar|thar desert|great indian desert', 'Namib|namib desert',
+      'Great Victoria Desert|great victoria', 'Simpson Desert|simpson', 'Negev|negev desert',
+      'Taklamakan|taklamakan desert|taklimakan', 'Chihuahuan|chihuahuan desert', 'Great Basin|great basin desert',
+      'Patagonian Desert|patagonian', 'Syrian Desert|syrian', 'Karakum|karakum desert|kara kum',
+      'Kyzylkum|kyzylkum desert|kyzyl kum', 'Gibson Desert|gibson', 'Great Sandy Desert|great sandy',
+      'Danakil|danakil desert', 'Wadi Rum', "Rub' al Khali|empty quarter", 'Painted Desert', 'Sinai|sinai desert',
+      'Judean Desert|judean', 'Libyan Desert|libyan', 'Nubian Desert|nubian', 'Tanami|tanami desert',
+      'Black Rock Desert|black rock', 'Dasht-e Kavir|kavir', 'Lut|lut desert|dasht e lut', 'Ténéré|tenere desert',
+      'Colorado Desert', 'Strzelecki Desert|strzelecki', 'Arctic|arctic desert',
+    ],
+    // Antarctica is the largest desert on Earth; Tabernas in Spain is mainland Europe's only desert.
+    ['Antarctica|antarctic desert|antarctic', 'Tabernas|tabernas desert']),
+
+  q('bone', 'Name a bone in the human body', 'everyday', 4,
+    ['Skull|cranium', 'Femur|thigh bone', 'Rib|ribcage|rib cage'],
+    [
+      'Spine|backbone|spinal column', 'Tibia|shin bone', 'Fibula', 'Humerus|funny bone', 'Pelvis|hip bone',
+      'Collarbone|clavicle', 'Kneecap|patella', 'Radius', 'Ulna', 'Jawbone|jaw|mandible', 'Vertebra|vertebrae',
+      'Sternum|breastbone', 'Shoulder blade|scapula', 'Coccyx|tailbone', 'Cheekbone|zygomatic bone', 'Stapes|stirrup',
+      'Metacarpal', 'Metatarsal', 'Phalanges|phalanx|finger bone|toe bone', 'Carpal|wrist bone', 'Tarsal',
+      'Talus|ankle bone', 'Heel bone|calcaneus', 'Sacrum', 'Incus|anvil', 'Malleus|hammer', 'Ilium', 'Ischium',
+      'Scaphoid', 'Nasal bone', 'Maxilla', 'Occipital bone|occipital', 'Parietal bone|parietal', 'Frontal bone',
+      'Temporal bone', 'Sphenoid', 'Ethmoid', 'Pubis',
+    ],
+    // The hyoid is the only bone not joined to another; the fabella is a small bone behind the knee some people have.
+    ['Hyoid|hyoid bone', 'Fabella']),
+
+  q('f1-team', 'Name a Formula 1 team', 'sport', 5,
+    ['Ferrari', 'Mercedes', 'Red Bull'],
+    [
+      'McLaren', 'Williams', 'Aston Martin|racing point|force india', 'Alpine', 'Haas',
+      'Racing Bulls|rb|toro rosso|alphatauri|minardi', 'Audi|sauber|kick sauber|alfa romeo', 'Lotus',
+      'Renault|benetton', 'Jordan', 'Cadillac', 'Brawn GP|brawn',
+    ],
+    // Both are former champion teams: Tyrrell with Jackie Stewart, Brabham with its founder Jack Brabham.
+    ['Tyrrell', 'Brabham']),
+
+  q('muppet', 'Name a character from The Muppet Show', 'entertainment', 5,
+    ['Kermit|kermit the frog', 'Miss Piggy|piggy', 'Fozzie|fozzie bear'],
+    [
+      'Gonzo', 'Animal', 'Swedish Chef', 'Beaker', 'Statler', 'Waldorf', 'Rowlf|rowlf the dog', 'Scooter',
+      'Dr Bunsen Honeydew|bunsen honeydew|bunsen', 'Rizzo|rizzo the rat', 'Sam Eagle|sam the eagle', 'Sweetums',
+    ],
+    ['Uncle Deadly', 'Lew Zealand']),
+
+  // ---------------------------------------------------------------- Extra set 4
+  q('furniture', 'Name a piece of furniture', 'everyday', 1,
+    ['Chair', 'Table', 'Sofa|couch|settee'],
+    [
+      'Bed', 'Wardrobe|armoire', 'Desk', 'Bookcase|bookshelf', 'Stool|bar stool', 'Chest of drawers|drawers|dresser',
+      'Armchair', 'Cupboard|cabinet', 'Bench', 'Coffee table', 'Ottoman|footstool|pouffe', 'Bunk bed', 'Shelf|shelves',
+      'Sideboard', 'Futon', 'Recliner', 'Rocking chair', 'Bean bag', 'Bedside table|nightstand|bedside cabinet',
+      'TV stand|tv unit', 'Dining table', 'Cot|crib', 'Sofa bed', 'Coat stand|hat stand', 'Filing cabinet',
+      'Chaise longue', 'Love seat', 'Highchair', 'Dressing table|vanity', 'Display cabinet', 'Blanket box|trunk',
+      'Hammock', 'Headboard',
+    ],
+    // A whatnot is a Victorian stand of open shelves; a davenport is a writing desk in Britain and a sofa in America.
+    ['Whatnot', 'Davenport']),
+
+  q('forest-animal', 'Name an animal that lives in a forest', 'nature', 2,
+    ['Deer', 'Bear', 'Squirrel'],
+    [
+      'Fox', 'Wolf', 'Owl', 'Rabbit', 'Badger', 'Hedgehog', 'Raccoon', 'Wild boar|boar', 'Moose', 'Woodpecker',
+      'Chipmunk', 'Skunk', 'Porcupine', 'Lynx', 'Elk', 'Beaver', 'Mouse', 'Bat', 'Frog', 'Snake', 'Monkey',
+      'Orangutan', 'Jaguar', 'Gorilla', 'Sloth', 'Tiger', 'Bobcat', 'Pine marten', 'Possum|opossum', 'Weasel', 'Stoat',
+      'Toucan', 'Panda|giant panda', 'Koala', 'Red panda', 'Leopard', 'Cougar|puma|mountain lion', 'Spider',
+    ],
+    // The okapi is a forest giraffe; tree kangaroos climb in the rainforests of New Guinea.
+    ['Okapi', 'Tree kangaroo']),
+
+  q('soup', 'Name a type of soup', 'food', 2,
+    ['Tomato|tomato soup|cream of tomato', 'Chicken noodle|chicken|chicken soup', 'Mushroom|cream of mushroom'],
+    [
+      'Vegetable', 'Minestrone', 'Leek and potato|potato and leek', 'French onion|onion', 'Pea and ham|split pea',
+      'Carrot and coriander', 'Lentil', 'Butternut squash|squash', 'Broccoli and stilton|broccoli', 'Clam chowder|chowder',
+      'Gazpacho', 'Miso', 'Pho', 'Ramen', 'Borscht|beetroot soup', 'Oxtail', 'Scotch broth', 'Cock-a-leekie', 'Gumbo',
+      'Lobster bisque|bisque', 'Mulligatawny', 'Wonton', 'Bouillabaisse', 'Cullen skink', 'Matzo ball', 'Pumpkin',
+      'Tom yum', 'Hot and sour', 'Laksa', 'Chicken and sweetcorn', 'Goulash', 'Potato', 'Beef and barley',
+    ],
+    // Bird's nest soup is made from swiftlet nests; mock turtle soup gave Alice in Wonderland its Mock Turtle.
+    ["Bird's nest soup|birds nest", 'Mock turtle|mock turtle soup']),
+
+  q('superpower', 'Name a superpower', 'entertainment', 2,
+    ['Flying|flight|fly', 'Invisibility|invisible|being invisible', 'Super strength|strength'],
+    [
+      'Teleportation|teleport', 'Mind reading|telepathy|reading minds', 'Super speed|speed', 'X-ray vision',
+      'Time travel', 'Shape-shifting|shapeshifting', 'Laser eyes|heat vision|laser vision', 'Healing',
+      'Immortality|living forever', 'Telekinesis|moving things with your mind', 'Invincibility|invulnerability',
+      'Breathing underwater|water breathing', 'Ice powers', 'Fire powers|fire|pyrokinesis', 'Mind control',
+      'Stretching|elasticity', 'Shrinking', 'Weather control', 'Night vision', 'Wall crawling|climbing walls',
+      'Super hearing', 'Regeneration', 'Electricity|lightning', 'Magnetism', 'Force field', 'Duplication|cloning',
+      'Spider-sense', 'Talking to animals', 'Stopping time|freezing time', 'Super intelligence|genius',
+      'Web slinging|webs', 'Magic', 'Seeing the future|precognition',
+    ],
+    // Batman's only "power" is his fortune; Superman really had super-ventriloquism in 1950s comics.
+    ['Being rich|money|wealth', 'Super ventriloquism']),
+
+  q('island', 'Name an island', 'places', 3,
+    ['Hawaii', 'Jamaica', 'Ibiza'],
+    [
+      'Isle of Wight', 'Majorca|mallorca', 'Tenerife', 'Bali', 'Iceland', 'Ireland', 'Great Britain|britain', 'Sicily',
+      'Crete', 'Cyprus', 'Malta', 'Madagascar', 'Greenland', 'Barbados', 'Cuba', 'Isle of Man', 'Sardinia', 'Corsica',
+      'Santorini', 'Mykonos', 'Corfu', 'Tasmania', 'Sri Lanka', 'Lanzarote', 'Gran Canaria', 'Fiji', 'Zanzibar',
+      'Borneo', 'Bermuda', 'Long Island', 'Manhattan', 'Anglesey', 'Skye|isle of skye', 'Jersey', 'Guernsey', 'Rhodes',
+      'Phuket', 'Capri', 'Easter Island', 'Alcatraz',
+    ],
+    // Lindisfarne is cut off by the tide twice a day; Bouvet Island is the most remote island on Earth.
+    ['Lindisfarne|holy island', 'Bouvet Island|bouvet']),
+
+  q('streaming-service', 'Name a streaming service', 'brands', 3,
+    ['Netflix', 'Disney+|disney plus', 'Amazon Prime Video|amazon prime|prime video|prime'],
+    [
+      'YouTube', 'Spotify', 'Apple TV|apple tv plus', 'Hulu', 'HBO Max|max|hbo', 'Paramount Plus|paramount', 'Peacock',
+      'NOW|now tv', 'BBC iPlayer|iplayer', 'ITVX|itv hub', 'Channel 4|all 4', 'Twitch', 'Crunchyroll', 'Tubi',
+      'Pluto TV', 'Discovery+|discovery plus', 'Sky Go', 'Apple Music', 'Amazon Music', 'Deezer', 'Tidal', 'SoundCloud',
+      'Pandora', 'Mubi', 'Shudder', 'DAZN', 'ESPN+|espn plus', 'BritBox', 'Plex', 'Sling|sling tv', 'Fubo|fubotv', 'Kick',
+    ],
+    // Quibi launched in 2020 and shut six months later; Napster came back as a legal streaming service.
+    ['Quibi', 'Napster']),
+
+  q('gemstone', 'Name a gemstone', 'nature', 4,
+    ['Diamond', 'Ruby', 'Emerald'],
+    [
+      'Sapphire', 'Amethyst', 'Pearl', 'Opal', 'Topaz', 'Jade', 'Garnet', 'Aquamarine', 'Turquoise', 'Onyx', 'Peridot',
+      'Citrine', 'Tanzanite', 'Moonstone', 'Lapis lazuli|lapis', "Tiger's eye", 'Amber', 'Jasper', 'Quartz|rose quartz',
+      'Coral', 'Malachite', 'Obsidian', 'Agate', 'Tourmaline', 'Zircon', 'Alexandrite', 'Spinel', 'Bloodstone',
+      'Morganite', 'Jet', 'Kunzite', 'Beryl', 'Carnelian', 'Iolite', 'Sunstone',
+    ],
+    // Painite was once the rarest mineral known; ammolite is made from fossilised ammonite shells.
+    ['Painite', 'Ammolite']),
+
+  q('us-president', 'Name a US president', 'people', 4,
+    ['Abraham Lincoln|lincoln|abe lincoln', 'Donald Trump|trump', 'George Washington|washington'],
+    [
+      'Barack Obama|obama', 'Joe Biden|biden', 'John F. Kennedy|jfk|kennedy|john kennedy', 'Bill Clinton|clinton',
+      'George W. Bush|bush|george bush|dubya', 'Ronald Reagan|reagan', 'Franklin D. Roosevelt|fdr|franklin roosevelt',
+      'Theodore Roosevelt|teddy roosevelt', 'Thomas Jefferson|jefferson', 'Richard Nixon|nixon',
+      'Jimmy Carter|carter', 'Dwight D. Eisenhower|eisenhower|ike', 'Harry S. Truman|truman', 'Andrew Jackson|jackson',
+      'John Adams|adams', 'Lyndon B. Johnson|lbj|lyndon johnson', 'George H. W. Bush|george hw bush|bush senior',
+      'Gerald Ford|ford', 'James Madison|madison', 'Ulysses S. Grant|grant', 'Woodrow Wilson|wilson',
+      'James Monroe|monroe', 'John Quincy Adams', 'Calvin Coolidge|coolidge', 'Herbert Hoover|hoover',
+      'William McKinley|mckinley', 'William Howard Taft|taft', 'Grover Cleveland|cleveland', 'James K. Polk|polk',
+      'Andrew Johnson', 'Martin Van Buren|van buren', 'James Buchanan|buchanan', 'Warren G. Harding|harding',
+      'Rutherford B. Hayes|hayes', 'Zachary Taylor', 'Chester A. Arthur|chester arthur', 'James A. Garfield|garfield',
+      'Benjamin Harrison|harrison', 'Franklin Pierce|pierce', 'John Tyler|tyler',
+    ],
+    // William Henry Harrison served 31 days; Millard Fillmore is famously the most forgotten president.
+    ['William Henry Harrison', 'Millard Fillmore|fillmore']),
+
+  q('star-sign', 'Name a star sign', 'everyday', 5,
+    ['Leo', 'Scorpio', 'Gemini'],
+    ['Aries', 'Virgo', 'Cancer', 'Libra', 'Sagittarius', 'Taurus', 'Capricorn', 'Aquarius', 'Pisces'],
+    // The sun also passes through Ophiuchus, the "13th sign" of the zodiac.
+    ['Ophiuchus']),
+
+  q('toy-story', 'Name a character from Toy Story', 'entertainment', 5,
+    ['Woody|sheriff woody', 'Buzz Lightyear|buzz', 'Jessie'],
+    [
+      'Mr Potato Head|potato head', 'Rex', 'Slinky|slinky dog', 'Hamm', 'Bo Peep|bo', 'Bullseye', 'Andy',
+      'Lotso|lotso huggin bear', 'Sid', 'Aliens|little green men', 'Zurg|emperor zurg', 'Forky',
+    ],
+    // Wheezy is the squeakless penguin; Stinky Pete is the Prospector in Toy Story 2.
+    ['Wheezy', 'Stinky Pete|the prospector']),
+
+  // ---------------------------------------------------------------- Extra set 5
+  q('chore', 'Name a household chore', 'everyday', 1,
+    [
+      'Washing up|doing the dishes|dishes|washing the dishes', 'Hoovering|vacuuming|hoover|vacuum',
+      'Laundry|washing|doing the washing|washing clothes',
+    ],
+    [
+      'Dusting', 'Ironing', 'Cooking', 'Taking out the bins|bins|taking out the trash|trash|rubbish', 'Making the bed',
+      'Mopping', 'Tidying|tidying up|cleaning up', 'Sweeping', 'Cleaning the toilet|toilet', 'Cleaning the bathroom',
+      'Mowing the lawn|mowing|cutting the grass', 'Gardening', 'Walking the dog', 'Food shopping|shopping|grocery shopping',
+      'Cleaning the windows|windows', 'Feeding the pets|feeding the cat|feeding the dog', 'Washing the car',
+      'Changing the sheets|changing the bed', 'Emptying the dishwasher|loading the dishwasher|unloading the dishwasher',
+      'Folding clothes|folding laundry|putting clothes away', 'Wiping the table|wiping surfaces',
+      'Setting the table|laying the table', 'Cleaning the oven', 'Weeding', 'Recycling', 'Polishing',
+      'Hanging out the washing|hanging the washing', 'Decluttering', 'Cleaning the fridge', 'Scrubbing',
+      'Cleaning the gutters|gutters', 'Raking leaves',
+    ],
+    ['Descaling the kettle|descaling', 'Defrosting the freezer|defrosting']),
+
+  q('nursery-rhyme', 'Name a nursery rhyme', 'entertainment', 2,
+    ['Twinkle Twinkle Little Star|twinkle twinkle', 'Humpty Dumpty', 'Baa Baa Black Sheep'],
+    [
+      'Mary Had a Little Lamb', 'Incy Wincy Spider|itsy bitsy spider', 'Jack and Jill', 'Hickory Dickory Dock',
+      'Old MacDonald|old macdonald had a farm|old mcdonald', 'Row Row Row Your Boat', 'The Wheels on the Bus',
+      'Hey Diddle Diddle', 'Little Miss Muffet', 'London Bridge Is Falling Down|london bridge',
+      "Ring a Ring o' Roses|ring around the rosie", 'Three Blind Mice', 'Little Bo Peep', 'Pop Goes the Weasel',
+      'Sing a Song of Sixpence', 'Polly Put the Kettle On', 'The Grand Old Duke of York|duke of york',
+      'Oranges and Lemons', 'Old King Cole', 'Ding Dong Bell', 'Hot Cross Buns', 'Rock-a-bye Baby|hush a bye baby',
+      'Little Jack Horner', 'Mary Mary Quite Contrary', 'Pat-a-cake', 'Georgie Porgie', 'Little Boy Blue',
+      'Doctor Foster', 'This Little Piggy', 'Old Mother Hubbard', 'Peter Piper', 'The Muffin Man', 'Wee Willie Winkie',
+      'Jack Be Nimble', 'Five Little Ducks', 'Hush Little Baby',
+    ],
+    ['Solomon Grundy', 'Goosey Goosey Gander']),
+
+  q('phobia', 'Name something people are scared of', 'everyday', 2,
+    ['Spiders', 'Heights', 'Snakes'],
+    [
+      'The dark|darkness', 'Clowns', 'Needles|injections', 'Death|dying', 'Flying', 'Dentist', 'Public speaking',
+      'Sharks', 'Deep water|drowning', 'Ghosts', 'Small spaces|enclosed spaces|claustrophobia', 'Dogs', 'Wasps', 'Bees',
+      'Thunder|thunderstorms|lightning', 'Failure', 'Being alone|loneliness', 'Rats', 'Blood', 'Crowds', 'Germs',
+      'Birds', 'Mice', 'Holes|trypophobia', 'Moths', 'Doctors', 'Lifts|elevators', 'Exams|tests', 'Commitment',
+      'Dolls', 'Insects|bugs', 'Fire', 'Monsters', 'Zombies', 'Being sick|vomit', 'Cockroaches', 'Getting old',
+      'Rejection', 'The unknown', 'Bats',
+    ],
+    // Hippopotomonstrosesquippedaliophobia and arachibutyrophobia are both real, if jokey, phobia names.
+    ['Long words|hippopotomonstrosesquippedaliophobia', 'Peanut butter sticking to the roof of your mouth|arachibutyrophobia']),
+
+  q('day-out', 'Name somewhere you might go on a day out', 'places', 2,
+    ['Zoo', 'Beach|seaside', 'Theme park|amusement park'],
+    [
+      'Cinema|movies', 'Museum', 'Park', 'Aquarium', 'Shopping centre|mall|shopping mall', 'Castle',
+      'Farm|petting farm|city farm', 'Bowling|bowling alley', 'Restaurant', 'Safari park|wildlife park', 'Water park',
+      'Funfair|fair|fairground', 'Stately home', 'Countryside', 'Lake', 'Woods|forest', 'Mountains', 'Art gallery|gallery',
+      'Theatre|theater', 'Concert', 'Football match|football game', 'Ice rink|ice skating', 'Trampoline park', 'Soft play',
+      'Swimming pool|swimming|pool', 'Escape room', 'Pub', 'Garden centre', 'Mini golf|crazy golf|adventure golf',
+      'Go-karting', 'Botanical gardens', 'Waterfall', 'Festival', 'Pier', 'Picnic', 'London', 'Paris', 'Climbing wall',
+    ],
+    // Both are real British attractions: model villages, and the Derwent Pencil Museum in Keswick.
+    ['Model village', 'Pencil museum']),
+
+  q('band', 'Name a famous band', 'entertainment', 3,
+    ['The Beatles', 'Queen', 'Coldplay'],
+    [
+      'The Rolling Stones|stones', 'ABBA', 'One Direction|1d', 'Oasis', 'Little Mix', 'BTS', 'Spice Girls', 'Take That',
+      'U2', 'Arctic Monkeys', 'Nirvana', 'Led Zeppelin', 'Pink Floyd', 'AC/DC|acdc', 'Metallica',
+      "Guns N' Roses|guns and roses", 'Maroon 5', 'Imagine Dragons', 'Fleetwood Mac', 'The Who', 'Linkin Park',
+      'Green Day', 'Westlife', 'McFly', 'The Killers', 'Radiohead', 'Blur', 'Red Hot Chili Peppers|rhcp', 'Bon Jovi',
+      'The Jackson 5|jackson five', 'Bee Gees', "Destiny's Child", 'Blackpink', 'Girls Aloud', 'Black Sabbath',
+      'Iron Maiden', 'Foo Fighters', 'Muse', 'Busted', 'The Beach Boys',
+    ],
+    // Gorillaz are a cartoon band; The Wombles had real top-ten hits in the 1970s.
+    ['Gorillaz', 'The Wombles']),
+
+  q('chinese-takeaway', 'Name a dish from a Chinese takeaway', 'food', 3,
+    ['Sweet and sour chicken|sweet and sour|sweet and sour pork', 'Chow mein|chicken chow mein', 'Egg fried rice|fried rice'],
+    [
+      'Spring rolls', 'Crispy duck|crispy aromatic duck|duck pancakes', 'Prawn crackers', 'Chicken balls',
+      'Kung pao chicken|kung po chicken', 'Chop suey', 'Dumplings|dim sum', 'Wonton', 'Orange chicken',
+      "General Tso's chicken|general tsos", 'Beef in black bean sauce|black bean beef', 'Sesame prawn toast|prawn toast',
+      'Singapore noodles', 'Salt and pepper chips', 'Salt and pepper chicken', 'Chicken satay|satay',
+      'Char siu|char siu pork|bbq pork', 'Peking duck', 'Hot and sour soup', 'Crispy chilli beef|crispy shredded beef',
+      'Lo mein', 'Egg rolls', 'Fortune cookies', 'Bao|bao buns', 'Mapo tofu', 'Egg foo young|egg fu yung',
+      'Curry sauce|chinese curry', 'Chicken and cashew|cashew chicken', 'Spare ribs|ribs', 'Sweet chilli chicken',
+      'Lemon chicken', 'Honey chilli chicken', 'Chicken and sweetcorn soup', 'Beef and broccoli',
+    ],
+    // Takeaway "crispy seaweed" is usually shredded spring greens; bang bang chicken is a Sichuan cold dish.
+    ['Crispy seaweed|seaweed', 'Bang bang chicken']),
+
+  q('simpsons', 'Name a character from The Simpsons', 'entertainment', 4,
+    ['Homer|homer simpson', 'Bart|bart simpson', 'Marge|marge simpson'],
+    [
+      'Lisa|lisa simpson', 'Maggie|maggie simpson', 'Mr Burns|burns|montgomery burns', 'Ned Flanders|flanders|ned',
+      'Moe|moe szyslak', 'Krusty|krusty the clown', 'Milhouse', 'Apu', 'Smithers|waylon smithers', 'Barney|barney gumble',
+      'Ralph Wiggum|ralph', 'Chief Wiggum|wiggum|clancy wiggum', 'Principal Skinner|skinner', 'Nelson|nelson muntz',
+      'Sideshow Bob', 'Grandpa Simpson|grandpa|abe simpson', 'Patty', 'Selma', 'Comic Book Guy',
+      'Groundskeeper Willie|willie', 'Otto', 'Mrs Krabappel|edna krabappel|krabappel', 'Lenny', 'Carl', 'Itchy',
+      'Scratchy', "Santa's Little Helper", 'Snowball', 'Martin Prince|martin', 'Dr Hibbert|hibbert',
+      'Mayor Quimby|quimby', 'Professor Frink|frink', 'Kang', 'Kodos', 'Duffman', 'Fat Tony', 'Troy McClure',
+      'Hans Moleman', 'Superintendent Chalmers|chalmers', 'Disco Stu',
+    ],
+    // Jebediah Springfield founded the town; Sideshow Mel is Krusty's bone-haired sidekick.
+    ['Jebediah Springfield', 'Sideshow Mel']),
+
+  q('boxer', 'Name a famous boxer', 'sport', 4,
+    ['Muhammad Ali|ali|cassius clay', 'Mike Tyson|tyson', 'Anthony Joshua|joshua|aj'],
+    [
+      'Tyson Fury|fury', 'Floyd Mayweather|mayweather', 'Manny Pacquiao|pacquiao', 'Rocky Marciano|marciano|rocky',
+      'Joe Frazier|frazier', 'George Foreman|foreman', 'Sugar Ray Leonard', 'Sugar Ray Robinson', 'Lennox Lewis',
+      'Frank Bruno|bruno', 'Amir Khan', 'Canelo Álvarez|canelo', 'Oleksandr Usyk|usyk', 'Deontay Wilder|wilder',
+      'Evander Holyfield|holyfield', 'Joe Louis', 'Jake Paul', 'Chris Eubank', 'Nigel Benn', 'Prince Naseem|naseem hamed',
+      'Ricky Hatton|hatton', 'Carl Froch|froch', 'Joe Calzaghe|calzaghe', 'Katie Taylor', 'Nicola Adams',
+      'Claressa Shields', 'Gennady Golovkin|golovkin|ggg', 'Wladimir Klitschko|klitschko', 'Vitali Klitschko',
+      'Oscar De La Hoya|de la hoya', 'Marvin Hagler|marvelous marvin hagler', 'Roberto Durán|duran', 'Jack Dempsey',
+      'Thomas Hearns', 'Barry McGuigan', 'Henry Cooper', 'Terence Crawford', 'KSI',
+    ],
+    // Jack Johnson was the first Black world heavyweight champion (1908); Daniel Mendoza was champion in the 1790s.
+    ['Jack Johnson', 'Daniel Mendoza|mendoza']),
+
+  q('winter-olympic-sport', 'Name a sport in the Winter Olympics', 'sport', 5,
+    ['Skiing|alpine skiing|downhill|slalom', 'Ice hockey', 'Figure skating|ice skating|skating'],
+    [
+      'Snowboarding', 'Curling', 'Bobsleigh|bobsled', 'Speed skating', 'Luge', 'Skeleton', 'Ski jumping', 'Biathlon',
+      'Cross-country skiing|nordic skiing', 'Freestyle skiing|moguls|aerials|ski cross', 'Short track',
+      'Nordic combined',
+    ],
+    // Ski mountaineering made its Olympic debut at Milan Cortina 2026.
+    ['Ski mountaineering|skimo']),
+
+  q('kardashian', 'Name a member of the Kardashian-Jenner family', 'people', 5,
+    ['Kim|kim kardashian', 'Kylie|kylie jenner', 'Khloé|khloe kardashian'],
+    [
+      'Kourtney|kourtney kardashian', 'Kendall|kendall jenner', 'Kris|kris jenner', 'Rob|rob kardashian',
+      'Caitlyn|caitlyn jenner|bruce jenner', 'North|north west', 'Robert Kardashian', 'Stormi', 'Mason|mason disick',
+      'Penelope|penelope disick', 'True|true thompson', 'Saint|saint west',
+    ],
+    // Chicago is Kim's younger daughter; Brody Jenner is Caitlyn's son.
+    ['Chicago|chicago west', 'Brody Jenner']),
+
+  // ---------------------------------------------------------------- Extra set 6
+  q('garden', 'Name something you find in a garden', 'everyday', 2,
+    ['Flowers', 'Grass|lawn', 'Trees'],
+    [
+      'Shed', 'Plants', 'Bench|garden bench', 'Gnome|garden gnome', 'Pond', 'Fence', 'Hose|hosepipe',
+      'Lawnmower|mower', 'Bird feeder|bird table', 'Swing', 'Trampoline', 'Barbecue|bbq|grill', 'Patio', 'Greenhouse',
+      'Wheelbarrow', 'Watering can', 'Weeds', 'Bushes|hedge|shrubs', 'Worms', 'Snails|slugs', 'Bees', 'Birds', 'Rake',
+      'Spade|shovel', 'Washing line|clothesline', 'Compost heap|compost', 'Vegetable patch|vegetables', 'Path', 'Gate',
+      'Garden furniture|table and chairs', 'Fountain', 'Hot tub', 'Paddling pool', 'Statue', 'Bird bath', 'Butterflies',
+      'Hedgehog', 'Sundial', 'Rocks|stones', 'Leaves',
+    ],
+    // A ha-ha is a sunken wall that keeps livestock out without blocking the view; a folly is a purely decorative building.
+    ['Ha-ha|haha', 'Folly']),
+
+  q('stripes', 'Name something that has stripes', 'everyday', 2,
+    ['Zebra', 'Tiger', 'Bee|bumblebee'],
+    [
+      'Candy cane', 'Zebra crossing|crosswalk', 'Barcode', 'American flag|us flag|stars and stripes', 'Referee shirt|referee',
+      'Wasp', 'Skunk', "Barber's pole|barber pole", 'Deckchair', 'Humbug', 'Football shirt|football kit',
+      'Pyjamas|pajamas', 'Tabby cat|tabby', 'Clownfish', 'Ring-tailed lemur|lemur', 'Badger', 'Chipmunk', 'Raccoon',
+      'Prison uniform', 'Jumper|sweater', 'Tie', 'Breton top|sailor top', 'Road markings', 'Rugby shirt', 'Toothpaste',
+      'Scarf', 'Socks', 'Coral snake', 'Tiger shark', 'Rainbow', 'Beach towel', 'Awning', 'Mackerel',
+    ],
+    // Jupiter's cloud bands are its stripes; a sergeant wears three stripes on each sleeve.
+    ['Jupiter', 'Sergeant']),
+
+  q('party-game', 'Name a party game', 'entertainment', 2,
+    ['Musical chairs', 'Pass the parcel', 'Pin the tail on the donkey|pin the tail'],
+    [
+      'Musical statues', 'Hide and seek', 'Charades', 'Twister', 'Musical bumps', 'Sleeping lions|dead fish|dead lions',
+      'Truth or dare', 'Spin the bottle', 'Limbo', 'Piñata', 'Simon says', 'Duck duck goose', 'Hot potato', 'Sardines',
+      'Wink murder|murder in the dark', 'Bobbing for apples|apple bobbing', 'Treasure hunt|scavenger hunt', 'Karaoke',
+      'Pictionary', 'Heads Up', 'Never have I ever', 'Egg and spoon race', 'Sack race', 'Three-legged race', 'Tag|tig|it',
+      'Mafia|werewolf', 'Two truths and a lie', 'Would you rather', 'Chinese whispers|telephone|broken telephone',
+      'Who am I|post-it note game', 'Hangman', 'Corners', "Grandmother's footsteps|what's the time mr wolf",
+    ],
+    // The chocolate game: roll a six, then eat a bar with a knife and fork while wearing a hat, scarf and gloves.
+    ['Chocolate game|chocolate dice game', 'Squeak piggy squeak']),
+
+  q('biscuit', 'Name a biscuit or cookie', 'food', 2,
+    ['Digestive|chocolate digestive', 'Chocolate chip cookie|chocolate chip|choc chip cookie', 'Oreo'],
+    [
+      'Custard cream', 'Bourbon', 'Jammie Dodger', 'Hobnob', 'Rich Tea', 'Shortbread', 'Ginger nut|ginger snap|gingersnap',
+      'Jaffa Cake', 'Party Ring', 'Fig roll', 'Pink wafer|wafer', 'Malted milk', 'Nice', 'Penguin', 'Club', 'Chips Ahoy',
+      'Nutter Butter', 'Snickerdoodle', 'Oatmeal raisin|oat and raisin', 'Graham cracker', 'Biscoff|lotus biscoff',
+      'Garibaldi', 'Wagon Wheel', "Tunnock's caramel wafer|caramel wafer", 'Fig Newton', 'Animal crackers', 'Milano',
+      'Thin Mints', 'Macaron', 'Florentine', 'Amaretti', 'Biscotti', 'Gingerbread|gingerbread man',
+      'Ladyfingers|sponge fingers|savoiardi', 'Peanut butter cookie', 'Fortune cookie', 'Bourbon cream', 'Viennese whirl',
+    ],
+    // Hardtack (ship's biscuit) fed sailors for centuries; the Bath Oliver was invented by an 18th-century doctor.
+    ["Hardtack|ship's biscuit", 'Bath Oliver']),
+
+  q('dance', 'Name a type of dance', 'entertainment', 3,
+    ['Salsa', 'Ballet', 'Tango'],
+    [
+      'Waltz', 'Hip hop', 'Breakdancing|breaking|breakdance', 'Tap|tap dancing', 'Cha-cha|cha cha cha', 'Foxtrot', 'Samba',
+      'Rumba', 'Jive', 'Charleston', 'Disco', 'Line dancing', 'Irish dancing|riverdance', 'Flamenco', 'Ballroom',
+      'Contemporary', 'Jazz', 'Macarena', 'Floss', 'Twist', 'Conga', 'Limbo', 'Belly dancing', 'Paso doble', 'Quickstep',
+      'Swing', 'Lindy hop', 'Moonwalk', 'Zumba', 'Bollywood', 'Morris dancing', 'Ceilidh', 'Square dance', 'Hula', 'Polka',
+      'Highland dancing|highland fling', 'Can-can|cancan', 'Krumping', 'Street dance',
+    ],
+    // The haka is a Maori war dance; dabke is a line dance from the Levant.
+    ['Haka', 'Dabke']),
+
+  q('author', 'Name a famous author', 'people', 3,
+    ['J. K. Rowling|jk rowling|rowling', 'William Shakespeare|shakespeare', 'Roald Dahl|dahl'],
+    [
+      'Charles Dickens|dickens', 'Jane Austen|austen', 'Stephen King', 'Agatha Christie', 'J. R. R. Tolkien|tolkien',
+      'George Orwell|orwell', 'Mark Twain', 'David Walliams|walliams', 'Ernest Hemingway|hemingway', 'Enid Blyton|blyton',
+      'C. S. Lewis|cs lewis', 'Dr Seuss|seuss', 'Charlotte Brontë|bronte', 'Emily Brontë', 'Leo Tolstoy|tolstoy',
+      'F. Scott Fitzgerald|fitzgerald', 'Oscar Wilde', 'Lewis Carroll', 'Mary Shelley', 'Jacqueline Wilson',
+      'Julia Donaldson', 'Beatrix Potter', 'Edgar Allan Poe|poe', 'Harper Lee', 'Virginia Woolf', 'Homer',
+      'Arthur Conan Doyle|conan doyle', 'Terry Pratchett|pratchett', 'John Steinbeck|steinbeck', 'Maya Angelou',
+      'Rick Riordan', 'Suzanne Collins', 'Michael Morpurgo', 'Dan Brown', 'Toni Morrison', 'Jeff Kinney',
+      'Margaret Atwood', 'George R. R. Martin|grrm', 'Anne Frank', 'Victor Hugo',
+    ],
+    // Barbara Cartland wrote over 700 novels; Roger Hargreaves created the Mr Men.
+    ['Barbara Cartland', 'Roger Hargreaves']),
+
+  q('theme-park', 'Name a theme park', 'places', 4,
+    ['Disneyland|disney world|walt disney world|disneyland paris|disney', 'Alton Towers', 'Universal Studios|universal'],
+    [
+      'Thorpe Park', 'Legoland', 'Blackpool Pleasure Beach|pleasure beach', 'Chessington|chessington world of adventures',
+      'Six Flags', 'Drayton Manor', 'Paultons Park|peppa pig world', 'SeaWorld', 'Busch Gardens', 'Cedar Point',
+      "Knott's Berry Farm", 'PortAventura', 'Efteling', 'Europa-Park', 'Phantasialand', 'Tivoli Gardens|tivoli',
+      'Dollywood', 'Flamingo Land', 'Fantasy Island', 'Gardaland', 'Liseberg', 'Parc Astérix|asterix park',
+      'Puy du Fou', 'Epcot', 'Magic Kingdom', 'Ferrari World', 'Lightwater Valley', 'Oakwood', "Gulliver's World",
+      'Dreamland', 'Coney Island', 'Hersheypark', 'Kings Island', 'Warner Bros. Movie World|movie world', 'Lotte World',
+      'Everland', 'Adventure Island', 'Wonderland',
+    ],
+    // Diggerland lets visitors drive real diggers; Dismaland was Banksy's 2015 "bemusement park".
+    ['Diggerland', 'Dismaland']),
+
+  q('explorer', 'Name a famous explorer', 'people', 4,
+    ['Christopher Columbus|columbus', 'Captain Cook|james cook', 'Marco Polo'],
+    [
+      'Neil Armstrong|armstrong', 'Ferdinand Magellan|magellan', 'Vasco da Gama|da gama', 'Roald Amundsen|amundsen',
+      'Robert Falcon Scott|captain scott|scott of the antarctic', 'Ernest Shackleton|shackleton',
+      'David Livingstone|livingstone|dr livingstone', 'Edmund Hillary|hillary', 'Lewis and Clark|meriwether lewis|william clark',
+      'Leif Erikson|leif ericson', 'Francis Drake|drake|sir francis drake', 'Walter Raleigh|raleigh', 'Hernán Cortés|cortes',
+      'Francisco Pizarro|pizarro', 'Henry Hudson', 'Zheng He', 'John Cabot|cabot', 'Amerigo Vespucci|vespucci',
+      'Jacques Cartier', 'Samuel de Champlain|champlain', 'Bear Grylls', 'Ranulph Fiennes', 'Tenzing Norgay|tenzing',
+      'Amelia Earhart|earhart', 'Yuri Gagarin|gagarin', 'Buzz Aldrin|aldrin', 'Jacques Cousteau|cousteau',
+      'Henry Morton Stanley', 'Robert Peary|peary', 'Matthew Henson', 'Ponce de León', 'Abel Tasman|tasman',
+      'Mungo Park', 'Erik the Red', 'Gertrude Bell',
+    ],
+    // Dora is the most famous explorer many children know; Ibn Battuta travelled about 75,000 miles in the 1300s.
+    ['Dora the Explorer|dora', 'Ibn Battuta']),
+
+  q('bird-of-prey', 'Name a bird of prey', 'nature', 5,
+    ['Eagle|golden eagle|bald eagle', 'Owl|barn owl', 'Hawk'],
+    [
+      'Falcon|peregrine|peregrine falcon', 'Vulture', 'Kestrel', 'Buzzard', 'Osprey', 'Kite|red kite', 'Condor',
+      'Harrier', 'Sparrowhawk', 'Secretary bird', 'Goshawk',
+    ],
+    // A merlin is a small falcon; the lammergeier (bearded vulture) lives mostly on bones.
+    ['Merlin', 'Lammergeier|bearded vulture']),
+
+  q('land-country', "Name a country with 'land' in its name", 'places', 5,
+    ['Ireland', 'Finland', 'Poland'],
+    [
+      'Iceland', 'Scotland', 'England', 'Switzerland', 'New Zealand', 'Netherlands|holland', 'Thailand', 'Greenland',
+      'Northern Ireland', 'Swaziland',
+    ],
+    // "Islands" contains "land".
+    ['Solomon Islands', 'Marshall Islands']),
 ];
 
 // Day schedule: each day is 10 question ids, easy to hard.
@@ -824,6 +1571,35 @@ export const DAYS = [
   ],
 ];
 
+// Extra daily-shaped sets for a second or third run on the same day. Same shape as a DAYS set
+// (1-4 easy, 5-8 medium, 9-10 brutal); never in DAYS or ENDLESS.
+export const EXTRA_SETS = [
+  [
+    'pet', 'condiment', 'christmas-tree', 'water-sport', 'pokemon',
+    'airline', 'river', 'royal-family', 'planet', 'roald-dahl-book',
+  ],
+  [
+    'room', 'celebration', 'mexican-food', 'fairground-ride', 'mountain',
+    'reptile', 'tennis-player', 'hotel-chain', 'friends-character', 'nut',
+  ],
+  [
+    'toy', 'can-fly', 'hot-drink', 'sweets', 'star-wars',
+    'indian-dish', 'desert', 'bone', 'f1-team', 'muppet',
+  ],
+  [
+    'furniture', 'forest-animal', 'soup', 'superpower', 'island',
+    'streaming-service', 'gemstone', 'us-president', 'star-sign', 'toy-story',
+  ],
+  [
+    'chore', 'nursery-rhyme', 'phobia', 'day-out', 'band',
+    'chinese-takeaway', 'simpsons', 'boxer', 'winter-olympic-sport', 'kardashian',
+  ],
+  [
+    'garden', 'stripes', 'party-game', 'biscuit', 'dance',
+    'author', 'theme-park', 'explorer', 'bird-of-prey', 'land-country',
+  ],
+];
+
 // Endless mode pool: never scheduled in DAYS, so endless cannot spoil a daily run.
 export const ENDLESS = [
   'kitchen-item', 'body-part', 'school-subject', 'shape', 'vehicle',
@@ -837,3 +1613,6 @@ export const ENDLESS = [
 ];
 
 export const LAUNCH_DATE = '2026-12-27';
+
+// Daily schedule: the original three days, then the six extra sets. Cycles every SCHEDULE.length days.
+export const SCHEDULE = [...DAYS, ...EXTRA_SETS];

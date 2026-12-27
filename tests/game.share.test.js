@@ -72,3 +72,16 @@ test('endless cleared ends with a sunrise', () => {
   assert.equal(shareText({ summary: endless(['side'], 'cleared') }),
     'Detour Endless\n🟩🌅\n1 safe in a row · 0★');
 });
+
+test('redemption share has its own title and no percentile or streak', () => {
+  const s = { ...daily(['close', 'side', 'secret'], 'gridlocked'), mode: 'redemption' };
+  assert.equal(shareText({ runNumber: 3, summary: s, streak: 5, percentile: 40 }),
+    `Detour #3 redemption\n🟧🟩⭐🟥\n${districtFor(3).name} · 2★`);
+});
+
+test('yesterday share says played a day late, no percentile or streak', () => {
+  const roads = Array(10).fill('side');
+  const s = { ...daily(roads, 'escaped'), mode: 'yesterday' };
+  assert.equal(shareText({ runNumber: 2, summary: s, streak: 3 }),
+    'Detour #2, played a day late\n🟩🟩🟩🟩🟩🟩🟩🟩🟩🟩🌅\nLeft the city · 0★');
+});

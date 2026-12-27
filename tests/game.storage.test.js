@@ -185,3 +185,36 @@ test('secretsFound returns a copy', () => {
   s.secretsFound().push('x');
   assert.deepEqual(s.secretsFound(), ['q:A']);
 });
+
+test('redemption: save, first save wins, decline, persists, does not touch daily or streak', () => {
+  const b = memoryBackend();
+  const s = createStore(b);
+  s.saveResult(3, '2026-12-27', summary(2));
+  s.saveEndlessBest(7);
+  assert.equal(s.getRedemption(3), null);
+  s.saveRedemption(3, summary(5, 'gridlocked', 'overpass'));
+  s.saveRedemption(3, summary(9));
+  s.declineRedemption(3);
+  assert.equal(createStore(b).getRedemption(3).summary.safeCount, 5);
+  assert.equal(createStore(b).getRedemption(3).declined, undefined);
+  s.declineRedemption(4);
+  s.saveRedemption(4, summary(1));
+  assert.deepEqual(s.getRedemption(4), { declined: true });
+  assert.equal(s.getResult(3).summary.safeCount, 2);
+  assert.equal(s.getResult(4), null);
+  assert.equal(s.streak(), 1);
+  assert.equal(s.endlessBest(), 7);
+});
+
+test('yesterday: save once per run number, does not touch daily, streak or endless best', () => {
+  const b = memoryBackend();
+  const s = createStore(b);
+  assert.equal(s.getYesterday(5), null);
+  s.saveYesterday(5, summary(4));
+  s.saveYesterday(5, summary(8));
+  assert.equal(createStore(b).getYesterday(5).summary.safeCount, 4);
+  assert.equal(s.getResult(5), null);
+  assert.equal(s.streak(), 0);
+  assert.equal(s.endlessBest(), 0);
+  assert.equal(s.bestDistrict(), null);
+});

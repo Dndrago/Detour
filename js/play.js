@@ -1,8 +1,8 @@
-// Play controller: tutorial, the daily run, endless mode, results, already-played.
-import { QUESTIONS, DAYS, ENDLESS, LAUNCH_DATE } from './data/questions.js';
+// Play controller: tutorial, the daily run, redemption, yesterday's run, endless mode, results, already-played.
+import { QUESTIONS, SCHEDULE, ENDLESS, LAUNCH_DATE } from './data/questions.js';
 import { getDaily, msUntilNextRun } from './game/daily.js';
 import { DISTRICTS, districtFor, ENDLESS_DISTRICT } from './game/districts.js';
-import { createRun } from './game/run.js';
+import { createRun, redemptionAvailable, blockedFromSummary } from './game/run.js';
 import { classifyAnswer } from './game/match.js';
 import { createStore } from './game/storage.js';
 import { shareText } from './game/share.js';
@@ -16,27 +16,39 @@ import { startCountdown } from './ui/countdown.js';
 import { routeMapSVG, roadLegendHTML, roadStripHTML } from './ui/route.js';
 import { compareChartHTML, leaderboardHTML } from './ui/placeholders.js';
 import { icons, roadIcons, ROAD_COPY, sized } from './ui/icons.js';
+import { isBrandNew, offerTour } from './ui/tour.js';
 
 const reducedMotion = prefersReducedMotion();
 const params = new URLSearchParams(location.search);
 const replay = params.get('replay') === '1';
 const forcedDay = params.has('day') ? Number.parseInt(params.get('day'), 10) : null;
-const endless = params.get('mode') === 'endless';
+const MODE = ['endless', 'redemption', 'yesterday'].includes(params.get('mode')) ? params.get('mode') : 'daily';
+const endless = MODE === 'endless';
+const redemption = MODE === 'redemption';
+const yesterday = MODE === 'yesterday';
 const store = safeCall(() => createStore(), null) || memoryStore();
 
 /* ---------- Today's run ---------- */
 const daily = getDaily({
-  date: new Date(), questions: QUESTIONS, days: DAYS, launchDate: LAUNCH_DATE,
+  date: new Date(), questions: QUESTIONS, days: SCHEDULE, launchDate: LAUNCH_DATE,
   ...(Number.isInteger(forcedDay) ? { dayIndex: forcedDay } : {}),
 });
 const runNumber = daily.runNumber;
 const byId = new Map(QUESTIONS.map((q) => [q.id, q]));
-let questions = endless ? endlessQuestions() : daily.questions;
+// Yesterday's set is the previous schedule entry. On run #1 there is no yesterday: it wraps to the last set, a warm-up.
+const prevIndex = (daily.dayIndex - 1 + SCHEDULE.length) % SCHEDULE.length;
+const warmUp = runNumber <= 1;
+const yesterdayName = warmUp ? 'Warm-up run' : "Yesterday's run";
+let questions = endless ? endlessQuestions()
+  : yesterday ? SCHEDULE[prevIndex].map((id) => byId.get(id)).filter(Boolean)
+  : daily.questions;
 const districtOf = endless ? ENDLESS_DISTRICT : districtFor;
 // Secret roads the results screen counts: every daily question, or every question for endless.
-const secretPool = endless ? QUESTIONS : DAYS.flat().map((id) => byId.get(id)).filter(Boolean);
+const secretPool = endless ? QUESTIONS : SCHEDULE.flat().map((id) => byId.get(id)).filter(Boolean);
 const secretTotal = secretPool.reduce((n, q) => n + (q.secret || []).length, 0);
 if (endless) document.title = 'Endless drive · Detour';
+if (redemption) document.title = 'Redemption run · Detour';
+if (yesterday) document.title = `${yesterdayName} · Detour`;
 
 function shuffle(list) {
   const a = list.slice();
@@ -50,12 +62,32 @@ function shuffle(list) {
 /** Endless pool first (never in a daily run), then past days only. Never today's or a future day's questions. */
 function endlessQuestions() {
   const pool = shuffle(ENDLESS.map((id) => byId.get(id)).filter(Boolean));
-  const pastIds = DAYS.slice(0, Math.max(0, daily.dayIndex)).flat();
+  // Yesterday's set stays out too, so endless cannot spoil yesterday's run.
+  const pastIds = SCHEDULE.slice(0, Math.max(0, daily.dayIndex)).filter((_, i) => i !== prevIndex).flat();
   const past = shuffle(pastIds.map((id) => byId.get(id)).filter(Boolean));
   return [...pool, ...past];
 }
 const chrome = mountChrome({ store, districts: DISTRICTS, runNumber });
-const canSave = !endless && !Number.isInteger(forcedDay);
+const canSave = MODE === 'daily' && !Number.isInteger(forcedDay);
+
+/* ---------- Today's daily result, redemption and yesterday state ---------- */
+const savedDaily = () => {
+  const r = safeCall(() => store.getResult(runNumber), null);
+  return r ? (r.summary || r) : null;
+};
+const redemptionRecord = () => safeCall(() => store.getRedemption(runNumber), null);
+/** True while the player may still take today's redemption. */
+function redemptionOpen(dailySummary = savedDaily()) {
+  const r = redemptionRecord();
+  return !!safeCall(() => redemptionAvailable(dailySummary, { declined: !!r?.declined, used: !!r?.summary }), false);
+}
+const yesterdayRecord = () => safeCall(() => store.getYesterday(runNumber), null);
+const yesterdayLink = (id, cls = 'btn btn--quiet') => {
+  const done = !!yesterdayRecord();
+  const label = done ? `See your ${warmUp ? 'warm-up' : "yesterday's"} result` : warmUp ? 'Play the warm-up run' : "Play yesterday's run";
+  return `<a class="${cls}" id="${id}" href="./play.html?mode=yesterday"><span>${label}</span></a>`;
+};
+let blocked = {};
 
 /* ---------- Elements ---------- */
 const $ = (id) => document.getElementById(id);
@@ -133,6 +165,8 @@ function renderStars(stars, gold, { bump = null } = {}) {
 }
 
 function hudCount(s) {
+  if (redemption) return `<span class="q__mode">Redemption</span> Question ${s.index + 1} of ${questions.length}`;
+  if (yesterday) return `<span class="q__mode">${warmUp ? 'Warm-up' : 'Yesterday'}</span> Question ${s.index + 1} of ${questions.length}`;
   if (!endless) return `Question ${s.index + 1} of ${questions.length}`;
   const best = Math.max(endlessBest, s.safeCount);
   return `Safe in a row: <strong class="num">${s.safeCount}</strong> <span class="q__best">Best: <span class="num">${best}</span></span>`;
@@ -354,10 +388,25 @@ function showStart() {
     $('start-line').textContent = "Keep going until you're caught. Doesn't count for your streak.";
     $('start-go').querySelector('span').textContent = 'Start driving';
     $('start-date').textContent = endlessBest ? `Your best: ${endlessBest} safe in a row` : 'No limit on questions. The fuel still runs low.';
+  } else if (redemption) {
+    $('start-title').textContent = 'Redemption run';
+    $('start-line').textContent = "Same ten questions as this morning, but you can't reuse any answer you gave.";
+    $('start-go').querySelector('span').textContent = 'Start redemption';
+    $('start-date').textContent = `Run #${runNumber}, one chance. Your daily result stays as it is.`;
+    $('start-practice').hidden = true;
+  } else if (yesterday) {
+    $('start-title').textContent = yesterdayName;
+    $('start-line').textContent = warmUp
+      ? 'Ten questions to warm up before your first daily run. Doesn\'t count for your streak.'
+      : `Run #${runNumber - 1}'s ten questions, a day late. Doesn't count for your streak.`;
+    $('start-go').querySelector('span').textContent = warmUp ? 'Start the warm-up' : "Start yesterday's run";
+    $('start-date').textContent = 'Once a day. Your own result and share.';
   } else {
     $('start-title').textContent = `Run #${runNumber}`;
     $('start-go').querySelector('span').textContent = `Start run #${runNumber}`;
     $('start-date').textContent = new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
+    const extra = $('start-yesterday');
+    if (extra) extra.outerHTML = yesterdayLink('start-yesterday', 'link-btn start__yesterday');
   }
   $('start-go').focus({ preventScroll: true });
 }
@@ -370,7 +419,7 @@ function beginRun() {
   if (endless && run) questions = endlessQuestions(); // a fresh shuffle for "Drive again"
   newSecrets = 0;
   newBest = false;
-  run = createRun({ questions, mode: endless ? 'endless' : 'daily' });
+  run = createRun({ questions, mode: MODE, blocked });
   renderStars(0, 0);
   run.start();
   busy = false;
@@ -402,6 +451,18 @@ async function runSubmit(value) {
   const q = run.current();
   const res = run.submit(value);
   if (res.result === 'empty') { shake(); focusInput(); return; }
+
+  if (res.result === 'blocked') {
+    // Redemption: an answer from this morning. No advance, the clock keeps running.
+    el.feedback.innerHTML = `<span class="sign sign--blocked"><span class="sign__word">${esc(titleCase(res.answer || value))}</span><span class="sign__note">You used that this morning. Pick another.</span></span>`;
+    announce('You used that this morning. Pick another.');
+    sound.deadend();
+    shake();
+    W((w) => w.deadEnd());
+    el.input.value = '';
+    focusInput();
+    return;
+  }
 
   if (res.result === 'deadend') {
     el.feedback.innerHTML = signHTML('deadend', 'Dead end', "Nobody's said that. Try another.");
@@ -516,14 +577,14 @@ async function escapeCity() {
   document.body.classList.remove('is-driving');
   W((w) => w.setDim(false));
   sound.escape();
-  el.escapeRun.textContent = `Run #${runNumber}`;
+  el.escapeRun.textContent = redemption ? `Run #${runNumber} redemption` : yesterday ? yesterdayName : `Run #${runNumber}`;
   el.escape.hidden = false;
   announce('You left the city. All ten safe.');
   W((w) => w.escape());
   setTimeout(() => $('escape-title').focus({ preventScroll: true }), 300);
   el.escapeGo.onclick = () => {
     el.escape.hidden = true;
-    showResults(summary, { justPlayed: true });
+    showModeResults(summary, { justPlayed: true });
   };
 }
 
@@ -539,6 +600,8 @@ function saveSummary(summary) {
     newBest = summary.safeCount > before;
     return;
   }
+  if (redemption) { safeCall(() => store.saveRedemption(runNumber, summary)); return; }
+  if (yesterday) { safeCall(() => store.saveYesterday(runNumber, summary)); return; }
   if (!canSave) return;
   safeCall(() => store.saveResult(runNumber, daily.dateKey, summary));
   chrome.refresh();
@@ -549,7 +612,18 @@ function endRun(caughtQuestion) {
   saveSummary(summary);
   busy = false;
   if (endless) showEndlessResults(summary, { caughtQuestion });
-  else showResults(summary, { justPlayed: true, caughtQuestion });
+  else showModeResults(summary, { justPlayed: true, caughtQuestion });
+}
+
+/** Daily and redemption both land on today's daily results; yesterday has its own. */
+function showModeResults(summary, opts = {}) {
+  if (yesterday) { showYesterdayResults(summary, opts); return; }
+  if (redemption) {
+    const d = savedDaily();
+    showResults(d || summary, { justPlayed: false, redemptionSummary: summary, justRedeemed: true });
+    return;
+  }
+  showResults(summary, opts);
 }
 
 function findQuestion(summary, fallback) {
@@ -608,7 +682,7 @@ function answerRows(summary) {
   }).join('')}</ol>`;
 }
 
-function caughtHTML(summary, q) {
+function caughtHTML(summary, q, { hide = false } = {}) {
   const status = summary.status;
   const endedOn = summary.endedOn || null;
   if (!q || status === 'escaped' || status === 'cleared') return '';
@@ -622,9 +696,11 @@ function caughtHTML(summary, q) {
     <h2 class="r-h" id="r-caught-h">${status === 'outoffuel' ? 'Where the fuel ran out' : 'What caught you'}</h2>
     <p class="r-caught__q">${esc(q.prompt)}</p>
     ${yours}
-    <p class="r-label">The top three, the jammed roads</p>
+    ${hide
+    ? `<p class="r-hidden-note">The rest of the top three and the safe answers stay hidden until you take or skip your redemption.</p>`
+    : `<p class="r-label">The top three, the jammed roads</p>
     <div class="sign-row">${(q.top3 || []).map((t, i) => signHTML('banned', `#${i + 1} ${t.answer}`)).join('')}</div>
-    ${safeSuggestions.length ? `<p class="r-label">These would have been safe</p><div class="sign-row">${safeSuggestions.map((a) => signHTML('safe', a)).join('')}</div>` : ''}
+    ${safeSuggestions.length ? `<p class="r-label">These would have been safe</p><div class="sign-row">${safeSuggestions.map((a) => signHTML('safe', a)).join('')}</div>` : ''}`}
   </section>`;
 }
 
@@ -648,10 +724,44 @@ function secretsHTML() {
 
 const endlessLink = (id) => `<a class="btn btn--quiet" id="${id}" href="./play.html?mode=endless">${sized(icons.loop, 20)}<span>Keep driving in Endless</span></a>`;
 
-function showResults(rawSummary, { justPlayed = false, caughtQuestion = null } = {}) {
+/** "Redemption: reached The Tunnels, 3★" */
+function redemptionLine(r) {
+  const n = starTotal(r);
+  const where = r.status === 'escaped' ? 'left the city' : `reached ${districtObj(r.district || districtFor(r.safeCount || 0)).name}`;
+  return { text: `${where}, ${n}★`, say: `Redemption: ${where}, ${starsSay(r)}.` };
+}
+
+function redemptionOfferHTML() {
+  return `<section class="r-panel r-redeem" id="r-redeem" aria-labelledby="r-redeem-h">
+    <div class="r-redeem__lane" aria-hidden="true"></div>
+    <div class="r-redeem__body">
+      <h2 class="r-h" id="r-redeem-h">Bad luck. One redemption run.</h2>
+      <p class="r-redeem__line">Same questions, but you can't reuse any answer you gave.</p>
+      <p class="r-sub">Your result above is still the one that counts and the one friends see.</p>
+      <div class="r-redeem__acts">
+        <a class="btn" id="r-redeem-go" href="./play.html?mode=redemption"><span>Take my redemption</span></a>
+        <button class="link-btn" type="button" id="r-redeem-skip">Skip redemption</button>
+      </div>
+    </div>
+  </section>`;
+}
+
+function redemptionResultHTML(r, { isNew = false } = {}) {
+  const line = redemptionLine(r);
+  return `<div class="r-redeemed${isNew ? ' is-new' : ''}" id="r-redeemed" tabindex="-1">
+      <p class="r-redeemed__line"><span class="r-redeemed__label">Redemption:</span> <span aria-label="${esc(line.say)}">${esc(line.text)}</span></p>
+      <button class="link-btn" type="button" id="r-red-share">Share redemption</button>
+      <span class="r-copied" id="r-red-copied" role="status" aria-live="polite"></span>
+    </div>`;
+}
+
+function showResults(rawSummary, { justPlayed = false, caughtQuestion = null, redemptionSummary = null, justRedeemed = false } = {}) {
   stopRunUI();
   document.body.classList.remove('is-gridlock');
   const summary = normalizeSummary(rawSummary) || { safeCount: 0, status: 'gridlocked', answers: [] };
+  const isToday = !Number.isInteger(forcedDay);
+  const offer = isToday && redemptionOpen(summary);
+  const redSummary = redemptionSummary || (isToday ? redemptionRecord()?.summary : null) || null;
   const safeCount = summary.safeCount ?? 0;
   const total = summary.total ?? questions.length ?? 10;
   const dObj = summary.district ? districtObj(summary.district) : districtObj(districtFor(safeCount));
@@ -666,9 +776,11 @@ function showResults(rawSummary, { justPlayed = false, caughtQuestion = null } =
   const streakNow = safeCall(() => store.streak(runNumber), 0) || 0;
   el.results.innerHTML = `
     <section class="r-panel r-head" aria-labelledby="r-title">
-      <p class="r-run">Run <strong class="num">#${runNumber}</strong>${justPlayed ? '' : ', already driven today'}</p>
+      <p class="r-run">Run <strong class="num">#${runNumber}</strong>${justPlayed || justRedeemed ? '' : ', already driven today'}</p>
       <h1 class="r-title" id="r-title" tabindex="-1">${esc(headline(summary, dObj.name))}</h1>
       <p class="r-rank"><span class="r-rank__stars num" aria-label="${starsSay(summary)}">${stars}★</span> · You beat <strong class="num">${pct}%</strong> of drivers <span class="r-rank__est">(estimated)</span></p>
+      ${redSummary ? redemptionResultHTML(redSummary, { isNew: justRedeemed }) : ''}
+      ${offer ? '<p class="r-redeem-jump"><a href="#r-redeem">Bad luck? One redemption run is waiting below.</a></p>' : ''}
       <dl class="r-stats">
         <div class="r-stat"><dt>Reached</dt><dd>${esc(dObj.name)}</dd></div>
         <div class="r-stat"><dt>Safe answers</dt><dd class="num">${safeCount}/${total}</dd></div>
@@ -686,13 +798,16 @@ function showResults(rawSummary, { justPlayed = false, caughtQuestion = null } =
       </div>
     </section>
 
-    ${caughtHTML(summary, q)}
+    ${offer ? redemptionOfferHTML() : ''}
+
+    ${caughtHTML(summary, q, { hide: offer })}
 
     ${secretsHTML()}
 
     <section class="r-panel" aria-labelledby="r-ans-h">
       <h2 class="r-h" id="r-ans-h">Your answers</h2>
       ${answerRows(summary)}
+      ${redSummary ? `<details class="r-more"${justRedeemed ? ' open' : ''}><summary>Your redemption answers</summary>${answerRows(redSummary)}</details>` : ''}
     </section>
 
     <section class="r-panel r-next" aria-label="Next run">
@@ -702,6 +817,7 @@ function showResults(rawSummary, { justPlayed = false, caughtQuestion = null } =
         <p class="r-done-note">One daily run. Streak: <span class="num">${streakNow}</span></p>
       </div>
       <div class="r-next__go">
+        ${yesterdayLink('r-yesterday')}
         ${endlessLink('r-endless')}
         <a class="link-btn" href="./"><span>Back to the city</span></a>
       </div>
@@ -721,8 +837,89 @@ function showResults(rawSummary, { justPlayed = false, caughtQuestion = null } =
     if (t) t.textContent = 'Ready now. Refresh for the new run.';
   });
   $('r-share').addEventListener('click', () => share(shareText({ runNumber, summary, streak: streakNow, percentile: pct }), `Detour #${runNumber}`));
+  if (redSummary) {
+    $('r-red-share').addEventListener('click', () => share(shareText({ runNumber, summary: { ...redSummary, mode: 'redemption' } }), `Detour #${runNumber} redemption`, 'r-red-copied'));
+  }
+  if (offer) {
+    $('r-redeem-skip').addEventListener('click', () => {
+      safeCall(() => store.declineRedemption(runNumber));
+      showResults(summary, { justPlayed, caughtQuestion });
+      const h = $('r-caught-h');
+      if (h) {
+        h.setAttribute('tabindex', '-1');
+        h.closest('section').scrollIntoView({ block: 'start', behavior: reducedMotion ? 'auto' : 'smooth' });
+        h.focus({ preventScroll: true });
+      }
+      announce('Redemption skipped. Here are the answers you missed.');
+    });
+  }
+  const say = `${headline(summary, dObj.name)} ${starsSay(summary)}. You beat ${pct}% of drivers, estimated.`;
+  if (justRedeemed && redSummary) {
+    $('r-redeemed').focus({ preventScroll: true });
+    announce(`${redemptionLine(redSummary).say} Your daily result stays: ${say}`);
+  } else {
+    $('r-title').focus({ preventScroll: true });
+    announce(`${say}${offer ? ' One redemption run is available.' : ''}`);
+  }
+}
+
+function showYesterdayResults(rawSummary, { justPlayed = false, caughtQuestion = null } = {}) {
+  stopRunUI();
+  document.body.classList.remove('is-gridlock');
+  const summary = normalizeSummary(rawSummary) || { safeCount: 0, status: 'gridlocked', answers: [] };
+  const safeCount = summary.safeCount ?? 0;
+  const total = summary.total ?? questions.length ?? 10;
+  const dObj = summary.district ? districtObj(summary.district) : districtObj(districtFor(safeCount));
+  const status = summary.status || 'gridlocked';
+  const q = status === 'escaped' ? null : findQuestion(summary, caughtQuestion);
+  const roads = summaryRoads(summary);
+  const stars = starTotal(summary);
+  W((w) => w.setDim(false));
+  W((w) => w.goToDistrict(districtIndex(dObj), { instant: !justPlayed }));
+  const shareTitle = warmUp ? 'Detour warm-up run' : `Detour #${runNumber - 1}, played a day late`;
+  el.results.innerHTML = `
+    <section class="r-panel r-head" aria-labelledby="r-title">
+      <p class="r-run">${warmUp ? 'Warm-up run' : `Yesterday's run, <strong class="num">#${runNumber - 1}</strong>, played a day late`}${justPlayed ? '' : '. Already driven today'}</p>
+      <h1 class="r-title" id="r-title" tabindex="-1">${esc(headline(summary, dObj.name))}</h1>
+      <p class="r-rank"><span class="r-rank__stars num" aria-label="${starsSay(summary)}">${stars}★</span> · ${safeCount} of ${total} safe</p>
+      <div class="r-route">
+        ${routeMapSVG({ safeCount, status, roads })}
+        <div class="r-route__ends" aria-hidden="true"><span>Downtown</span><span>Open Road</span></div>
+        ${roadLegendHTML(roads)}
+      </div>
+      <div class="r-actions">
+        <button class="btn btn--quiet" type="button" id="r-share">${sized(icons.share, 20)}<span>Share</span></button>
+        <span class="r-copied" id="r-copied" role="status" aria-live="polite"></span>
+      </div>
+      <p class="r-est-note">${warmUp ? 'The warm-up' : "Yesterday's run"} doesn't count for your streak or today's result. One go a day.</p>
+    </section>
+
+    ${caughtHTML(summary, q)}
+
+    ${secretsHTML()}
+
+    <section class="r-panel" aria-labelledby="r-ans-h">
+      <h2 class="r-h" id="r-ans-h">Your answers</h2>
+      ${answerRows(summary)}
+    </section>
+
+    <section class="r-panel r-next" aria-label="Today's run">
+      <p class="r-done-note">${todayPlayed() ? `Run #${runNumber} is done for today. Next one at midnight.` : `Run #${runNumber} is waiting. That's the one that counts.`}</p>
+      <div class="r-next__go">
+        <a class="btn${todayPlayed() ? ' btn--quiet' : ''}" href="./play.html"><span>${todayPlayed() ? 'See today\'s result' : `Play run #${runNumber}`}</span></a>
+        ${endlessLink('r-endless')}
+        <a class="link-btn" href="./"><span>Back to the city</span></a>
+      </div>
+    </section>
+  `;
+  show('results');
+  scrollTo(0, 0);
+  $('r-share').addEventListener('click', () => {
+    const text = shareText({ runNumber: runNumber - 1, summary: { ...summary, mode: 'yesterday' } }).replace(/^[^\n]*/, shareTitle);
+    share(text, shareTitle);
+  });
   $('r-title').focus({ preventScroll: true });
-  announce(`${headline(summary, dObj.name)} ${starsSay(summary)}. You beat ${pct}% of drivers, estimated.`);
+  announce(`${yesterdayName}. ${headline(summary, dObj.name)} ${starsSay(summary)}.`);
 }
 
 function showEndlessResults(summary, { caughtQuestion = null } = {}) {
@@ -783,9 +980,9 @@ function todayPlayed() {
   return !!safeCall(() => store.getResult(runNumber), null);
 }
 
-async function share(text, fallbackText) {
+async function share(text, fallbackText, msgId = 'r-copied') {
   text = text || fallbackText;
-  const msg = $('r-copied');
+  const msg = $(msgId);
   const url = new URL('./', location.href).href;
   try {
     if (navigator.share && matchMedia('(pointer: coarse)').matches) {
@@ -805,7 +1002,7 @@ async function share(text, fallbackText) {
       pre = document.createElement('pre');
       pre.id = 'r-share-text';
       pre.style.whiteSpace = 'pre-wrap';
-      msg.closest('.r-actions').after(pre);
+      (msg.closest('.r-actions') || msg.parentElement).after(pre);
     }
     pre.textContent = `${text}\n${url}`;
   }
@@ -815,6 +1012,22 @@ async function share(text, fallbackText) {
 
 /* ---------- Boot ---------- */
 function boot() {
+  if (redemption) {
+    // Only after today's daily run was caught, once, and never once skipped.
+    const d = savedDaily();
+    const used = redemptionRecord()?.summary;
+    if (!d || (!used && !redemptionOpen(d))) { location.replace('./play.html'); return; }
+    if (used) { showResults(d, { justPlayed: false }); return; }
+    blocked = safeCall(() => blockedFromSummary(d), {}) || {};
+    showStart();
+    return;
+  }
+  if (yesterday) {
+    const done = replay ? null : yesterdayRecord();
+    if (done) { showYesterdayResults(done.summary || done, { justPlayed: false }); return; }
+    showStart();
+    return;
+  }
   // Endless has no daily lock.
   const saved = replay || endless ? null : (canSave ? safeCall(() => store.getResult(runNumber), null) : null);
   if (saved) { showResults(saved, { justPlayed: false }); return; }
@@ -823,7 +1036,16 @@ function boot() {
   else showStart();
 }
 worldReady.finally(() => {});
+const firstVisit = isBrandNew();
 boot();
+
+// Brand-new visitors are asked once whether they want the tour, which plays on the home page.
+if (firstVisit) {
+  offerTour().then((how) => {
+    if (how === 'watch') location.href = './index.html?tour=1';
+    else if (tut) focusInput();
+  });
+}
 
 // Pause the clock-hungry world when the tab is hidden.
 document.addEventListener('visibilitychange', () => W((w) => w.setPaused(document.hidden)));
@@ -837,6 +1059,7 @@ function memoryStore() {
     tutorialSeen: () => seen, markTutorialSeen() { seen = true; },
     saveResult(n, dateKey, summary) { results[n] = summary; },
     addSecrets: () => 0, secretsFound: () => [], endlessBest: () => 0, saveEndlessBest: (n) => n,
+    getRedemption: () => null, saveRedemption() {}, declineRedemption() {}, getYesterday: () => null, saveYesterday() {},
     getSettings: () => settings, setSettings: (p) => { settings = { ...settings, ...p }; },
   };
 }

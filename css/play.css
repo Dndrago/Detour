@@ -367,3 +367,59 @@
   .escape__road::after { animation: none; }
   .routemap__driven { animation: none; stroke-dashoffset: 0; }
 }
+
+/* ---------- Update 3: redemption and yesterday ---------- */
+.start__yesterday { display: block; margin-top: 0; }
+.q__mode {
+  display: inline-block; margin-right: 6px; padding: 1px 7px 0; border-radius: 5px;
+  box-shadow: inset 0 0 0 1.5px var(--amber); color: var(--amber);
+  font-family: var(--font-display); font-weight: 800; font-size: 0.85em;
+}
+
+/* Blocked in redemption: your own answer from this morning, so it wears your colour, dashed like a closed lane. */
+.sign--blocked {
+  --sign-bg: var(--asphalt);
+  --sign-ink: var(--white);
+  box-shadow: none;
+  outline: 3px dashed var(--amber);
+  outline-offset: -3px;
+}
+.sign--blocked .sign__word { text-decoration: line-through; text-decoration-thickness: 3px; text-decoration-color: var(--amber); }
+
+/* The offer: a side lane painted next to the result, not a second headline. */
+.r-redeem { display: grid; grid-template-columns: 14px 1fr; gap: var(--s-4); }
+.r-redeem__lane {
+  border-radius: 7px;
+  background:
+    repeating-linear-gradient(to bottom, var(--amber) 0 14px, transparent 14px 26px) center / 3px 100% no-repeat,
+    var(--asphalt);
+}
+.r-redeem__line { margin-top: var(--s-2); font-size: var(--t-md); font-weight: 500; max-width: 44ch; }
+.r-redeem__acts { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-3) var(--s-5); margin-top: var(--s-5); }
+@media (max-width: 560px) { .r-redeem__acts .btn { width: 100%; } }
+
+.r-hidden-note {
+  margin-top: var(--s-4); padding: var(--s-3) var(--s-4); border-radius: 8px;
+  border: 1.5px dashed var(--line-strong); color: var(--white-soft); font-size: var(--t-sm); max-width: 56ch;
+}
+
+/* The redemption result: one quiet line under the daily rank. */
+.r-redeemed {
+  display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--s-4);
+  margin-top: var(--s-3); padding: var(--s-2) var(--s-3); border-radius: 8px;
+  background: rgba(238, 240, 246, 0.05); box-shadow: inset 3px 0 0 var(--amber);
+  font-size: var(--t-sm);
+}
+
+.r-redeemed.is-new { animation: redeemed-in 600ms var(--ease-out); }
+@keyframes redeemed-in { from { background: rgba(245, 184, 61, 0.24); } }
+.r-redeemed__label { font-family: var(--font-display); font-weight: 800; color: var(--amber); }
+.r-redeemed .link-btn { padding: 2px 0; font-size: var(--t-xs); }
+.r-redeemed .r-copied { font-size: var(--t-xs); }
+.r-more { margin-top: var(--s-4); border-top: 1px solid var(--line); padding-top: var(--s-3); }
+.r-more summary { cursor: pointer; color: var(--white-soft); font-size: var(--t-sm); font-weight: 700; padding: var(--s-2) 0; }
+.r-more summary:hover { color: var(--white); }
+.results .r-panel { scroll-margin-top: calc(var(--topbar-h) + var(--safe-top) + var(--s-3)); }
+.r-redeem-jump { margin-top: var(--s-2); font-size: var(--t-sm); }
+.r-redeem-jump a { color: var(--amber); font-weight: 700; text-decoration-color: rgba(245, 184, 61, 0.5); }
+.r-redeemed:focus, .r-redeemed:focus-visible { outline: none; }

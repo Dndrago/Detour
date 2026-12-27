@@ -258,3 +258,57 @@ Each safe answer takes one of four roads, decided by where it sits in the questi
   the daily results and already-played screens ("Keep driving in Endless"). Endless HUD shows "Safe in a row: N"
   and the best. Questions drawn from `ENDLESS` shuffled, then the daily questions of past days only (never today's
   or future days'). Endless results: count, stars, best, share, "Drive again".
+
+## Update 3: redemption run, yesterday's run, first-visit tour
+
+Decided with Divine on 2026-12-27 after the friends test.
+
+### Schedule
+
+`js/data/questions.js` exports `SCHEDULE = [...DAYS, ...EXTRA_SETS]` (9 sets of 10). Pages pass `days: SCHEDULE` to
+`getDaily`, so the daily run cycles every 9 days. Endless "past days" uses `SCHEDULE` too.
+
+### Daily run (unchanged)
+
+The first run of the day is the only one that counts: streak, stars, percentile, leaderboard and share.
+
+### Redemption run
+
+- Offered once per day, after the daily run ends in gridlock or out of fuel, wherever it ended. Not offered after an
+  escape (10/10). The cut-off is a constant `REDEMPTION_MAX_QUESTION` in `js/game/run.js` (default `Infinity` =
+  always offered; set it to 2 to offer it only when caught on question 1 or 2).
+- Same 10 questions as today's daily run, from question 1. Every answer the player already gave in today's daily run
+  (safe, banned or dead end, matched to its canonical answer, or the raw normalized input when it was a dead end) is
+  **blocked** for that question: `submit` returns `result: 'blocked'`, which does not advance and does not end the run
+  (the timer keeps running). Feedback: "You used that this morning. Pick another."
+- `createRun({ questions, mode: 'redemption', blocked })` where `blocked` is `{ [questionId]: [canonical or normalized
+  input, ...] }`. `classifyAnswer` is unchanged; run.js checks the blocked list after classifying.
+- Redemption does not count: no streak, no daily result overwrite, no leaderboard. It has its own small results:
+  "Redemption: reached The Tunnels, 3★", shown beside the daily result, and share text with the title
+  `Detour #3 redemption`.
+- Results screen of the daily run: **do not reveal** the other top-three answers or the "would have been safe" answers
+  while redemption is still available. Show them only after redemption is played or declined ("Skip redemption").
+  The answer the player hit stays visible (it is blocked anyway).
+- Storage: `getRedemption(runNumber)`, `saveRedemption(runNumber, summary)`, `declineRedemption(runNumber)`.
+
+### Yesterday's run
+
+- "Play yesterday's run" on the start, results and already-played screens and on the home page. Uses the previous
+  schedule set (`dayIndex - 1`, wrapping). On run #1 it is labelled "Warm-up run" and uses the last set.
+- Once per day, does not count, its own results and share (`Detour #2, played a day late`).
+- `play.html?mode=yesterday`, redemption is `play.html?mode=redemption`.
+- Storage: `getYesterday(runNumber)`, `saveYesterday(runNumber, summary)` keyed by today's run number.
+
+### First-visit tour
+
+- The first time someone opens any Detour page in a browser (storage has never seen them), a small dialog asks:
+  "New here? Watch the 30-second tour" with "Watch the tour" and "Skip, take me to the game". Returning players never
+  see it.
+- The tour is a cutscene over the 3D world: the camera flies the home route automatically (world.setScroll animated
+  0 to 1 over about 25 seconds) while short caption cards explain, one at a time: the main roads are everyone's
+  answers; say something others said, not what everyone said; top three means gridlock; close calls earn stars;
+  secret answers open secret roads; one daily run, a redemption if you're caught, yesterday's run and endless. It ends on
+  "Play today's run". Tap or Space advances, Escape or "Skip" ends it. Reduced motion: still frames with fades. Without
+  WebGL it plays over the fallback scene.
+- Marks the tutorial as seen, so the practice question on play.html is not forced afterwards (still reachable from
+  "Practise first" and How to play, which also gets a "Watch the tour again" button).

@@ -25,7 +25,12 @@ function sanitize(raw) {
   if (isObj(p.results)) for (const [k, v] of Object.entries(p.results)) if (isObj(v) && /^\d+$/.test(k)) results[k] = v;
   const secrets = Array.isArray(p.secrets) ? [...new Set(p.secrets.filter(isKey))] : [];
   const endlessBest = Number.isFinite(p.endlessBest) && p.endlessBest > 0 ? Math.floor(p.endlessBest) : 0;
-  return { results, tutorialSeen: p.tutorialSeen === true, settings, secrets, endlessBest };
+  const byRun = (v) => {
+    const o = {};
+    if (isObj(v)) for (const [k, e] of Object.entries(v)) if (/^\d+$/.test(k) && isObj(e) && (e.declined === true || isObj(e.summary))) o[k] = e;
+    return o;
+  };
+  return { results, redemption: byRun(p.redemption), yesterday: byRun(p.yesterday), tutorialSeen: p.tutorialSeen === true, settings, secrets, endlessBest };
 }
 
 export function createStore(backend = defaultBackend()) {
@@ -48,6 +53,13 @@ export function createStore(backend = defaultBackend()) {
     const found = DISTRICTS.find((d) => d.id === id);
     return found ? found.index : -1;
   };
+
+  function putOnce(field, runNumber, entry) {
+    const p = load();
+    const key = String(runNumber);
+    if (!p[field][key]) { p[field][key] = entry; save(p); }
+    return clone(p[field][key]);
+  }
 
   return {
     getProfile: () => load(),
@@ -89,6 +101,19 @@ export function createStore(backend = defaultBackend()) {
       if (added) save(p);
       return added;
     },
+    /** Redemption for today's run number: { summary } or { declined: true }. First save wins. */
+    getRedemption(runNumber) {
+      const r = load().redemption[String(runNumber)];
+      return r ? clone(r) : null;
+    },
+    saveRedemption(runNumber, summary) { return putOnce('redemption', runNumber, { summary: clone(summary) }); },
+    declineRedemption(runNumber) { return putOnce('redemption', runNumber, { declined: true }); },
+    /** Yesterday's run, keyed by today's run number: { summary }. First save wins. */
+    getYesterday(runNumber) {
+      const r = load().yesterday[String(runNumber)];
+      return r ? clone(r) : null;
+    },
+    saveYesterday(runNumber, summary) { return putOnce('yesterday', runNumber, { summary: clone(summary) }); },
     secretsFound: () => [...load().secrets],
     endlessBest: () => load().endlessBest,
     /** Keeps the maximum. Never touches daily results or the streak. Returns the best. */

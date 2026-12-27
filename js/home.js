@@ -1,6 +1,6 @@
 // Home controller: scroll drives the city flight, pointer moves the traffic,
 // returning players get a fast lane to today's run.
-import { QUESTIONS, DAYS, LAUNCH_DATE } from './data/questions.js';
+import { QUESTIONS, SCHEDULE, LAUNCH_DATE } from './data/questions.js';
 import { getDaily, msUntilNextRun } from './game/daily.js';
 import { DISTRICTS } from './game/districts.js';
 import { createStore } from './game/storage.js';
@@ -11,13 +11,15 @@ import { startCountdown } from './ui/countdown.js';
 import { districtLineHTML } from './ui/route.js';
 import { compareChartHTML, leaderboardHTML } from './ui/placeholders.js';
 import { roadIcons } from './ui/icons.js';
+import { redemptionAvailable } from './game/run.js';
+import { isBrandNew, offerTour, playTour, markTourAsked } from './ui/tour.js';
 
 const reducedMotion = prefersReducedMotion();
 const store = safeCall(() => createStore(), null) || memoryStore();
-const daily = safeCall(() => getDaily({ date: new Date(), questions: QUESTIONS, days: DAYS, launchDate: LAUNCH_DATE }), { runNumber: 1 });
+const daily = safeCall(() => getDaily({ date: new Date(), questions: QUESTIONS, days: SCHEDULE, launchDate: LAUNCH_DATE }), { runNumber: 1 });
 const runNumber = daily.runNumber || 1;
 
-mountChrome({ store, districts: DISTRICTS, runNumber });
+mountChrome({ store, districts: DISTRICTS, runNumber, onTour: () => startTour() });
 
 /* ---------- Returning players ---------- */
 const todayResult = safeCall(() => store.getResult(runNumber), null);
@@ -34,11 +36,23 @@ if (playedBefore) {
   if (todayResult) {
     text.innerHTML = `Run <strong class="num">#${runNumber}</strong> is done. Your streak: <strong class="num">${streak}</strong>`;
     cta.querySelector('span').textContent = 'See your route';
+    const red = safeCall(() => store.getRedemption(runNumber), null);
+    const offer = safeCall(() => redemptionAvailable(todayResult.summary || todayResult, { declined: !!red?.declined, used: !!red?.summary }), false);
+    if (offer) {
+      text.innerHTML = `Bad luck on run <strong class="num">#${runNumber}</strong>. Your redemption run is waiting.`;
+      cta.href = './play.html?mode=redemption';
+      cta.querySelector('span').textContent = 'Take my redemption';
+    }
   } else {
     text.innerHTML = `Run <strong class="num">#${runNumber}</strong> is ready. Your streak: <strong class="num">${streak}</strong>`;
   }
   lane.hidden = false;
 }
+
+/* ---------- Yesterday's run ---------- */
+const yesterdayDone = !!safeCall(() => store.getYesterday(runNumber), null);
+const yesterdayLabel = yesterdayDone ? "See yesterday's result" : runNumber === 1 ? 'Play the warm-up run' : "Play yesterday's run";
+document.querySelectorAll('[data-yesterday]').forEach((a) => { a.textContent = yesterdayLabel; });
 
 /* ---------- Open Road stop ---------- */
 document.getElementById('run-number').textContent = `Run #${runNumber}`;
@@ -54,6 +68,7 @@ document.getElementById('board').innerHTML = leaderboardHTML();
 /* ---------- The 3D city ---------- */
 const canvas = document.getElementById('world');
 let world = null;
+let touring = false; // the tour drives the camera while it plays
 const stops = [...document.querySelectorAll('[data-stop]')];
 const tunnels = document.querySelector('.stop--tunnels');
 let anchors = [];
@@ -90,7 +105,7 @@ function onScroll() {
     ticking = false;
     const y = scrollY;
     const p = progressFor(y);
-    if (world) world.setScroll(p);
+    if (world && !touring) world.setScroll(p);
     document.body.classList.toggle('is-past-hero', y > innerHeight * 0.55);
     // Tunnels: the second line arrives as you sink in.
     const r = tunnels.getBoundingClientRect();
@@ -127,12 +142,38 @@ function touch(e) {
   world.setPointer(nx, ny);
 }
 
-loadWorld(canvas, { mode: 'home', reducedMotion }).then((w) => {
+const worldReady = loadWorld(canvas, { mode: 'home', reducedMotion }).then((w) => {
   world = w;
   document.body.classList.toggle('is-fallback', !!w.isFallback);
   measure();
   world.setScroll(progressFor(scrollY));
+  return w;
 });
+
+/* ---------- First-visit tour ---------- */
+async function startTour() {
+  if (touring) return;
+  touring = true;
+  markTourAsked('watched');
+  safeCall(() => store.markTutorialSeen());
+  scrollTo(0, 0);
+  await worldReady;
+  await playTour({ setProgress: (p) => world && world.setScroll(p) });
+  touring = false;
+  scrollTo(0, 0);
+  if (world) world.setScroll(progressFor(scrollY));
+}
+const wantsTour = new URLSearchParams(location.search).get('tour') === '1';
+if (wantsTour) {
+  history.replaceState(null, '', location.pathname);
+  startTour();
+} else if (isBrandNew()) {
+  setTimeout(async () => {
+    const how = await offerTour();
+    if (how === 'watch') startTour();
+    else location.href = './play.html';
+  }, reducedMotion ? 200 : 900);
+}
 
 /* ---------- The rule, shown on the billboard ---------- */
 const DEMO = {
@@ -231,7 +272,7 @@ function memoryStore() {
   let settings = { sound: false, colorblind: false };
   return {
     getProfile: () => ({}), getResult: () => null, streak: () => 0, bestDistrict: () => null,
-    tutorialSeen: () => false, markTutorialSeen() {}, saveResult() {},
+    tutorialSeen: () => false, markTutorialSeen() {}, saveResult() {}, getRedemption: () => null, getYesterday: () => null,
     getSettings: () => settings, setSettings: (p) => { settings = { ...settings, ...p }; },
   };
 }

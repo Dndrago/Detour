@@ -23,6 +23,7 @@ const starCount = (summary) => (Number(summary?.stars) || 0) + (Number(summary?.
 /**
  * Daily:   'Detour #3\n🟧🟩⭐🟥\nThe Tunnels · 3★ · Beat 72% of drivers[ · Streak N]'
  * Endless: 'Detour Endless\n🟧🟩…(max 20)+N🟥\n14 safe in a row · 3★'
+ * Redemption: 'Detour #3 redemption\n…\nThe Tunnels · 3★'; yesterday: 'Detour #2, played a day late\n…'.
  * `percentile` overrides the estimate (pass the same number the results screen shows).
  */
 export function shareText({ runNumber, summary, streak, percentile } = {}) {
@@ -39,6 +40,10 @@ export function shareText({ runNumber, summary, streak, percentile } = {}) {
   const safe = summary?.safeCount || 0;
   const place = summary?.status === 'escaped' ? 'Left the city' : (summary?.district?.name || districtFor(safe).name);
   const pct = Number.isFinite(percentile) ? percentile : estimatePercentile(summary);
+  if (summary?.mode === 'redemption' || summary?.mode === 'yesterday') {
+    const title = summary.mode === 'redemption' ? `Detour #${runNumber} redemption` : `Detour #${runNumber}, played a day late`;
+    return `${title}\n${emoji.join('')}${ending}\n${place} · ${stars}`;
+  }
   let line = `${place} · ${stars} · Beat ${pct}% of drivers`;
   if (streak > 0) line += ` · Streak ${streak}`;
   return `Detour #${runNumber}\n${emoji.join('')}${ending}\n${line}`;

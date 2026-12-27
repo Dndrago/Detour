@@ -266,3 +266,7 @@ main { position: relative; z-index: 1; }
   .billboard__caret, .mini-gauge span { animation: none; }
   .tunnels__b { transform: none; }
 }
+
+/* Yesterday's run: a quiet third option under the CTAs */
+.arrival__yesterday { display: inline-block; margin-top: var(--s-2); }
+.open__endless { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 var(--s-5); }

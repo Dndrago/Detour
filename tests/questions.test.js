@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { QUESTIONS, DAYS, ENDLESS, LAUNCH_DATE } from '../js/data/questions.js';
+import { QUESTIONS, DAYS, EXTRA_SETS, ENDLESS, LAUNCH_DATE } from '../js/data/questions.js';
 
 // Local copy of the normalisation rule so this test does not depend on js/game.
 function normalize(str) {
@@ -20,22 +20,42 @@ function singular(s) {
 const byId = new Map(QUESTIONS.map((q) => [q.id, q]));
 const entries = (q) => [...q.top3, ...q.used, ...q.secret];
 
-test('there are exactly 70 questions with unique ids', () => {
-  assert.equal(QUESTIONS.length, 70);
-  assert.equal(byId.size, 70, 'question ids must be unique');
+test('there are exactly 130 questions with unique ids', () => {
+  assert.equal(QUESTIONS.length, 130);
+  assert.equal(byId.size, 130, 'question ids must be unique');
 });
 
-test('ENDLESS has 40 unique valid ids, disjoint from DAYS', () => {
+test('no two questions share a prompt', () => {
+  const prompts = QUESTIONS.map((q) => normalize(q.prompt));
+  assert.equal(new Set(prompts).size, prompts.length);
+});
+
+test('ENDLESS has 40 unique valid ids', () => {
   assert.equal(ENDLESS.length, 40);
   assert.equal(new Set(ENDLESS).size, 40, 'ENDLESS ids must be unique');
-  const daily = new Set(DAYS.flat());
-  for (const id of ENDLESS) {
-    assert.ok(byId.has(id), `unknown endless id ${id}`);
-    assert.ok(!daily.has(id), `${id} is in both ENDLESS and DAYS`);
+  for (const id of ENDLESS) assert.ok(byId.has(id), `unknown endless id ${id}`);
+});
+
+test('EXTRA_SETS has 6 sets of 10 valid ids', () => {
+  assert.equal(EXTRA_SETS.length, 6);
+  for (const set of EXTRA_SETS) {
+    assert.equal(set.length, 10);
+    for (const id of set) assert.ok(byId.has(id), `unknown extra id ${id}`);
   }
-  for (const q of QUESTIONS) {
-    assert.ok(daily.has(q.id) !== ENDLESS.includes(q.id), `${q.id} must be in exactly one of DAYS or ENDLESS`);
+  assert.equal(new Set(EXTRA_SETS.flat()).size, 60, 'EXTRA_SETS ids must be unique');
+});
+
+test('DAYS, EXTRA_SETS and ENDLESS are disjoint and cover every question exactly once', () => {
+  const pools = { DAYS: DAYS.flat(), EXTRA_SETS: EXTRA_SETS.flat(), ENDLESS };
+  const owner = new Map();
+  for (const [name, ids] of Object.entries(pools)) {
+    for (const id of ids) {
+      assert.ok(!owner.has(id), `${id} is in both ${owner.get(id)} and ${name}`);
+      owner.set(id, name);
+    }
   }
+  for (const q of QUESTIONS) assert.ok(owner.has(q.id), `${q.id} is not scheduled anywhere`);
+  assert.equal(owner.size, QUESTIONS.length);
 });
 
 test('endless questions span difficulty 1-4', () => {
@@ -125,28 +145,30 @@ test('DAYS has 3 days of 10 valid ids, each daily question used exactly once', (
       count.set(id, (count.get(id) || 0) + 1);
     }
   }
-  for (const q of QUESTIONS) {
-    if (ENDLESS.includes(q.id)) continue;
-    assert.equal(count.get(q.id), 1, `${q.id} must appear exactly once`);
-  }
+  for (const [id, n] of count) assert.equal(n, 1, `${id} must appear exactly once`);
   assert.equal(count.size, 30);
 });
 
-test('difficulty escalates within each day', () => {
-  DAYS.forEach((day, d) => {
+const SETS = [
+  ...DAYS.map((set, i) => ({ name: `day ${i + 1}`, set })),
+  ...EXTRA_SETS.map((set, i) => ({ name: `extra set ${i + 1}`, set })),
+];
+
+test('difficulty escalates within each day and extra set', () => {
+  SETS.forEach(({ name, set: day }) => {
     const diffs = day.map((id) => byId.get(id).difficulty);
     for (let i = 1; i < diffs.length; i++) {
-      assert.ok(diffs[i] >= diffs[i - 1], `day ${d + 1}: difficulty drops at question ${i + 1}`);
+      assert.ok(diffs[i] >= diffs[i - 1], `${name}: difficulty drops at question ${i + 1}`);
     }
-    diffs.slice(0, 4).forEach((x, i) => assert.ok(x <= 2, `day ${d + 1} q${i + 1} should be easy`));
-    diffs.slice(4, 8).forEach((x, i) => assert.ok(x >= 3 && x <= 4, `day ${d + 1} q${i + 5} should be medium`));
-    diffs.slice(8).forEach((x, i) => assert.equal(x, 5, `day ${d + 1} q${i + 9} should be brutal`));
+    diffs.slice(0, 4).forEach((x, i) => assert.ok(x <= 2, `${name} q${i + 1} should be easy`));
+    diffs.slice(4, 8).forEach((x, i) => assert.ok(x >= 3 && x <= 4, `${name} q${i + 5} should be medium`));
+    diffs.slice(8).forEach((x, i) => assert.equal(x, 5, `${name} q${i + 9} should be brutal`));
   });
 });
 
-test('each day mixes at least four topics', () => {
-  DAYS.forEach((day, d) => {
-    const topics = new Set(day.map((id) => byId.get(id).topic));
-    assert.ok(topics.size >= 4, `day ${d + 1} has only ${topics.size} topics`);
+test('each day and extra set mixes at least four topics', () => {
+  SETS.forEach(({ name, set }) => {
+    const topics = new Set(set.map((id) => byId.get(id).topic));
+    assert.ok(topics.size >= 4, `${name} has only ${topics.size} topics`);
   });
 });

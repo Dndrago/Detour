@@ -1,17 +1,46 @@
 // One run (daily or endless): a state machine over a question list. Pure, clock injected.
 import { classifyAnswer } from './match.js';
+import { normalize } from './normalize.js';
 import { districtFor, timeLimitFor, ENDLESS_DISTRICT } from './districts.js';
+
+/** Redemption is offered only when the daily run ended on this 1-based question number or earlier. */
+export const REDEMPTION_MAX_QUESTION = Infinity;
+
+const CAUGHT = new Set(['gridlocked', 'outoffuel']);
+const MODES = new Set(['daily', 'endless', 'redemption', 'yesterday']);
+
+/** True when the daily run was caught (gridlock or out of fuel) within the cut-off and redemption is not declined or used. */
+export function redemptionAvailable(dailySummary, { declined = false, used = false, maxQuestion = REDEMPTION_MAX_QUESTION } = {}) {
+  if (!dailySummary || !CAUGHT.has(dailySummary.status) || declined || used) return false;
+  const endedOnQuestion = (Number(dailySummary.safeCount) || 0) + 1;
+  return endedOnQuestion <= maxQuestion;
+}
+
+/** `{ [questionId]: [keys] }`: normalized canonical answer for safe/banned answers, normalized input for dead ends. */
+export function blockedFromSummary(dailySummary) {
+  const out = {};
+  for (const a of dailySummary?.answers || []) {
+    if (!a || !a.questionId) continue;
+    const key = normalize(a.result === 'deadend' || !a.answer ? a.input : a.answer);
+    if (!key) continue;
+    const list = out[a.questionId] || (out[a.questionId] = []);
+    if (!list.includes(key)) list.push(key);
+  }
+  return out;
+}
 
 const ENDED = new Set(['gridlocked', 'outoffuel', 'escaped', 'cleared']);
 
 /**
  * mode 'daily' (default): escaped after every question is answered safely.
  * mode 'endless': goes until gridlock or out of fuel; 'cleared' if the question list runs out.
+ * mode 'redemption': like daily, but answers in `blocked[questionId]` return result 'blocked' (no advance, not recorded).
+ * mode 'yesterday': exactly like daily, reported as 'yesterday'.
  */
-export function createRun({ questions, mode = 'daily', now = () => Date.now() } = {}) {
+export function createRun({ questions, mode = 'daily', blocked = {}, now = () => Date.now() } = {}) {
   if (!Array.isArray(questions) || questions.length === 0) throw new Error('createRun: questions must be a non-empty array');
   const total = questions.length;
-  const runMode = mode === 'endless' ? 'endless' : 'daily';
+  const runMode = MODES.has(mode) ? mode : 'daily';
   const districtOf = runMode === 'endless' ? ENDLESS_DISTRICT : districtFor;
   const s = { index: 0, safeCount: 0, status: 'ready', answers: [] };
   let questionStartedAt = null;
@@ -36,6 +65,12 @@ export function createRun({ questions, mode = 'daily', now = () => Date.now() } 
       const { result, answer, rank, road } = classifyAnswer(input, q);
       const before = districtOf(s.safeCount);
       if (result === 'empty') return { result, answer, rank, road, status: s.status, districtChanged: false, district: before };
+      if (runMode === 'redemption') {
+        const keys = Array.isArray(blocked?.[q.id]) ? blocked[q.id] : [];
+        if (keys.includes(normalize(input)) || (answer && keys.includes(normalize(answer)))) {
+          return { result: 'blocked', answer, rank: null, road: null, status: s.status, districtChanged: false, district: before };
+        }
+      }
 
       const t = now();
       s.answers.push({ questionIndex: s.index, questionId: q.id, prompt: q.prompt, input: String(input), result, answer, rank, road, ms: t - questionStartedAt });
