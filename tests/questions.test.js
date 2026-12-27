@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { QUESTIONS, DAYS, EXTRA_SETS, ENDLESS, LAUNCH_DATE } from '../js/data/questions.js';
+import { QUESTIONS, DAYS, EXTRA_SETS, ENDLESS, LAUNCH_DATE, DEMO_QUESTION } from '../js/data/questions.js';
 
 // Local copy of the normalisation rule so this test does not depend on js/game.
 function normalize(str) {
@@ -30,9 +30,9 @@ test('no two questions share a prompt', () => {
   assert.equal(new Set(prompts).size, prompts.length);
 });
 
-test('ENDLESS has 40 unique valid ids', () => {
-  assert.equal(ENDLESS.length, 40);
-  assert.equal(new Set(ENDLESS).size, 40, 'ENDLESS ids must be unique');
+test('ENDLESS has 39 unique valid ids', () => {
+  assert.equal(ENDLESS.length, 39);
+  assert.equal(new Set(ENDLESS).size, 39, 'ENDLESS ids must be unique');
   for (const id of ENDLESS) assert.ok(byId.has(id), `unknown endless id ${id}`);
 });
 
@@ -54,8 +54,9 @@ test('DAYS, EXTRA_SETS and ENDLESS are disjoint and cover every question exactly
       owner.set(id, name);
     }
   }
-  for (const q of QUESTIONS) assert.ok(owner.has(q.id), `${q.id} is not scheduled anywhere`);
-  assert.equal(owner.size, QUESTIONS.length);
+  for (const q of QUESTIONS) if (q.id !== DEMO_QUESTION) assert.ok(owner.has(q.id), `${q.id} is not scheduled anywhere`);
+  assert.ok(!owner.has(DEMO_QUESTION), 'the demo question (tour and billboard) must never be in a run');
+  assert.equal(owner.size, QUESTIONS.length - 1);
 });
 
 test('endless questions span difficulty 1-4', () => {

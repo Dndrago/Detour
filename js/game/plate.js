@@ -5,27 +5,48 @@ export const NAME_MIN = 3;
 export const NAME_MAX = 12;
 const NAME_RE = /^[A-Za-z0-9_]+$/;
 
-// Rude words, checked after folding look-alike digits (0->o, 1->i, 3->e, 4->a, 5->s, 7->t, 8->b) and dropping "_".
-// Kept short and blunt: version B can check names on a server.
-const BLOCKED = [
-  'fuck', 'fuk', 'fck', 'shit', 'cunt', 'bitch', 'bastard', 'dick', 'cock', 'penis', 'vagina', 'pussy', 'twat',
-  'wank', 'prick', 'slut', 'whore', 'arse', 'ass', 'boob', 'tit', 'cum', 'sex', 'porn', 'nude', 'rape', 'nazi',
-  'hitler', 'kkk', 'nigg', 'nigga', 'fag', 'retard', 'spaz', 'paki', 'chink', 'kill', 'suicide', 'piss', 'poo',
-  'crap', 'bollock', 'tosser', 'damn', 'hell',
+// Rude words. Folded first: look-alike digits become letters (0->o, 1->i, 3->e, 4->a, 5->s, 7->t, 8->b).
+// Long, unambiguous words are blocked anywhere in the name. Short ones (which hide inside ordinary names,
+// like "hell" in Michelle or "tit" in Titan) only count as a whole part of the name, or at its start or end,
+// after known innocent words are taken out. Kept blunt: version B can check names on a server.
+const ANYWHERE = [
+  'fuck', 'fuk', 'fck', 'shit', 'cunt', 'bitch', 'bastard', 'penis', 'vagina', 'pussy', 'twat', 'wank', 'slut',
+  'whore', 'porn', 'rape', 'nazi', 'hitler', 'nigg', 'retard', 'bollock', 'tosser', 'dildo', 'wanker',
 ];
-// Words that contain a blocked word but are fine (e.g. "class", "hello", "skill", "title").
-const ALLOWED = ['class', 'pass', 'grass', 'glass', 'mass', 'bass', 'brass', 'hello', 'shell', 'skill', 'title', 'tito', 'scrap', 'cocktail', 'peacock', 'dickens', 'sussex', 'essex', 'assist', 'assassin', 'cumber', 'spoon', 'pool', 'poodle', 'hellen', 'helly'];
+const SHORT = [
+  'ass', 'arse', 'tit', 'tits', 'cum', 'sex', 'poo', 'poop', 'dick', 'cock', 'hell', 'kill', 'piss', 'crap', 'damn',
+  'boob', 'fag', 'spaz', 'paki', 'chink', 'kkk', 'prick', 'nude', 'suicide', 'butt', 'balls', 'knob', 'turd',
+];
+const INNOCENT = [
+  'michelle', 'rochelle', 'cassie', 'cassidy', 'pooja', 'arsenal', 'titan', 'hancock', 'peacock', 'scunthorpe',
+  'cumbria', 'cumber', 'kassim', 'lassie', 'hellboy', 'dickinson', 'dickens', 'sextant', 'class', 'pass', 'grass',
+  'glass', 'mass', 'bass', 'brass', 'hello', 'shell', 'skill', 'title', 'scrap', 'cocktail', 'assist', 'assassin',
+  'spoon', 'pool', 'poodle', 'essex', 'sussex', 'titanic', 'helen', 'button', 'butter', 'knobby', 'shitake',
+  'cockpit', 'dickson', 'hellas', 'sassy', 'jessica', 'vanessa', 'melissa', 'larissa', 'clarissa', 'nicholas',
+  'thomas', 'douglas', 'cumming', 'buttercup', 'grasshopper', 'compass', 'bassist', 'massive', 'passion',
+];
 
 function fold(s) {
-  return s.toLowerCase().replace(/_/g, '')
+  return s.toLowerCase()
     .replace(/0/g, 'o').replace(/1/g, 'i').replace(/3/g, 'e').replace(/4/g, 'a')
     .replace(/5/g, 's').replace(/7/g, 't').replace(/8/g, 'b');
 }
 
 export function isRude(name) {
-  let f = fold(String(name || ''));
-  for (const ok of ALLOWED) f = f.split(ok).join('-');
-  return BLOCKED.some((w) => f.includes(w));
+  const raw = String(name || '');
+  // Parts split on "_", with digits at the ends dropped (Michelle1 -> michelle, sh1t22 -> sh1t).
+  const parts = raw.split('_').map((p) => fold(p.replace(/^\d+|\d+$/g, ''))).filter(Boolean);
+  const whole = parts.join('');
+  let cleaned = whole;
+  for (const ok of INNOCENT) cleaned = cleaned.split(ok).join('-');
+  if (ANYWHERE.some((w) => cleaned.includes(w))) return true;
+  for (let part of [...parts, whole]) {
+    for (const ok of INNOCENT) part = part.split(ok).join('-');
+    for (const seg of part.split('-').filter(Boolean)) {
+      if (SHORT.some((w) => seg === w || seg === `${w}s` || seg.startsWith(w) && /^(er|ers|ed|ing|y|hole|head|face|wipe)$/.test(seg.slice(w.length)) || seg.endsWith(w) && seg.length - w.length <= 4)) return true;
+    }
+  }
+  return false;
 }
 
 /**
@@ -33,11 +54,11 @@ export function isRude(name) {
  */
 export function validateUsername(input) {
   const name = String(input ?? '').trim();
-  if (name.length < NAME_MIN) return { ok: false, reason: `At least ${NAME_MIN} characters.` };
-  if (name.length > NAME_MAX) return { ok: false, reason: `${NAME_MAX} characters at most.` };
-  if (!NAME_RE.test(name)) return { ok: false, reason: 'Only letters, numbers and _ are allowed.' };
-  if (!/\d/.test(name)) return { ok: false, reason: 'Add at least one number.' };
-  if (isRude(name)) return { ok: false, reason: 'Pick a different name.' };
+  if (name.length < NAME_MIN) return { ok: false, reason: `Too short: ${NAME_MIN} or more.` };
+  if (name.length > NAME_MAX) return { ok: false, reason: `Too long: ${NAME_MAX} at most.` };
+  if (!NAME_RE.test(name)) return { ok: false, reason: 'Letters, numbers and _ only.' };
+  if (!/\d/.test(name)) return { ok: false, reason: 'Add a number.' };
+  if (isRude(name)) return { ok: false, reason: "That name isn't allowed. Try another." };
   return { ok: true, name };
 }
 

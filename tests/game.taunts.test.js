@@ -16,9 +16,9 @@ test('taunts fill in the answer and are stable for a seed', () => {
 });
 
 test('places from safe', () => {
-  assert.equal(placesFromSafe(3), '3rd most popular. One place from safe.');
-  assert.equal(placesFromSafe(2), '2nd most popular. Two places from safe.');
-  assert.match(placesFromSafe(1), /most popular answer/);
+  assert.equal(placesFromSafe(3), '#3 answer. One place from safe.');
+  assert.equal(placesFromSafe(2), '#2 answer. Two places from safe.');
+  assert.match(placesFromSafe(1), /#1 answer/);
 });
 
 test('jumpscares are rare and respect the switch, motion and first runs', () => {

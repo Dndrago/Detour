@@ -17,6 +17,11 @@ test('names follow the rules', () => {
 test('rude names are blocked, look-alikes too, but innocent words pass', () => {
   for (const n of ['fuck1', 'sh1t22', 'b1tch_9', 'f_u_c_k1', 'p00p1']) assert.equal(validateUsername(n).ok, false, n);
   for (const n of ['class7', 'hello2', 'grass_3', 'skill99', 'peacock1']) assert.equal(isRude(n), false, n);
+  // Real first names, places and teams that hide a short rude word must pass.
+  for (const n of ['Michelle1', 'Cassie_9', 'Pooja1', 'Arsenal1', 'Titan7', 'Scunthorpe1', 'Kassim1', 'Rochelle2', 'Hancock1', 'Cumbria1', 'Jessica10', 'Nicholas3', 'Zoom_42', 'Road99', 'Sam_2010'])
+    assert.equal(validateUsername(n).ok, true, n);
+  for (const n of ['ass_1', 'b1gd1ck1', 'dickhead1', 'poop1', 'killer1', 'Shit_9', 'cunt1x'])
+    assert.equal(validateUsername(n).ok, false, n);
 });
 
 test('plates follow the furthest area and turn gold with a date on escape', () => {

@@ -1,5 +1,5 @@
 // Play controller: tutorial, the daily run, redemption, yesterday's run, endless mode, results, already-played.
-import { QUESTIONS, SCHEDULE, ENDLESS, LAUNCH_DATE } from './data/questions.js';
+import { QUESTIONS, SCHEDULE, ENDLESS, LAUNCH_DATE, DEMO_QUESTION } from './data/questions.js';
 import { getDaily, msUntilNextRun } from './game/daily.js';
 import { secretOdds, formatOdds } from './game/odds.js';
 import { DISTRICTS, districtFor, ENDLESS_DISTRICT } from './game/districts.js';
@@ -51,7 +51,8 @@ let questions = endless ? endlessQuestions()
   : daily.questions;
 const districtOf = endless ? ENDLESS_DISTRICT : districtFor;
 // Secret roads the results screen counts: every daily question, or every question for endless.
-const secretPool = endless ? QUESTIONS : SCHEDULE.flat().map((id) => byId.get(id)).filter(Boolean);
+// Every question that can turn up in a run (the tour's demo question can't).
+const secretPool = QUESTIONS.filter((q) => q.id !== DEMO_QUESTION);
 const secretTotal = secretPool.reduce((n, q) => n + (q.secret || []).length, 0);
 if (endless) document.title = 'Endless drive · Detour';
 if (redemption) document.title = 'Redemption run · Detour';
@@ -294,7 +295,7 @@ const timer = {
     el.gauge.classList.remove('is-low');
     el.gauge.classList.add('is-practice');
     el.fill.style.transform = 'scaleX(1)';
-    el.secs.textContent = 'Practice, no fuel used';
+    el.secs.textContent = 'No timer';
   },
 };
 
@@ -321,9 +322,10 @@ const PRACTICE = {
 };
 
 const TUT_STEPS = [
-  { want: 'safe', text: '<strong>Practice round.</strong> Pick a colour other people say, but not the obvious one. Try <strong>orange</strong>.' },
-  { want: 'banned', text: 'Safe, and a close call: popular, just not top three. That earns a star. Now see what the crowd\'s favourite does. Type <strong>red</strong>.' },
-  { want: 'deadend', text: 'In a real run that ends it on the spot. Last one: say something nobody says, like <strong>plaid</strong>.' },
+  { want: 'safe', text: '<strong>Practice round.</strong> Say a colour people say, but not the most obvious. Try <strong>orange</strong>.' },
+  { want: 'banned', text: 'Close call: popular, but not top three. Star! Now try the crowd\'s favourite. Type <strong>red</strong>.',
+    other: 'Safe! Answers just below the top three are close calls, and earn a star. Now try the crowd\'s favourite. Type <strong>red</strong>.' },
+  { want: 'deadend', text: 'Gridlocked. In a real run, that\'s game over. Last one: say something nobody says, like <strong>plaid</strong>.' },
 ];
 
 let tut = null;
@@ -333,7 +335,7 @@ function startTutorial() {
   tut = { step: 0 };
   show('question');
   el.district.textContent = 'Practice';
-  el.count.textContent = 'No fuel used';
+  el.count.textContent = 'Practice round';
   renderStars(0, 0);
   setPrompt(PRACTICE.prompt);
   el.feedback.innerHTML = '';
@@ -372,8 +374,8 @@ async function tutorialSubmit(value) {
     sound.gridlock();
     flash();
   } else {
-    el.feedback.innerHTML = signHTML('deadend', 'Crash', "Nobody's said that. Try another.");
-    announce("Crash. Nobody's said that. Try another.");
+    el.feedback.innerHTML = signHTML('deadend', 'Crash', 'Nobody said that. Try another.');
+    announce('Crash. Nobody said that. Try another.');
     crash();
   }
   el.input.value = '';
@@ -383,7 +385,8 @@ async function tutorialSubmit(value) {
   }
   tut.step += 1;
   if (tut.step < TUT_STEPS.length) {
-    setCallout(TUT_STEPS[tut.step].text);
+    const nextStep = TUT_STEPS[tut.step];
+    setCallout(nextStep.other && res.road !== 'close' ? nextStep.other : nextStep.text);
     focusInput();
     return;
   }
@@ -392,8 +395,8 @@ async function tutorialSubmit(value) {
   el.skip.hidden = true;
   el.callout.classList.add('is-final');
   el.calloutText.innerHTML = endless
-    ? 'A dead end costs time, not the run. In endless the questions never stop: keep going until the crowd catches you.'
-    : 'A dead end costs time, not the run. That\'s the whole game: ten questions, and the fuel runs lower the further you get.';
+    ? 'A crash only costs fuel. In Endless the questions never stop. Keep going until you\'re gridlocked.'
+    : 'A crash only costs fuel. That\'s it: ten questions, and you get less fuel the further you go.';
   const btn = document.createElement('button');
   btn.className = 'btn btn--block';
   btn.type = 'button';
@@ -428,22 +431,22 @@ function showStart() {
   show('start');
   if (endless) {
     $('start-title').textContent = 'Endless drive';
-    $('start-line').textContent = "Keep going until you're caught. Doesn't count for your streak.";
+    $('start-line').textContent = "Keep going until you're gridlocked. No streak, no pressure.";
     $('start-go').querySelector('span').textContent = 'Start driving';
-    $('start-date').textContent = endlessBest ? `Your best: ${endlessBest} safe in a row` : 'No limit on questions. The fuel still runs low.';
+    $('start-date').textContent = endlessBest ? `Your best: ${endlessBest} safe in a row` : 'No question limit. The fuel still runs out.';
   } else if (redemption) {
     $('start-title').textContent = 'Redemption run';
-    $('start-line').textContent = "Same ten questions as this morning, but you can't reuse any answer you gave.";
+    $('start-line').textContent = "Same ten questions. Your old answers are blocked.";
     $('start-go').querySelector('span').textContent = 'Start redemption';
     $('start-date').textContent = `Run #${runNumber}, one chance. Your daily result stays as it is.`;
     $('start-practice').hidden = true;
   } else if (yesterday) {
     $('start-title').textContent = yesterdayName;
     $('start-line').textContent = warmUp
-      ? 'Ten questions to warm up before your first daily run. Doesn\'t count for your streak.'
+      ? 'Ten questions to warm up. Doesn\'t count for your streak.'
       : `Run #${runNumber - 1}'s ten questions, a day late. Doesn't count for your streak.`;
     $('start-go').querySelector('span').textContent = warmUp ? 'Start the warm-up' : "Start yesterday's run";
-    $('start-date').textContent = 'Once a day. Your own result and share.';
+    $('start-date').textContent = 'One go a day. You can still share it.';
   } else {
     $('start-title').textContent = `Run #${runNumber}`;
     $('start-go').querySelector('span').textContent = `Start run #${runNumber}`;
@@ -505,8 +508,8 @@ async function runSubmit(value) {
 
   if (res.result === 'blocked') {
     // Redemption: an answer from this morning. No advance, the clock keeps running.
-    el.feedback.innerHTML = `<span class="sign sign--blocked"><span class="sign__word">${esc(titleCase(res.answer || value))}</span><span class="sign__note">You used that this morning. Pick another.</span></span>`;
-    announce('You used that this morning. Pick another.');
+    el.feedback.innerHTML = `<span class="sign sign--blocked"><span class="sign__word">${esc(titleCase(res.answer || value))}</span><span class="sign__note">You used that today. Try another.</span></span>`;
+    announce('You used that today. Try another.');
     runCtx.blockedTries += 1;
     sound.deadend();
     shake();
@@ -519,7 +522,7 @@ async function runSubmit(value) {
   if (res.result === 'deadend') {
     crashesThisQuestion += 1;
     runCtx.maxCrashes = Math.max(runCtx.maxCrashes, crashesThisQuestion);
-    el.feedback.innerHTML = signHTML('deadend', 'Crash', "Nobody's said that. Back on the road, try another.");
+    el.feedback.innerHTML = signHTML('deadend', 'Crash', 'Nobody said that. Try another.');
     announce("Crash. Nobody's said that. Try another.");
     crash();
     el.input.value = '';
@@ -622,7 +625,7 @@ function onOutOfFuel() {
   busy = true;
   lockInput(true);
   safeCall(() => run.timeout());
-  el.feedback.innerHTML = `<span class="sign sign--deadend"><span class="sign__word">Out of fuel.</span><span class="sign__note">The clock ran dry on this one.</span></span>`;
+  el.feedback.innerHTML = `<span class="sign sign--deadend sign--fuel"><span class="sign__word">Out of fuel</span><span class="sign__note">Your tank's empty. Run over.</span></span>`;
   announce('Out of fuel. Run over.');
   sound.gridlock();
   setTimeout(() => endRun(q), reducedMotion ? 900 : 1400);
@@ -691,7 +694,7 @@ async function endRun(caughtQuestion) {
   const runsBefore = playedRuns(store);
   saveSummary(summary);
   const e = summary.endedOn || {};
-  pendingTaunt = tauntFor({ status: summary.status, rank: e.rank, answer: e.answer && titleCase(e.answer), safeCount: summary.safeCount }, Math.floor(Math.random() * 1000));
+  pendingTaunt = redemption ? null : tauntFor({ status: summary.status, rank: e.rank, answer: e.answer && titleCase(e.answer), safeCount: summary.safeCount }, Math.floor(Math.random() * 1000));
   if (summary.status !== 'escaped') {
     const today = new Date().toISOString().slice(0, 10);
     const settings = safeCall(() => store.getSettings(), {}) || {};
@@ -711,7 +714,7 @@ async function endRun(caughtQuestion) {
 /** After a player's first run, offer them a plate name once. They can skip and pick one later. */
 function askForPlateName() {
   if (safeCall(() => store.usernameAsked(), true) || safeCall(() => store.getUsername(), null)) return;
-  setTimeout(() => { if (!document.querySelector('dialog[open]')) editPlate({ first: true }); }, reducedMotion ? 600 : 1800);
+  setTimeout(() => { if (!document.querySelector('dialog[open]')) editPlate({ first: true }); }, reducedMotion ? 1500 : 4000);
 }
 
 /** Daily and redemption both land on today's daily results; yesterday has its own. */
@@ -732,11 +735,11 @@ function unlocksHTML() {
   const cars = u.cars.map((id) => CARS.find((c) => c.id === id)).filter(Boolean);
   const badges = u.badges.map((id) => BADGES.find((b) => b.id === id)).filter(Boolean);
   if (!cars.length && !badges.length) return '';
-  const item = (kind, x, extra = '') => `<li class="unlock unlock--${kind}"${extra}><span class="unlock__kind">${kind === 'car' ? 'New car' : 'Hall of shame'}</span><strong class="unlock__name">${esc(x.name)}</strong><span class="unlock__how">${esc(x.how)}</span></li>`;
+  const item = (kind, x, extra = '') => `<li class="unlock unlock--${kind}"${extra}><span class="unlock__kind">${kind === 'car' ? 'New car' : 'Hall of shame badge'}</span><strong class="unlock__name">${esc(x.name)}</strong><span class="unlock__how">${esc(x.how)}</span></li>`;
   return `<section class="r-panel r-unlocks" aria-labelledby="r-unl-h">
-    <h2 class="r-h" id="r-unl-h">Unlocked</h2>
+    <h2 class="r-h" id="r-unl-h">${redemption ? 'Unlocked on your redemption run' : 'Unlocked'}</h2>
     <ul class="unlocks">${cars.map((c) => item('car', c, ` style="--car:${c.color}"`)).join('')}${badges.map((b) => item('badge', b)).join('')}</ul>
-    <button class="btn btn--quiet" type="button" data-city="${cars.length ? 'garage' : 'shame'}"><span>${cars.length ? 'Open your garage' : 'See your hall of shame'}</span></button>
+    <button class="btn btn--quiet" type="button" data-city="${cars.length ? 'garage' : 'shame'}"><span>${cars.length ? 'Go to your garage' : 'See your hall of shame'}</span></button>
   </section>`;
 }
 
@@ -762,11 +765,11 @@ function headline(summary, dName) {
 
 function endlessHeadline(summary) {
   const n = summary.safeCount || 0;
-  const turns = `${n} safe ${n === 1 ? 'turn' : 'turns'}`;
+  const turns = `${n} safe ${n === 1 ? 'answer' : 'answers'}`;
   if (summary.status === 'cleared') return 'You cleared every question.';
-  if (n === 0) return summary.status === 'outoffuel' ? 'Out of fuel on the first turn.' : 'Caught on the first turn.';
+  if (n === 0) return summary.status === 'outoffuel' ? 'Out of fuel on question one.' : 'Gridlocked on question one.';
   if (summary.status === 'outoffuel') return `Out of fuel after ${turns}.`;
-  return `Caught after ${turns}.`;
+  return `Gridlocked after ${turns}.`;
 }
 
 function normalizeSummary(raw) {
@@ -798,7 +801,7 @@ function answerRows(summary) {
         ? `<span class="tag tag--banned">${sized(icons.cross, 12)} Top three${a.rank ? `, #${a.rank}` : ''}</span>`
         : result === 'timeout' || result === 'outoffuel'
           ? '<span class="tag tag--fuel">Out of fuel</span>'
-          : '<span class="tag tag--deadend">Dead end</span>';
+          : '<span class="tag tag--deadend">Crash</span>';
     return `<li>${prompt ? `<span class="q-text">${esc(prompt)}</span>` : ''}<span class="a-text">${esc(input || 'No answer')}</span>${tag}</li>`;
   }).join('')}</ol>`;
 }
@@ -812,16 +815,16 @@ function caughtHTML(summary, q, { hide = false } = {}) {
   const safeSuggestions = used.filter((a) => !yourAnswer || a.toLowerCase() !== String(yourAnswer).toLowerCase()).slice(0, 4);
   const yours = status === 'gridlocked' && endedOn
     ? `<div class="r-caught__you"><p class="r-sub">You said</p><div class="sign-row">${signHTML('banned', `#${endedOn.rank || '?'} ${titleCase(endedOn.answer || endedOn.input)}`, 'Top three')}</div></div>`
-    : status === 'outoffuel' ? '<div class="r-caught__you"><p class="r-sub">The fuel ran out before a safe answer.</p></div>' : '';
+    : status === 'outoffuel' ? '<div class="r-caught__you"><p class="r-sub">Your fuel ran out before a safe answer.</p></div>' : '';
   return `<section class="r-panel r-caught" aria-labelledby="r-caught-h">
     <h2 class="r-h" id="r-caught-h">${status === 'outoffuel' ? 'Where the fuel ran out' : 'What caught you'}</h2>
     <p class="r-caught__q">${esc(q.prompt)}</p>
     ${yours}
     ${hide
-    ? `<p class="r-hidden-note">The rest of the top three and the safe answers stay hidden until you take or skip your redemption.</p>`
-    : `<p class="r-label">The top three, the jammed roads</p>
+    ? `<p class="r-hidden-note">The answers stay hidden until you play or skip your redemption run.</p>`
+    : `<p class="r-label">The top three</p>
     <div class="sign-row">${(q.top3 || []).map((t, i) => signHTML('banned', `#${i + 1} ${t.answer}`)).join('')}</div>
-    ${safeSuggestions.length ? `<p class="r-label">These would have been safe</p><div class="sign-row">${safeSuggestions.map((a) => signHTML('safe', a)).join('')}</div>` : ''}`}
+    ${safeSuggestions.length ? `<p class="r-label">These were safe</p><div class="sign-row">${safeSuggestions.map((a) => signHTML('safe', a)).join('')}</div>` : ''}`}
   </section>`;
 }
 
@@ -831,20 +834,20 @@ function secretsHTML() {
   const found = (safeCall(() => store.secretsFound(), []) || []).filter((k) => ids.has(String(k).split(':')[0])).length;
   const pct = secretTotal ? Math.min(100, (found / secretTotal) * 100) : 0;
   const note = newSecrets
-    ? `You found ${newSecrets === 1 ? 'a new one' : `${newSecrets} new ones`} this run.`
-    : endless ? 'Counting every question in Detour. Clever answers open them.' : 'Every daily question hides one or two. Clever answers open them.';
+    ? `${newSecrets === 1 ? 'New secret road found!' : `${newSecrets} new secret roads found!`}`
+    : endless ? 'Every question hides one or two. Clever answers find them.' : 'Every question hides one or two. Clever answers find them.';
   return `<section class="r-panel r-secrets" aria-labelledby="r-sec-h">
     <span class="r-secrets__ico road--secret" aria-hidden="true"><span class="road-ico">${roadIcons.secret}</span></span>
     <div class="r-secrets__body">
       <h2 class="r-h" id="r-sec-h">Secret roads found: <span class="num">${found}</span> of <span class="num">${secretTotal}</span></h2>
       <div class="r-secrets__meter" aria-hidden="true"><span style="width:${pct.toFixed(1)}%"></span></div>
       <p class="r-sub">${note}</p>
-      <button class="link-btn" type="button" data-city="map">See them on your city map</button>
+      <button class="link-btn" type="button" data-city="map">See them on your map</button>
     </div>
   </section>`;
 }
 
-const endlessLink = (id) => `<a class="btn btn--quiet" id="${id}" href="./play.html?mode=endless">${sized(icons.loop, 20)}<span>Keep driving in Endless</span></a>`;
+const endlessLink = (id) => `<a class="btn btn--quiet" id="${id}" href="./play.html?mode=endless">${sized(icons.loop, 20)}<span>Play Endless</span></a>`;
 
 /** "Redemption: reached The Tunnels, 3★" */
 function redemptionLine(r) {
@@ -858,8 +861,8 @@ function redemptionOfferHTML() {
     <div class="r-redeem__lane" aria-hidden="true"></div>
     <div class="r-redeem__body">
       <h2 class="r-h" id="r-redeem-h">Bad luck. One redemption run.</h2>
-      <p class="r-redeem__line">Same questions, but you can't reuse any answer you gave.</p>
-      <p class="r-sub">Your result above is still the one that counts and the one friends see.</p>
+      <p class="r-redeem__line">Same questions. Your old answers are blocked.</p>
+      <p class="r-sub">Your first result still counts. This one's just for you.</p>
       <div class="r-redeem__acts">
         <a class="btn" id="r-redeem-go" href="./play.html?mode=redemption"><span>Take my redemption</span></a>
         <button class="link-btn" type="button" id="r-redeem-skip">Skip redemption</button>
@@ -902,7 +905,7 @@ function showResults(rawSummary, { justPlayed = false, caughtQuestion = null, re
       <h1 class="r-title" id="r-title" tabindex="-1">${esc(headline(summary, dObj.name))}</h1>${takeTaunt()}
       <p class="r-rank"><span class="r-rank__stars num" aria-label="${starsSay(summary)}">${stars}★</span> · You beat <strong class="num">${pct}%</strong> of drivers <span class="r-rank__est">(estimated)</span></p>
       ${redSummary ? redemptionResultHTML(redSummary, { isNew: justRedeemed }) : ''}
-      ${offer ? '<p class="r-redeem-jump"><a href="#r-redeem">Bad luck? One redemption run is waiting below.</a></p>' : ''}
+      ${offer ? '<p class="r-redeem-jump"><a href="#r-redeem">Gridlocked? Your redemption run is below.</a></p>' : ''}
       ${plateBlockHTML()}
       <dl class="r-stats">
         <div class="r-stat"><dt>Reached</dt><dd>${esc(dObj.name)}</dd></div>
@@ -914,7 +917,7 @@ function showResults(rawSummary, { justPlayed = false, caughtQuestion = null, re
         <div class="r-route__ends" aria-hidden="true"><span>Downtown</span><span>Open Road</span></div>
         ${roadLegendHTML(roads)}
       </div>
-      <p class="r-est-note">The percentage is an estimate from a model of how runs usually go, until online play launches. Furthest district counts first, then stars.</p>
+      <p class="r-est-note">The percentage is a guess for now. Real numbers arrive when online play launches. Ranked by how far you got, then stars.</p>
       <div class="r-actions">
         <button class="btn" type="button" id="r-share">${sized(icons.share, 20)}<span>Share your route</span></button>
         <span class="r-copied" id="r-copied" role="status" aria-live="polite"></span>
@@ -958,7 +961,7 @@ function showResults(rawSummary, { justPlayed = false, caughtQuestion = null, re
   scrollTo(0, 0);
   startCountdown($('r-countdown'), (now) => msUntilNextRun(now), () => {
     const t = $('r-countdown');
-    if (t) t.textContent = 'Ready now. Refresh for the new run.';
+    if (t) t.textContent = 'New run ready. Refresh to play.';
   });
   $('r-share').addEventListener('click', () => share(withOdds(shareText({ runNumber, summary, streak: streakNow, percentile: pct }), summary), `Detour #${runNumber}`));
   if (redSummary) {
@@ -1116,7 +1119,7 @@ function withOdds(text, summary) {
     const n = q ? safeCall(() => secretOdds(q, a.answer), 0) : 0;
     if (n > best) best = n;
   }
-  return best && text ? `${text}\n⭐ Found a secret road, est. ${formatOdds(best)}` : text;
+  return best && text ? `${text}\n⭐ Found a secret road (est. ${formatOdds(best)})` : text;
 }
 
 /** The player's plate, from what this browser remembers. */
@@ -1160,9 +1163,9 @@ async function share(text, fallbackText, msgId = 'r-copied') {
   }
   try {
     await navigator.clipboard.writeText(`${text}\n${url}`);
-    msg.textContent = 'Copied. Paste it anywhere.';
+    msg.textContent = 'Copied! Send it to your friends.';
   } catch {
-    msg.textContent = 'Could not copy. Select the text below.';
+    msg.textContent = "Couldn't copy. Select the text below.";
     let pre = document.getElementById('r-share-text');
     if (!pre) {
       pre = document.createElement('pre');

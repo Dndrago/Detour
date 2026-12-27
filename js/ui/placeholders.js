@@ -1,6 +1,6 @@
 // Online features that are not live yet. Always labelled as example data.
 // Ranking rule shown here matches js/game/percentile.js: furthest district first, then stars.
-export const EXAMPLE_NOTE = 'Example data. Real stats arrive when online play launches.';
+export const EXAMPLE_NOTE = 'Example only. Real stats arrive when online play launches.';
 export const EXAMPLE_NOTE_RANKS = 'Example data. Real rankings arrive when online play launches.';
 
 // Illustrative shape only: most drivers stall early, almost nobody leaves.

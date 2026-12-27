@@ -3,29 +3,29 @@
 
 const CAUGHT = {
   1: [
-    'The most popular answer. Everyone said it, and so did you.',
+    'Number one answer. Everyone said it. So did you.',
     '{answer}? The whole city said {answer}.',
-    'Bold move, saying exactly what everyone says.',
-    'You and every other driver, bumper to bumper.',
+    'Bold move. Saying exactly what everyone says.',
+    'You and everyone else, bumper to bumper.',
   ],
   2: [
-    '{answer} is number two. So close to original. Not very close.',
+    '{answer} is number two. Original? Not quite.',
     'Second most popular. The crowd says thanks for joining.',
     'Two places from safe. The traffic saved you a seat.',
   ],
   3: [
     '{answer} is number three. One place from safe. Ouch.',
-    'So close. One fewer person and you were free.',
-    'Third place. The traffic got you by a bumper.',
+    'So close. A few fewer people and you\'d be free.',
+    'Third place. Caught by a bumper.',
   ],
 };
 const FUEL = [
-  'The clock won. It usually does.',
-  'Out of fuel and out of ideas.',
-  'Thinking is allowed. Thinking forever is not.',
+  'The fuel ran out. It usually does.',
+  'Out of fuel. Out of ideas.',
+  'Thinking is allowed. Thinking forever isn\'t.',
 ];
 const EARLY = [ // caught on the first question
-  'Caught on question one. Bold strategy.',
+  'Gridlocked on question one. Bold strategy.',
   'That was a short drive.',
 ];
 
@@ -51,9 +51,9 @@ export function tauntFor(end, seed = 0) {
 
 /** The one line under the gridlock: how far from safe the answer was. */
 export function placesFromSafe(rank) {
-  if (rank === 3) return '3rd most popular. One place from safe.';
-  if (rank === 2) return '2nd most popular. Two places from safe.';
-  return 'The most popular answer. Everyone said it.';
+  if (rank === 3) return '#3 answer. One place from safe.';
+  if (rank === 2) return '#2 answer. Two places from safe.';
+  return 'The #1 answer. Everyone said it.';
 }
 
 export const SCARE_CHANCE = 1 / 8;

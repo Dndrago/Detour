@@ -57,7 +57,7 @@ export async function splitRoads(host, { word, top3 = [], caughtRank = null, kin
   if (!reduced) raf = requestAnimationFrame(drive);
   else { const pt = minePath.getPointAtLength(total * 0.62); car.setAttribute('cx', pt.x); car.setAttribute('cy', pt.y); }
 
-  const goRed = (k) => { roads[k].classList.add('is-red'); labels[k].classList.add('is-red'); if (k !== mine) labels[k].textContent = short(label[k].text); };
+  const goRed = (k) => { roads[k].classList.add('is-red'); labels[k].classList.add('is-red'); if (k !== mine) labels[k].textContent = `#${label[k].rank}`; };
   const beat = reduced ? 260 : 420;
   await wait(reduced ? 120 : 320);
   goRed(red[0]); onThud(false);
@@ -67,7 +67,7 @@ export async function splitRoads(host, { word, top3 = [], caughtRank = null, kin
   onThud(!!caughtRank);
   if (caughtRank) {
     goRed(mine);
-    labels[mine].textContent = short(label[mine].text);
+    labels[mine].textContent = `#${caughtRank} ${short(word, 8)}`;
     car.classList.add('is-red');
     carTarget = carT; // stops dead
   } else {
@@ -89,9 +89,11 @@ export async function splitRoads(host, { word, top3 = [], caughtRank = null, kin
  */
 export async function climb(host, { word, rows = [], finalRank, reduced = false, onTick = () => {} } = {}) {
   const n = Math.max(finalRank + 1, Math.min(8, Math.max(rows.length, 6)));
-  // Until the last beat the board shows everyone else's answers, so no empty row gives your place away.
-  const others = rows.filter((_, k) => k + 1 !== finalRank);
+  // Until the last beat the rows from 1st down to 4th (or your place, if lower) show ???, so the board never
+  // gives your place away and never shows a wrong top three. Rows below that are already true.
+  const hidden = Math.max(finalRank, 4);
   const truth = Array.from({ length: n }, (_, k) => (k + 1 === finalRank ? '' : rows[k] || ''));
+  const others = truth.map((t, k) => (k < hidden ? '???' : t));
   const wrap = document.createElement('div');
   wrap.className = `climb${reduced ? ' is-still' : ''}`;
   wrap.setAttribute('aria-hidden', 'true');

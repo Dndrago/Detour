@@ -1558,7 +1558,7 @@ export const QUESTIONS = [
 // Day schedule: each day is 10 question ids, easy to hard.
 export const DAYS = [
   [
-    'pizza-topping', 'farm-animal', 'fast-food-chain', 'ball-sport', 'dog-breed',
+    'breakfast-food', 'farm-animal', 'fast-food-chain', 'ball-sport', 'dog-breed',
     'chocolate-bar', 'disney-film', 'euro-country', 'flightless-bird', 'santa-reindeer',
   ],
   [
@@ -1601,10 +1601,13 @@ export const EXTRA_SETS = [
 ];
 
 // Endless mode pool: never scheduled in DAYS, so endless cannot spoil a daily run.
+/** The tour and the home page's billboard use this question, so it never appears in a run. */
+export const DEMO_QUESTION = 'pizza-topping';
+
 export const ENDLESS = [
   'kitchen-item', 'body-part', 'school-subject', 'shape', 'vehicle',
   'bathroom-item', 'pencil-case', 'beach-item', 'chemical-element', 'shoe-type',
-  'sandwich-filling', 'ice-cream-flavour', 'dessert', 'breakfast-food', 'crisp-flavour',
+  'sandwich-filling', 'ice-cream-flavour', 'dessert', 'crisp-flavour',
   'pasta-shape', 'cheese', 'herb-spice', 'bakery-item', 'supermarket',
   'clothing-brand', 'tech-company', 'video-game', 'cartoon-character', 'card-game',
   'singer', 'scientist', 'painter', 'footballer', 'premier-league-club',

@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Detour: the daily word game where the crowd is the traffic</title>
-  <meta name="description" content="Say something other people have said. Just not what everyone said. Ten questions a day. Most drivers never leave the city.">
+  <title>Detour: the daily word game. Don't say what everyone says.</title>
+  <meta name="description" content="Say what other people said. Just not what everyone said. Ten questions a day. Most drivers never leave the city.">
   <meta name="theme-color" content="#232A56">
   <link rel="icon" href="./favicon.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -31,13 +31,13 @@
     <section class="stop stop--arrival" data-stop="0" aria-labelledby="hero-title">
       <div class="arrival">
         <h1 class="arrival__mark" id="hero-title">Detour</h1>
-        <p class="arrival__pitch">Say something other people have said. Just not what everyone said.</p>
+        <p class="arrival__pitch">Say what other people said. Just not what everyone said.</p>
         <p class="arrival__warn">Most drivers never leave the city.</p>
         <div class="arrival__cta">
           <a class="btn btn--block" href="./play.html" data-cta><span data-cta-label>Play today's run</span></a>
           <div class="endless-cta">
             <a class="btn btn--quiet btn--block" href="./play.html?mode=endless"><span>Endless drive</span></a>
-            <p class="endless-cta__line">Keep going until you're caught. Doesn't count for your streak.</p>
+            <p class="endless-cta__line">Keep going until you're gridlocked. No streak, no pressure.</p>
           </div>
           <a class="link-btn arrival__yesterday" href="./play.html?mode=yesterday" data-yesterday>Play yesterday's run</a>
         </div>
@@ -49,8 +49,8 @@
       <div class="rule">
         <div class="rule__copy">
           <h2 class="rule__title" id="rule-title">The crowd is the traffic.</h2>
-          <p class="rule__lede">Everyone gets the same question. The answers most people give are the jammed main roads. Find one somebody else found, and you slip down a side street.</p>
-          <p class="rule__star"><span class="star-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 2.8l2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 16.6l-5.4 2.9 1.1-6.1-4.5-4.2 6.1-.8z" fill="currentColor"/></svg></span>Close to the crowd but not in it? That's a close call, and a star.</p>
+          <p class="rule__lede">Everyone gets the same question. The most popular answers are the jammed main roads. Say something someone else said and you slip down a side street.</p>
+          <p class="rule__star"><span class="star-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 2.8l2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 16.6l-5.4 2.9 1.1-6.1-4.5-4.2 6.1-.8z" fill="currentColor"/></svg></span>Popular, but not top three? Close call. That's a star.</p>
         </div>
         <div class="billboard" id="billboard">
           <div class="billboard__board">
@@ -75,7 +75,7 @@
     <!-- Stop 2: The Overpass, high above the city. How a run works. -->
     <section class="stop stop--how" data-stop="2" aria-labelledby="how-title">
       <div class="how__head">
-        <h2 class="how__title" id="how-title">One daily run counts.</h2>
+        <h2 class="how__title" id="how-title">One run a day counts.</h2>
         <div class="rail-nav" aria-hidden="false">
           <button class="rail-nav__btn" type="button" data-rail="-1" aria-label="Previous sign"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
           <button class="rail-nav__btn" type="button" data-rail="1" aria-label="Next sign"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
@@ -85,22 +85,22 @@
         <li class="plate">
           <div class="plate__art plate__art--ten" aria-hidden="true"><span>10</span></div>
           <h3 class="plate__title">Ten questions a day</h3>
-          <p class="plate__text">The same ten for everyone, easy to brutal. A new run every midnight. Want more? Endless drive never stops.</p>
+          <p class="plate__text">Same ten for everyone, easy to brutal. New run every midnight. Want more? Endless never stops.</p>
         </li>
         <li class="plate">
           <div class="plate__art plate__art--fuel" aria-hidden="true">
             <div class="mini-gauge"><span></span></div>
             <div class="mini-gauge__labels"><span>15s</span><span>10s</span></div>
           </div>
-          <h3 class="plate__title">The fuel runs low</h3>
-          <p class="plate__text">Fifteen seconds a question in Downtown. Ten by the time you reach the Pass.</p>
+          <h3 class="plate__title">Your fuel runs out</h3>
+          <p class="plate__text">15 seconds a question in Downtown. Just 10 by the time you reach The Pass.</p>
         </li>
         <li class="plate">
           <div class="plate__art plate__art--stuck" aria-hidden="true">
             <span class="sign sign--banned"><span class="sign__word">Pepperoni</span><span class="sign__note">#1 answer</span></span>
           </div>
-          <h3 class="plate__title">One top three answer and you're stuck</h3>
-          <p class="plate__text">The run ends on the spot. Dead ends cost you time, not the run.</p>
+          <h3 class="plate__title">Top three? You're gridlocked.</h3>
+          <p class="plate__text">Your run ends on the spot. A crash only costs you fuel.</p>
         </li>
       </ul>
     </section>
@@ -120,24 +120,24 @@
       <div class="pass">
         <div class="pass__copy">
           <h2 class="pass__title" id="pass-title">How you compare</h2>
-          <p class="pass__lede">After every run you'll see where your route ended against everyone else's. Most stall early. Very few see the Pass.</p>
+          <p class="pass__lede">After every run, see how far you got compared with everyone else. Most stall early. Very few reach The Pass.</p>
         </div>
         <div class="pass__chart" id="compare"></div>
         <div class="pass__board" id="board"></div>
       </div>
     </section>
 
-    <!-- Stop 5: Open Road at sunrise. Tonight's run. -->
+    <!-- Stop 5: Open Road at sunrise. Today's run. -->
     <section class="stop stop--open" data-stop="5" aria-labelledby="open-title">
       <div class="open">
-        <h2 class="open__title" id="open-title">Tonight's run</h2>
+        <h2 class="open__title" id="open-title">Today's run</h2>
         <p class="open__run"><span class="num" id="run-number">Run #1</span></p>
         <p class="open__next">Next run in <time class="num" id="countdown">0:00:00</time></p>
         <a class="btn btn--block open__cta" href="./play.html" data-cta><span data-cta-label>Play today's run</span></a>
-        <p class="open__endless"><a class="link-btn" href="./play.html?mode=endless">Or take an endless drive</a> <a class="link-btn" href="./play.html?mode=yesterday" data-yesterday>Play yesterday's run</a></p>
+        <p class="open__endless"><a class="link-btn" href="./play.html?mode=endless">Or try Endless</a> <a class="link-btn" href="./play.html?mode=yesterday" data-yesterday>Play yesterday's run</a></p>
         <div class="open__route" id="route-line" aria-label="The six districts, in order"></div>
       </div>
-      <footer class="foot"><p>Detour is a free daily game. Same ten questions for everyone, every day. Endless drive is there when one run isn't enough.</p></footer>
+      <footer class="foot"><p>Detour is free. Same ten questions for everyone, every day. Endless is there when one run isn't enough.</p></footer>
     </section>
   </main>
 </body>

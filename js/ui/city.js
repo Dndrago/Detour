@@ -54,7 +54,7 @@ export function mapSVG(map) {
       <rect class="map__ground" x="0" y="${y + 2}" width="${W}" height="${AREA_H - 4}" rx="10"/>
       ${blocks}${roads}
       <text x="14" y="${y + 22}" class="map__name">${esc(a.name)}</text>
-      <text x="14" y="${y + 38}" class="map__count">${a.found} of ${a.roads.length} secret roads${a.cleared ? ' · driven through' : ''}</text>
+      <text x="14" y="${y + 38}" class="map__count">${a.found} of ${a.roads.length} secret roads${a.cleared ? ' · visited' : ''}</text>
     </g>`;
   });
   // The main road, winding up through the city.
@@ -79,7 +79,7 @@ function carSVG(color, locked) {
 
 function garageHTML(unlocks) {
   const have = new Set(['light', ...unlocks.cars]);
-  return `<p class="city__lead">Cars are earned by nerve. Locked ones stay hidden: ask a friend how they got theirs.</p>
+  return `<p class="city__lead">Earn cars by being brave. Locked ones are a secret. Ask a friend how they got theirs.</p>
   <ul class="garage">${CARS.map((c) => {
     const got = have.has(c.id);
     const on = unlocks.car === c.id;
@@ -93,13 +93,13 @@ function garageHTML(unlocks) {
 
 function shameHTML(unlocks) {
   const have = new Set(unlocks.badges);
-  return `<p class="city__lead">The hall of shame. Badges for your worst moments, to show off anyway.</p>
+  return `<p class="city__lead">Your worst moments, framed. Show them off anyway.</p>
   <ul class="shame">${BADGES.map((b) => {
     const got = have.has(b.id);
     return `<li class="badge${got ? '' : ' is-locked'}">
       <span class="badge__medal" aria-hidden="true">${got ? esc(b.name[0] === 'T' && b.name.startsWith('The ') ? b.name[4] : b.name[0]) : '?'}</span>
       <span class="badge__name">${got ? esc(b.name) : 'Not yet'}</span>
-      <span class="badge__how">${got ? esc(b.how) : 'Something has to go wrong first.'}</span>
+      <span class="badge__how">${got ? esc(b.how) : 'Not yet. Give it time.'}</span>
     </li>`;
   }).join('')}</ul>`;
 }
@@ -121,7 +121,7 @@ export function openCity(store, { questions = [], bestIndex = -1, tab = 'map', o
       <div class="sheet__head"><h2 id="city-title">Your city</h2><button class="sheet__close" type="button" data-close aria-label="Close">×</button></div>
       <div class="city__tabs" role="tablist">${tabs.map(([id, label]) => `<button type="button" role="tab" class="city__tab${which === id ? ' is-on' : ''}" aria-selected="${which === id}" data-tab="${id}">${label} <span class="num">${counts[id]}</span></button>`).join('')}</div>
       <div class="city__panel" role="tabpanel">
-        ${which === 'map' ? `<p class="city__lead">Every secret road you find lights up here for good. Drive through an area and it glows.</p>${mapSVG(map)}` : which === 'garage' ? garageHTML(unlocks) : shameHTML(unlocks)}
+        ${which === 'map' ? `<p class="city__lead">Every secret road you find lights up here forever. Drive through an area to make it glow.</p>${mapSVG(map)}` : which === 'garage' ? garageHTML(unlocks) : shameHTML(unlocks)}
       </div>
     </div>`;
   };

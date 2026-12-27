@@ -15,41 +15,6 @@ const brandNew = read(PROFILE_KEY) === null && read(TOUR_KEY) === null;
 export const isBrandNew = () => brandNew && read(TOUR_KEY) === null;
 export const markTourAsked = (how = 'asked') => write(TOUR_KEY, how);
 
-/**
- * The first-visit question. Resolves 'watch' or 'skip'.
- */
-export function offerTour() {
-  return new Promise((resolve) => {
-    const d = document.createElement('dialog');
-    d.className = 'sheet tour-offer';
-    d.setAttribute('aria-labelledby', 'tour-offer-title');
-    d.innerHTML = `<div class="sheet__inner">
-      <div class="tour-offer__lamp" aria-hidden="true"><span></span></div>
-      <h2 id="tour-offer-title">New here?</h2>
-      <p class="tour-offer__line">Watch a short tour, at your own pace. The city shows you how a run works.</p>
-      <div class="tour-offer__acts">
-        <button class="btn btn--block" type="button" data-act="watch"><span>Watch the tour</span></button>
-        <button class="link-btn" type="button" data-act="skip">Skip, take me to the game</button>
-      </div>
-    </div>`;
-    document.body.appendChild(d);
-    let done = false;
-    const finish = (how) => {
-      if (done) return;
-      done = true;
-      markTourAsked(how === 'watch' ? 'watched' : 'skipped');
-      if (d.open) d.close();
-      d.remove();
-      resolve(how);
-    };
-    d.querySelector('[data-act="watch"]').addEventListener('click', () => finish('watch'));
-    d.querySelector('[data-act="skip"]').addEventListener('click', () => finish('skip'));
-    d.addEventListener('cancel', (e) => { e.preventDefault(); finish('skip'); });
-    d.showModal();
-    d.querySelector('[data-act="watch"]').focus();
-  });
-}
-
 const sign = (kind, word, note) => `<span class="sign sign--${kind}"><span class="sign__word">${word}</span>${note ? `<span class="sign__note">${note}</span>` : ''}</span>`;
 const roadNote = (kind, text) => `<span class="sign__road road--${kind}"><span class="road-ico">${roadIcons[kind]}</span>${text}</span>`;
 
@@ -57,49 +22,49 @@ const roadNote = (kind, text) => `<span class="sign__road road--${kind}"><span c
 const CARDS = [
   {
     stop: 0, scene: 'crowd', act: null,
-    title: 'The main roads are everyone\'s answers.',
-    text: 'Everyone gets the same question. Each red light down there is someone who gave the obvious answer.',
+    title: 'Everyone\'s answers are the main roads.',
+    text: 'Everyone gets the same question. Each red light down there is someone who said the obvious thing.',
     art: '<div class="tour-q">Name a pizza topping</div>',
   },
   {
     stop: 1, scene: 'side', act: 'side',
-    title: 'Say something others said.',
-    text: 'Just not what everyone said. An answer other people gave is a safe turn down a side street.',
+    title: 'Say what others said.',
+    text: 'Just not what everyone said. Any answer real people gave takes you down a side street.',
     art: sign('safe', 'Pineapple', roadNote('side', 'Side street')),
   },
   {
     stop: 2, scene: 'gridlock', act: 'gridlock',
-    title: 'Top three means gridlock.',
-    text: 'Say one of the three most popular answers and your run ends on the spot.',
+    title: 'Top three? Gridlocked.',
+    text: 'Say one of the three most popular answers and your run is over.',
     art: sign('banned', '#1 Pepperoni', 'Top three. Gridlocked.'),
   },
   {
     stop: 3, scene: 'close', act: 'close',
     title: 'Close calls earn stars.',
-    text: 'Popular, but just below the top three? That\'s a close call, and a star. Ten safe answers and you leave the city.',
+    text: 'Just below the top three? That\'s a close call. Grab a star.',
     art: sign('safe', 'Ham', roadNote('close', 'Close call. One star.')),
   },
   {
     stop: 4, scene: 'secret', act: 'secret',
-    title: 'Secret answers open secret roads.',
-    text: 'Some clever answers nobody expects lift you onto a skyway, with a gold star.',
+    title: 'Find a secret road.',
+    text: 'A few clever answers nobody expects lift you over the city. Gold star.',
     art: sign('safe tour-secret', 'Haggis', roadNote('secret', 'Secret road. Gold star.')),
   },
   {
-    stop: 5, scene: 'modes', act: null, dim: true,
-    title: 'One daily run counts.',
-    text: 'Caught early? You get one redemption run. Yesterday\'s run and Endless drive are there when you want more.',
+    stop: 4, scene: 'modes', act: null, dim: true,
+    title: 'One run a day counts.',
+    text: 'Gridlocked? You get one redemption run. Want more? Try yesterday\'s run or Endless.',
     art: `<ul class="tour-modes">
-      <li><span class="tour-modes__dot is-daily" aria-hidden="true"></span>Today's run, the one everyone compares</li>
-      <li><span class="tour-modes__dot" aria-hidden="true"></span>One redemption if you're caught</li>
-      <li><span class="tour-modes__dot" aria-hidden="true"></span>Yesterday's run, a day late</li>
-      <li><span class="tour-modes__ico" aria-hidden="true">${icons.loop}</span>Endless drive</li>
+      <li><span class="tour-modes__dot is-daily" aria-hidden="true"></span>Today's run: the one that counts</li>
+      <li><span class="tour-modes__dot" aria-hidden="true"></span>One redemption run if you're gridlocked</li>
+      <li><span class="tour-modes__dot" aria-hidden="true"></span>Yesterday's run, for practice</li>
+      <li><span class="tour-modes__ico" aria-hidden="true">${icons.loop}</span>Endless</li>
     </ul>`,
   },
   {
     stop: 5, scene: 'dawn', act: 'escape',
     title: 'Most drivers never leave the city.',
-    text: 'Ten questions, the same for everyone. A new run every midnight.',
+    text: 'Ten safe answers and you\'re out. New run every midnight.',
     final: true,
   },
 ];
@@ -188,7 +153,7 @@ export function playTour({ world = null, playHref = './play.html', skipHref = nu
         <p class="tour-card__text">${c.text}</p>
         ${c.final
           ? `<div class="tour-card__acts"><a class="btn btn--block" href="${playHref}" data-play><span>Play today's run</span></a>
-             <button class="link-btn" type="button" data-close>Look around the city first</button></div>`
+             <button class="link-btn" type="button" data-close>Look around first</button></div>`
           : `<div class="tour-card__nav">
                ${n > 0 ? '<button class="link-btn tour-card__back" type="button" data-back>Back</button>' : ''}
                <button class="btn tour-card__next" type="button" data-next><span>Next</span></button>

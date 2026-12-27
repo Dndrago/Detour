@@ -35,14 +35,15 @@ if (playedBefore) {
   const text = document.getElementById('fastlane-text');
   const cta = document.getElementById('fastlane-cta');
   if (todayResult) {
-    text.innerHTML = `Run <strong class="num">#${runNumber}</strong> is done. Your streak: <strong class="num">${streak}</strong>`;
+    text.innerHTML = `Run <strong class="num">#${runNumber}</strong>  done. Streak: <strong class="num">${streak}</strong>`;
     cta.querySelector('span').textContent = 'See your route';
     const red = safeCall(() => store.getRedemption(runNumber), null);
     const offer = safeCall(() => redemptionAvailable(todayResult.summary || todayResult, { declined: !!red?.declined, used: !!red?.summary }), false);
     if (offer) {
-      text.innerHTML = `Bad luck on run <strong class="num">#${runNumber}</strong>. Your redemption run is waiting.`;
+      text.innerHTML = `Gridlocked on run <strong class="num">#${runNumber}</strong>? Your redemption run is waiting.`;
       cta.href = './play.html?mode=redemption';
-      cta.querySelector('span').textContent = 'Take my redemption';
+      cta.querySelector('span').textContent = 'Take my redemption run';
+      document.querySelectorAll('[data-cta-label]').forEach((el) => { el.textContent = 'Take my redemption run'; el.closest('a')?.setAttribute('href', './play.html?mode=redemption'); });
     }
   } else {
     text.innerHTML = `Run <strong class="num">#${runNumber}</strong> is ready. Your streak: <strong class="num">${streak}</strong>`;
@@ -165,7 +166,6 @@ async function startTour({ skipHref = null } = {}) {
   if (touring) return;
   touring = true;
   markTourAsked('watched');
-  safeCall(() => store.markTutorialSeen());
   scrollTo(0, 0);
   await worldReady;
   await playTour({ world, skipHref });
@@ -189,7 +189,7 @@ const DEMO = {
   Mushroom: { kind: 'banned', note: 'Top three. Gridlocked.', rank: 3 },
   Ham: { kind: 'safe', road: 'close', note: 'Close call. One star.' },
   Pineapple: { kind: 'safe', road: 'side', note: 'Side street.' },
-  'Truffle honey': { kind: 'deadend', note: "Nobody's said that. Try another." },
+  'Truffle honey': { kind: 'deadend', note: 'Nobody said that. Try another.' },
 };
 const SEQUENCE = ['Pepperoni', 'Cheese', 'Mushroom', 'Ham', 'Pineapple', 'Truffle honey'];
 const board = document.getElementById('billboard');
@@ -200,7 +200,7 @@ let token = 0;
 function signHTML(answer) {
   const d = DEMO[answer];
   if (d.kind === 'deadend') {
-    return `<span class="sign sign--deadend"><span class="sign__word">Dead end</span><span class="sign__note">${answer}: ${d.note}</span></span>`;
+    return `<span class="sign sign--deadend"><span class="sign__word">Crash</span><span class="sign__note">${answer}: ${d.note}</span></span>`;
   }
   const cls = d.kind === 'safe' ? 'sign--safe' : 'sign--banned';
   const word = d.kind === 'banned' ? `#${d.rank} ${answer}` : answer;

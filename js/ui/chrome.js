@@ -2,7 +2,7 @@
 import { icons } from './icons.js';
 import { setSoundEnabled, unlockOnFirstGesture, sound } from './sound.js';
 import { openCity } from './city.js';
-import { QUESTIONS } from '../data/questions.js';
+import { QUESTIONS, DEMO_QUESTION } from '../data/questions.js';
 import { DISTRICTS } from '../game/districts.js';
 import { prefersReducedMotion } from './motion.js';
 
@@ -65,15 +65,15 @@ export function mountChrome({ store, districts = [], homeHref = './', runNumber,
   const howto = dialog('howto', `
     <div class="sheet__head"><h2 id="howto-title">How to play</h2>${closeBtn}</div>
     <ul class="rule-lines">
-      <li><span class="dot dot--safe" aria-hidden="true"></span><span><strong>Say something people have said.</strong> That's a safe turn down a side street.</span></li>
-      <li><span class="dot dot--banned" aria-hidden="true"></span><span><strong>Not a top three answer.</strong> Say one and you're gridlocked. Run over.</span></li>
-      <li><span class="dot dot--dead" aria-hidden="true"></span><span><strong>Nobody's said it?</strong> Dead end. Try another while your fuel drains.</span></li>
+      <li><span class="dot dot--safe" aria-hidden="true"></span><span><strong>Say what people said.</strong> You're safe, down a side street.</span></li>
+      <li><span class="dot dot--banned" aria-hidden="true"></span><span><strong>Never a top-three answer.</strong> Say one and you're gridlocked. Game over.</span></li>
+      <li><span class="dot dot--dead" aria-hidden="true"></span><span><strong>Nobody said it?</strong> Crash. Try again before your fuel runs out.</span></li>
     </ul>
     <ul class="rule-lines rule-lines--more">
-      <li><span class="rule-ico rule-ico--star" aria-hidden="true">${icons.star}</span><span><strong>Close to the crowd earns a star.</strong> A popular answer just below the top three is a close call. Some answers open a secret road and a gold star.</span></li>
-      <li><span class="rule-ico" aria-hidden="true">${icons.loop}</span><span><strong>One run counts a day.</strong> Caught? You get one redemption run where your old answers are blocked. Yesterday's run and Endless drive don't count for your streak.</span></li>
+      <li><span class="rule-ico rule-ico--star" aria-hidden="true">${icons.star}</span><span><strong>Close calls earn stars.</strong> Just below the top three? Star. <strong>Secret answers</strong> open a secret road and a gold star. <strong>Rare answers</strong> take a back alley: safe, no star.</span></li>
+      <li><span class="rule-ico" aria-hidden="true">${icons.loop}</span><span><strong>One run a day counts.</strong> Gridlocked? You get one redemption run with your old answers blocked. Yesterday's run and Endless don't count for your streak.</span></li>
     </ul>
-    <p style="margin-top:20px;color:var(--white-soft);font-size:var(--t-sm)">Ten questions a day, the same for everyone. The fuel runs out faster the further you get. Furthest district wins, then stars.</p>
+    <p style="margin-top:20px;color:var(--white-soft);font-size:var(--t-sm)">Ten questions a day, the same for everyone. You get less fuel the further you go. Furthest area wins, then most stars.</p>
     <a class="btn btn--quiet howto-tour" href="./index.html?tour=1" data-tour-again><span>Watch the tour again</span></a>`);
 
   const settings = dialog('settings', `
@@ -83,11 +83,11 @@ export function mountChrome({ store, districts = [], homeHref = './', runNumber,
       <span class="switch"><input type="checkbox" role="switch" id="set-sound" data-setting="sound"></span>
     </div>
     <div class="setting">
-      <div class="setting__text"><label class="setting__label" for="set-cb">Colour-blind colours</label><span class="setting__hint">Red becomes orange, green becomes blue. Every result also has a word.</span></div>
+      <div class="setting__text"><label class="setting__label" for="set-cb">Colour-blind mode</label><span class="setting__hint">Red becomes orange, green becomes blue. Every result also has a label.</span></div>
       <span class="switch"><input type="checkbox" role="switch" id="set-cb" data-setting="colorblind"></span>
     </div>
     <div class="setting">
-      <div class="setting__text"><label class="setting__label" for="set-scares">Jumpscares</label><span class="setting__hint">Now and then, losing a run gives you a fright. Turn off to never get one.</span></div>
+      <div class="setting__text"><label class="setting__label" for="set-scares">Jumpscares</label><span class="setting__hint">Every so often, losing gives you a fright. Turn off to skip them.</span></div>
       <span class="switch"><input type="checkbox" role="switch" id="set-scares" data-setting="scares"></span>
     </div>
     <div class="setting">
@@ -95,7 +95,7 @@ export function mountChrome({ store, districts = [], homeHref = './', runNumber,
     </div>`);
 
   const streak = dialog('streak', `
-    <div class="sheet__head"><h2 id="streak-title">Your driving</h2>${closeBtn}</div>
+    <div class="sheet__head"><h2 id="streak-title">Your stats</h2>${closeBtn}</div>
     <dl class="stat-pair">
       <div><dt>Streak</dt><dd class="num" data-s-streak>0</dd></div>
       <div><dt>Runs played</dt><dd class="num" data-s-runs>0</dd></div>
@@ -118,7 +118,7 @@ export function mountChrome({ store, districts = [], homeHref = './', runNumber,
     if (!b) return;
     const info = safeCall(() => store.plateInfo(), {}) || {};
     const bestIndex = info.escapedOn ? 5 : (DISTRICTS.find((d) => d.id === info.bestDistrictId)?.index ?? -1);
-    openCity(store, { questions: QUESTIONS, bestIndex, tab: b.dataset.city || 'map', onCar: (id) => dispatchEvent(new CustomEvent('detour:car', { detail: id })) });
+    openCity(store, { questions: QUESTIONS.filter((q) => q.id !== DEMO_QUESTION), bestIndex, tab: b.dataset.city || 'map', onCar: (id) => dispatchEvent(new CustomEvent('detour:car', { detail: id })) });
   });
 
   bar.querySelectorAll('[data-open]').forEach((btn) => {
@@ -134,7 +134,7 @@ export function mountChrome({ store, districts = [], homeHref = './', runNumber,
   function syncMute() {
     const on = (safeCall(() => store.getSettings(), {}) || {}).sound !== false;
     document.querySelectorAll('[data-mute]').forEach((b) => {
-      b.innerHTML = `${on ? icons.soundOn : icons.soundOff}<span>${on ? 'Sound on' : 'Muted'}</span>`;
+      b.innerHTML = `${on ? icons.soundOn : icons.soundOff}<span>${on ? 'Sound on' : 'Sound off'}</span>`;
       b.setAttribute('aria-pressed', on ? 'false' : 'true');
       b.setAttribute('aria-label', on ? 'Mute sound' : 'Turn sound on');
     });
@@ -165,8 +165,8 @@ export function mountChrome({ store, districts = [], homeHref = './', runNumber,
     settings.querySelector('[data-setting="colorblind"]').checked = !!s.colorblind;
     settings.querySelector('[data-setting="scares"]').checked = s.scares !== false;
     settings.querySelector('[data-rm-note]').textContent = prefersReducedMotion()
-      ? 'On. Your device asks for less motion, so the city holds still and the camera cuts instead of flying.'
-      : 'Detour follows your device setting. Turn on reduce motion in your system settings and the city holds still.';
+      ? 'On. Your device asks for less motion, so the city keeps still.'
+      : 'Off. Detour follows your device. Turn on "Reduce motion" in your device settings to keep the city still.';
   }
 
   function syncStreak() {
@@ -176,8 +176,8 @@ export function mountChrome({ store, districts = [], homeHref = './', runNumber,
     streak.querySelector('[data-s-runs]').textContent = runs;
     const best = districtName(safeCall(() => store.bestDistrict(), null), districts);
     streak.querySelector('[data-s-best]').textContent = runs
-      ? `Furthest you've driven: ${best || 'Downtown'}.`
-      : 'No runs yet. Your first one is waiting.';
+      ? `Furthest you've got: ${best || 'Downtown'}.`
+      : 'No runs yet. Today\'s is waiting.';
   }
 
   function refresh() {
