@@ -53,7 +53,7 @@ export function offerTour() {
 const sign = (kind, word, note) => `<span class="sign sign--${kind}"><span class="sign__word">${word}</span>${note ? `<span class="sign__note">${note}</span>` : ''}</span>`;
 const roadNote = (kind, text) => `<span class="sign__road road--${kind}"><span class="road-ico">${roadIcons[kind]}</span>${text}</span>`;
 
-// Each card is its own scene: a district to cut to (0 Downtown ... 5 Open Road), a colour grade, and what the city acts out.
+// Each card is its own scene along one drive: a district to drive on to (0 Downtown ... 5 Open Road), a colour grade, and what the city acts out.
 const CARDS = [
   {
     stop: 0, scene: 'crowd', act: null,
@@ -86,7 +86,7 @@ const CARDS = [
     art: sign('safe tour-secret', 'Haggis', roadNote('secret', 'Secret road. Gold star.')),
   },
   {
-    stop: 0, scene: 'modes', act: null, dim: true,
+    stop: 5, scene: 'modes', act: null, dim: true,
     title: 'One daily run counts.',
     text: 'Caught early? You get one redemption run. Yesterday\'s run and Endless drive are there when you want more.',
     art: `<ul class="tour-modes">
@@ -104,7 +104,7 @@ const CARDS = [
   },
 ];
 const CUT_MS = 260; // veil in, cut to the next scene, veil out; captions never move on by themselves
-const ACT_DELAY_MS = 550; // let the card land before the city acts it out
+const ACT_DELAY_MS = 250; // let the card land before the city acts it out
 const TAP_GUARD_MS = 450; // ignore a second tap this soon after a card appears (stops double taps skipping a card)
 
 /**
@@ -143,22 +143,32 @@ export function playTour({ world = null, playHref = './play.html', skipHref = nu
     const wait = (ms) => new Promise((r) => setTimeout(r, ms));
     let sceneToken = 0;
 
-    // Cut to card n's district and act out its caption. A newer cut cancels an older one.
+    // Drive on to card n's district and act out its caption. Forward is one continuous drive;
+    // going Back fades to the earlier scene. A newer scene cancels an older one.
+    let shown = -1;
     async function stage(n) {
       const c = CARDS[n];
       const token = ++sceneToken;
+      const back = n < shown;
+      shown = n;
       root.dataset.scene = c.scene;
       if (!world) return;
-      const veil = root.querySelector('.tour__veil');
-      if (n > 0 && !reduced) { veil.classList.add('is-on'); await wait(CUT_MS); }
-      if (token !== sceneToken || ended) return;
       try {
-        world.reset();
-        world.goToDistrict(c.stop, { instant: true });
         world.setDim(!!c.dim);
+        if (back || n === 0) {
+          const veil = root.querySelector('.tour__veil');
+          if (n > 0 && !reduced) { veil.classList.add('is-on'); await wait(CUT_MS); }
+          if (token !== sceneToken || ended) return;
+          world.reset();
+          world.goToDistrict(c.stop, { instant: true });
+          veil.classList.remove('is-on');
+        } else {
+          await world.recover();
+          if (token !== sceneToken || ended) return;
+          await world.goToDistrict(c.stop);
+        }
       } catch { /* the city is decoration here; the captions still work */ }
-      veil.classList.remove('is-on');
-      if (!c.act) return;
+      if (!c.act || token !== sceneToken || ended) return;
       await wait(reduced ? 150 : ACT_DELAY_MS);
       if (token !== sceneToken || ended) return;
       try {

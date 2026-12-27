@@ -618,6 +618,7 @@ export async function createWorld(canvas, { mode = 'home', reducedMotion = false
     const p = Math.min(5, Math.max(0, Math.round(i))) / 5;
     if (p < 1 && (st.escape > 0 || st.flood > 0)) {
       Object.assign(st, { escape: 0, rise: 0, red: 0, flood: 0 });
+      P.headUniforms.uColor.value.copy(P.amber);
       P.headUniforms.uBoost.value = 1;
       P.ribbonUniforms.uRibbonGlow.value = 1;
     }
@@ -743,13 +744,51 @@ export async function createWorld(canvas, { mode = 'home', reducedMotion = false
     }, (t) => t).then(() => { P.sign.visible = false; st.brake = 0; });
   }
 
+  // Caught: brake lights close in, your gold light turns red, and the camera rises until you're lost in the jam.
   async function gridlock() {
     const d = reducedMotion ? 300 : 900;
+    const gold = P.amber.clone();
+    const red = S.uRed.value.clone();
+    if (!reducedMotion) {
+      tween(2600, (e) => { st.rise = 16 * e; }, easeOut);
+    }
     await tween(d, (e) => {
       st.flood = e;
       st.red = 0.9 * e;
+      P.headUniforms.uColor.value.copy(gold).lerp(red, e);
       P.headUniforms.uBoost.value = 1 - 0.35 * e;
     }, easeOut);
+  }
+
+  // Undo gridlock or sunrise smoothly (the tour flows on from them instead of cutting).
+  function recover(ms = 700) {
+    const r0 = st.red, f0 = st.flood, rise0 = st.rise, e0 = st.escape;
+    const c0 = P.headUniforms.uColor.value.clone();
+    return tween(reducedMotion ? 1 : ms, (e) => {
+      st.red = r0 * (1 - e); st.flood = f0 * (1 - e); st.rise = rise0 * (1 - e); st.escape = e0 * (1 - e);
+      P.headUniforms.uColor.value.copy(c0).lerp(P.amber, e);
+      P.headUniforms.uBoost.value = 1;
+    }, easeOut);
+  }
+
+  // An answer nobody gave: a short swerve into the barrier, a jolt and a white knock. Back on the road in under a second.
+  function crash() {
+    P.sign.visible = false;
+    if (reducedMotion) {
+      return tween(240, (e, k) => { P.headUniforms.uBoost.value = 1 - 0.5 * Math.sin(Math.PI * k); }, (t) => t)
+        .then(() => { P.headUniforms.uBoost.value = 1; });
+    }
+    return tween(700, (e, k) => {
+      const hit = k < 0.18 ? k / 0.18 : Math.exp(-(k - 0.18) * 6);
+      st.brake = 2.2 * hit;
+      st.fovKick = -5 * hit + 2.5 * Math.sin(k * 40) * Math.exp(-k * 6);
+      overlay.uniforms.uWhiteAmt.value = k < 0.22 ? 0.16 * Math.sin(Math.PI * k / 0.22) : 0;
+      P.headUniforms.uBoost.value = 1 - 0.6 * hit + (k > 0.3 && k < 0.42 ? -0.3 : 0);
+    }, (t) => t).then(() => {
+      st.brake = 0; st.fovKick = 0;
+      overlay.uniforms.uWhiteAmt.value = 0;
+      P.headUniforms.uBoost.value = 1;
+    });
   }
 
   async function escape() {
@@ -812,6 +851,8 @@ export async function createWorld(canvas, { mode = 'home', reducedMotion = false
     goToDistrict,
     takeSideStreet,
     deadEnd,
+    crash,
+    recover,
     gridlock,
     escape,
     reset,

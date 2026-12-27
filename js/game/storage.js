@@ -2,7 +2,7 @@
 import { DISTRICTS } from './districts.js';
 
 export const STORAGE_KEY = 'detour:v1';
-const DEFAULT_SETTINGS = Object.freeze({ sound: false, colorblind: false });
+const DEFAULT_SETTINGS = Object.freeze({ sound: false, colorblind: false, scares: true });
 
 function memoryBackend() {
   const data = new Map();

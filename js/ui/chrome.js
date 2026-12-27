@@ -76,6 +76,10 @@ export function mountChrome({ store, districts = [], homeHref = './', runNumber,
       <span class="switch"><input type="checkbox" role="switch" id="set-cb" data-setting="colorblind"></span>
     </div>
     <div class="setting">
+      <div class="setting__text"><label class="setting__label" for="set-scares">Jumpscares</label><span class="setting__hint">Now and then, losing a run gives you a fright. Turn off to never get one.</span></div>
+      <span class="switch"><input type="checkbox" role="switch" id="set-scares" data-setting="scares"></span>
+    </div>
+    <div class="setting">
       <div class="setting__text"><span class="setting__label">Reduced motion</span><span class="setting__hint" data-rm-note></span></div>
     </div>`);
 
@@ -118,6 +122,7 @@ export function mountChrome({ store, districts = [], homeHref = './', runNumber,
     const s = safeCall(() => store.getSettings(), {}) || {};
     settings.querySelector('[data-setting="sound"]').checked = !!s.sound;
     settings.querySelector('[data-setting="colorblind"]').checked = !!s.colorblind;
+    settings.querySelector('[data-setting="scares"]').checked = s.scares !== false;
     settings.querySelector('[data-rm-note]').textContent = prefersReducedMotion()
       ? 'On. Your device asks for less motion, so the city holds still and the camera cuts instead of flying.'
       : 'Detour follows your device setting. Turn on reduce motion in your system settings and the city holds still.';

@@ -36,3 +36,14 @@ export const sound = {
     [523, 659, 784, 1046].forEach((f, i) => tone({ freq: f, dur: 0.35, type: 'triangle', gain: 0.05, delay: i * 0.12 }));
   },
 };
+
+/** The jumpscare horn: two low blasts. */
+export function horn() {
+  tone({ freq: 233, dur: 0.55, type: 'sawtooth', gain: 0.09 });
+  tone({ freq: 294, dur: 0.55, type: 'sawtooth', gain: 0.07 });
+}
+/** A crash: a dull bonk. */
+export function bonk() {
+  tone({ freq: 140, to: 60, dur: 0.18, type: 'square', gain: 0.05 });
+  tone({ freq: 900, to: 500, dur: 0.06, type: 'triangle', gain: 0.03, delay: 0.02 });
+}

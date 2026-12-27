@@ -8,11 +8,13 @@ import { classifyAnswer } from './game/match.js';
 import { createStore } from './game/storage.js';
 import { shareText } from './game/share.js';
 import { estimatePercentile } from './game/percentile.js';
-import { mountChrome, safeCall, esc } from './ui/chrome.js';
+import { mountChrome, safeCall, esc, playedRuns } from './ui/chrome.js';
 import { loadWorld } from './ui/fallback.js';
 import { prefersReducedMotion, wait } from './ui/motion.js';
 import { announce } from './ui/announce.js';
-import { sound } from './ui/sound.js';
+import { sound, horn, bonk } from './ui/sound.js';
+import { splitRoads, climb, crashFx, jumpscare } from './ui/reveal.js';
+import { tauntFor, placesFromSafe, shouldScare } from './game/taunts.js';
 import { startCountdown } from './ui/countdown.js';
 import { routeMapSVG, roadLegendHTML, roadStripHTML } from './ui/route.js';
 import { compareChartHTML, leaderboardHTML } from './ui/placeholders.js';
@@ -202,6 +204,38 @@ function shake() {
   if (!reducedMotion) el.well.classList.add('is-shake');
 }
 
+/** An answer nobody gave: a bonk into the barrier. Short, so it costs little of the clock. */
+function crash() {
+  crashFx(el.feedback, { reduced: reducedMotion });
+  el.well.classList.remove('is-crash', 'is-shake');
+  void el.well.offsetWidth;
+  if (!reducedMotion) el.well.classList.add('is-crash');
+  bonk();
+  W((w) => (w.crash ? w.crash() : w.deadEnd()));
+}
+
+const names = (list) => (list || []).map((e) => (typeof e === 'string' ? e.split('|')[0] : e?.answer || ''));
+const sameAnswer = (e, answer) => names([e])[0].toLowerCase() === String(answer || '').toLowerCase();
+
+/**
+ * The reveal before the result: the climb when it's close (close calls, #2 and #3), split roads otherwise.
+ * Both hide the result until the last beat.
+ */
+async function revealAnswer(q, res, value) {
+  const word = titleCase(res.answer || value);
+  const top3 = names(q.top3);
+  try {
+    if (res.result === 'banned' && res.rank >= 2) {
+      await climb(el.feedback, { word, rows: [...top3, ...names(q.used)], finalRank: res.rank, reduced: reducedMotion });
+    } else if (res.result === 'safe' && res.road === 'close') {
+      const i = Math.max(0, (q.used || []).findIndex((e) => sameAnswer(e, res.answer)));
+      await climb(el.feedback, { word, rows: [...top3, ...names(q.used)], finalRank: 4 + i, reduced: reducedMotion });
+    } else {
+      await splitRoads(el.feedback, { word, top3, caughtRank: res.result === 'banned' ? res.rank : null, kind: res.road, reduced: reducedMotion });
+    }
+  } catch { /* the reveal is decoration; the result still shows */ }
+}
+
 function flash() {
   document.body.classList.add('is-flash');
   setTimeout(() => document.body.classList.remove('is-flash'), 650);
@@ -334,11 +368,9 @@ async function tutorialSubmit(value) {
     sound.gridlock();
     flash();
   } else {
-    el.feedback.innerHTML = signHTML('deadend', 'Dead end', "Nobody's said that. Try another.");
-    announce("Dead end. Nobody's said that. Try another.");
-    sound.deadend();
-    shake();
-    W((w) => w.deadEnd());
+    el.feedback.innerHTML = signHTML('deadend', 'Crash', "Nobody's said that. Try another.");
+    announce("Crash. Nobody's said that. Try another.");
+    crash();
   }
   el.input.value = '';
   if (res.result !== want) {
@@ -472,11 +504,9 @@ async function runSubmit(value) {
   }
 
   if (res.result === 'deadend') {
-    el.feedback.innerHTML = signHTML('deadend', 'Dead end', "Nobody's said that. Try another.");
-    announce("Dead end. Nobody's said that. Try another.");
-    sound.deadend();
-    shake();
-    W((w) => w.deadEnd());
+    el.feedback.innerHTML = signHTML('deadend', 'Crash', "Nobody's said that. Back on the road, try another.");
+    announce("Crash. Nobody's said that. Try another.");
+    crash();
     el.input.value = '';
     focusInput();
     return;
@@ -485,21 +515,24 @@ async function runSubmit(value) {
   busy = true;
   timer.stop();
   lockInput(true);
+  el.feedback.innerHTML = '';
+  await revealAnswer(q, res, value);
 
   if (res.result === 'banned') {
-    el.feedback.innerHTML = signHTML('banned', `#${res.rank} answer: ${res.answer}`, 'Top three. Gridlocked.');
+    el.feedback.insertAdjacentHTML('beforeend', signHTML('banned', `#${res.rank} answer: ${res.answer}`, 'Top three. Gridlocked.'));
+    el.feedback.querySelector('.sign--banned .sign__note')?.insertAdjacentHTML('beforeend', `<span class="gridlock-line">${esc(placesFromSafe(res.rank))}</span>`);
     announce(`Gridlocked. ${res.answer} is the number ${res.rank} answer. Run over.`);
     sound.gridlock();
     document.body.classList.add('is-gridlock');
     W((w) => w.gridlock());
-    await wait(reducedMotion ? 900 : 1400);
+    await wait(reducedMotion ? 1100 : 2600);
     endRun(q);
     return;
   }
 
   // Safe: the road kind decides the feedback and the world's turn.
   const road = ROAD_COPY[res.road] ? res.road : 'side';
-  el.feedback.innerHTML = safeSignHTML(res.answer, road);
+  el.feedback.insertAdjacentHTML('beforeend', safeSignHTML(res.answer, road));
   const sc = run.state.safeCount;
   const where = endless ? `${sc} safe in a row.` : `${sc} of ${questions.length}.`;
   announce(`Safe. ${res.answer}. ${ROAD_COPY[road].say} ${where}`);
@@ -625,9 +658,25 @@ function saveSummary(summary) {
   chrome.refresh();
 }
 
-function endRun(caughtQuestion) {
+let pendingTaunt = null;
+const SCARE_KEY = 'detour:scare';
+
+async function endRun(caughtQuestion) {
   const summary = run.summary();
+  const runsBefore = playedRuns(store);
   saveSummary(summary);
+  const e = summary.endedOn || {};
+  pendingTaunt = tauntFor({ status: summary.status, rank: e.rank, answer: e.answer && titleCase(e.answer), safeCount: summary.safeCount }, Math.floor(Math.random() * 1000));
+  if (summary.status !== 'escaped') {
+    const today = new Date().toISOString().slice(0, 10);
+    const settings = safeCall(() => store.getSettings(), {}) || {};
+    let last = null;
+    try { last = localStorage.getItem(SCARE_KEY); } catch { /* ignore */ }
+    if (shouldScare({ enabled: settings.scares !== false, reducedMotion, runsPlayed: runsBefore, lastScareDay: last, today, roll: Math.random() })) {
+      try { localStorage.setItem(SCARE_KEY, today); } catch { /* ignore */ }
+      await jumpscare({ horn });
+    }
+  }
   busy = false;
   if (endless) showEndlessResults(summary, { caughtQuestion });
   else showModeResults(summary, { justPlayed: true, caughtQuestion });
@@ -642,6 +691,13 @@ function showModeResults(summary, opts = {}) {
     return;
   }
   showResults(summary, opts);
+}
+
+/** The taunt for a run that just ended, shown once under the results title. */
+function takeTaunt() {
+  const t = pendingTaunt;
+  pendingTaunt = null;
+  return t ? `<p class="r-taunt">${esc(t)}</p>` : '';
 }
 
 function findQuestion(summary, fallback) {
@@ -795,7 +851,7 @@ function showResults(rawSummary, { justPlayed = false, caughtQuestion = null, re
   el.results.innerHTML = `
     <section class="r-panel r-head" aria-labelledby="r-title">
       <p class="r-run">Run <strong class="num">#${runNumber}</strong>${justPlayed || justRedeemed ? '' : ', already driven today'}</p>
-      <h1 class="r-title" id="r-title" tabindex="-1">${esc(headline(summary, dObj.name))}</h1>
+      <h1 class="r-title" id="r-title" tabindex="-1">${esc(headline(summary, dObj.name))}</h1>${takeTaunt()}
       <p class="r-rank"><span class="r-rank__stars num" aria-label="${starsSay(summary)}">${stars}★</span> · You beat <strong class="num">${pct}%</strong> of drivers <span class="r-rank__est">(estimated)</span></p>
       ${redSummary ? redemptionResultHTML(redSummary, { isNew: justRedeemed }) : ''}
       ${offer ? '<p class="r-redeem-jump"><a href="#r-redeem">Bad luck? One redemption run is waiting below.</a></p>' : ''}
@@ -898,7 +954,7 @@ function showYesterdayResults(rawSummary, { justPlayed = false, caughtQuestion =
   el.results.innerHTML = `
     <section class="r-panel r-head" aria-labelledby="r-title">
       <p class="r-run">${warmUp ? 'Warm-up run' : `Yesterday's run, <strong class="num">#${runNumber - 1}</strong>, played a day late`}${justPlayed ? '' : '. Already driven today'}</p>
-      <h1 class="r-title" id="r-title" tabindex="-1">${esc(headline(summary, dObj.name))}</h1>
+      <h1 class="r-title" id="r-title" tabindex="-1">${esc(headline(summary, dObj.name))}</h1>${takeTaunt()}
       <p class="r-rank"><span class="r-rank__stars num" aria-label="${starsSay(summary)}">${stars}★</span> · ${safeCount} of ${total} safe</p>
       <div class="r-route">
         ${routeMapSVG({ safeCount, status, roads })}
@@ -950,7 +1006,7 @@ function showEndlessResults(summary, { caughtQuestion = null } = {}) {
   el.results.innerHTML = `
     <section class="r-panel r-head" aria-labelledby="r-title">
       <p class="r-run">Endless drive${newBest ? ' <span class="r-best-badge">New best</span>' : ''}</p>
-      <h1 class="r-title" id="r-title" tabindex="-1">${esc(endlessHeadline(summary))}</h1>
+      <h1 class="r-title" id="r-title" tabindex="-1">${esc(endlessHeadline(summary))}</h1>${takeTaunt()}
       <p class="r-rank"><span class="r-rank__stars num" aria-label="${starsSay(summary)}">${stars}★</span> · Your best: <strong class="num">${endlessBest}</strong> safe in a row</p>
       <dl class="r-stats">
         <div class="r-stat"><dt>Safe in a row</dt><dd class="num">${summary.safeCount}</dd></div>

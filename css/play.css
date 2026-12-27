@@ -425,3 +425,79 @@
 .r-redeem-jump { margin-top: var(--s-2); font-size: var(--t-sm); }
 .r-redeem-jump a { color: var(--amber); font-weight: 700; text-decoration-color: rgba(245, 184, 61, 0.5); }
 .r-redeemed:focus, .r-redeemed:focus-visible { outline: none; }
+
+/* ---------- Answer reveals ---------- */
+.q__feedback { position: relative; }
+/* Split roads: five roads fork ahead; three turn red, yours is decided last. */
+.split { position: relative; width: 100%; max-width: 360px; margin: 22px 0 var(--s-3); }
+.split__svg { display: block; width: 100%; height: auto; overflow: visible; }
+.split__road { fill: none; stroke: rgba(238, 240, 246, 0.2); stroke-width: 9; stroke-linecap: round; stroke-dasharray: 100; stroke-dashoffset: 100; animation: split-draw 360ms var(--ease-out) forwards; transition: stroke 260ms ease; }
+.split__road.is-mine { stroke: rgba(245, 184, 61, 0.55); }
+.split__road.is-red { stroke: var(--red); animation: split-draw 1ms forwards, split-thud 300ms var(--ease-out); }
+.split__road.is-open { stroke: var(--amber); }
+.split__road.is-secret { stroke: var(--secret); }
+@keyframes split-draw { to { stroke-dashoffset: 0; } }
+@keyframes split-thud { 0% { stroke-width: 14; } 100% { stroke-width: 9; } }
+.split__car { fill: var(--amber); stroke: #fff; stroke-width: 2; transition: fill 200ms ease; }
+.split__car.is-red { fill: var(--red); }
+.split__labels { position: absolute; inset: 0 0 auto; height: 0; }
+.split__label { position: absolute; top: calc(-4px - var(--lift, 0) * 15px); transform: translate(-50%, -100%); white-space: nowrap; font-size: 0.72rem; font-weight: 700; color: var(--white-faint); transition: color 200ms ease; }
+.split__label.is-mine { color: var(--amber); }
+.split__label.is-red { color: var(--red); }
+.split__label.is-open { color: var(--white); }
+.split.is-still .split__road { animation: none; stroke-dashoffset: 0; }
+
+/* The climb: your word rises up the board and slows near the top three. */
+.climb { --row: 26px; position: relative; width: 100%; max-width: 360px; height: calc(var(--rows) * var(--row) + 4px); margin: 0 0 var(--s-3); padding: 2px 0; border-radius: 10px; background: rgba(15, 18, 44, 0.86); box-sizing: content-box; }
+.climb__board { list-style: none; margin: 0; padding: 0; }
+.climb__row { display: flex; align-items: center; gap: var(--s-3); height: var(--row); padding: 0 var(--s-3); font-size: var(--t-xs); color: var(--white-faint); border-radius: 6px; }
+.climb__row.is-top { color: var(--white-soft); background: rgba(229, 50, 63, 0.12); }
+.climb__rank { width: 1.4em; font-weight: 800; }
+.climb__line { position: absolute; left: 0; right: 0; top: calc(3 * var(--row) + 1px); height: 2px; background: var(--red); }
+.climb__line span { position: absolute; right: 0; top: -1.35em; font-size: 0.68rem; font-weight: 700; color: var(--red); }
+.climb__chip {
+  position: absolute; left: 2.6em; top: 0; height: calc(var(--row) - 4px); margin-top: 2px;
+  display: inline-flex; align-items: center; gap: 8px; padding: 0 10px; border-radius: 6px;
+  background: var(--amber); color: var(--amber-ink); font-weight: 800; font-size: var(--t-xs);
+  transform: translateY(calc((var(--r) - 1) * var(--row))); will-change: transform;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+}
+.climb.is-tense .climb__chip { animation: climb-shiver 90ms linear infinite; }
+@keyframes climb-shiver { 50% { margin-left: 1px; } }
+.climb.is-safe .climb__chip { background: var(--green); color: #fff; }
+.climb.is-caught .climb__chip { background: var(--red); color: #fff; }
+.climb.is-caught .climb__line { box-shadow: 0 0 12px rgba(229, 50, 63, 0.7); }
+
+/* Crash: an answer nobody gave. Clearly not gridlock: white and yellow, never red. */
+.crash { position: absolute; left: 50%; top: -86px; width: 0; height: 0; pointer-events: none; z-index: 3; }
+.crash__burst { position: absolute; left: -48px; top: -48px; width: 96px; height: 96px; background: #FFE27A;
+  clip-path: polygon(50% 0, 61% 32%, 96% 20%, 70% 46%, 100% 62%, 66% 64%, 74% 100%, 50% 72%, 24% 98%, 32% 64%, 0 70%, 28% 48%, 4% 22%, 39% 32%);
+  animation: crash-burst 620ms var(--ease-out) forwards; }
+.crash__word { position: absolute; left: 0; top: 0; transform: translate(-50%, -50%) rotate(-8deg); font-family: var(--font-display); font-weight: 900; font-size: 1.35rem; color: #1D1607; animation: crash-word 620ms var(--ease-out) forwards; }
+.crash__star { position: absolute; left: 0; top: 0; color: #FFE27A; font-size: 1rem; animation: crash-star 900ms ease-out forwards; }
+.crash__star.s1 { --dx: -60px; --dy: -34px; } .crash__star.s2 { --dx: 58px; --dy: -40px; } .crash__star.s3 { --dx: 8px; --dy: -62px; }
+@keyframes crash-burst { 0% { transform: scale(0.2) rotate(-20deg); } 30% { transform: scale(1.1) rotate(4deg); } 70% { transform: scale(1); opacity: 1; } 100% { transform: scale(0.9); opacity: 0; } }
+@keyframes crash-word { 0% { transform: translate(-50%, -50%) scale(0.3) rotate(-8deg); } 30% { transform: translate(-50%, -50%) scale(1.15) rotate(-8deg); } 75% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes crash-star { from { transform: translate(0, 0) rotate(0); opacity: 1; } to { transform: translate(var(--dx), var(--dy)) rotate(200deg); opacity: 0; } }
+.crash.is-still * { animation: none !important; }
+.crash.is-still .crash__star { display: none; }
+.well.is-crash { animation: crash-jolt 420ms var(--ease-out); }
+@keyframes crash-jolt { 10% { transform: translate(-10px, 3px) rotate(-1.5deg); } 30% { transform: translate(8px, -2px) rotate(1deg); } 55% { transform: translate(-4px, 1px); } 100% { transform: none; } }
+
+/* Taunt under the results title */
+.r-taunt { margin-top: var(--s-2); color: var(--amber); font-weight: 700; max-width: 40ch; }
+.gridlock-line { display: block; margin-top: 4px; font-size: var(--t-xs); opacity: 0.92; }
+
+/* The rare jumpscare: headlights rush out of the dark. One rush, one hold, one fade. No strobing. */
+.scare { position: fixed; inset: 0; z-index: 200; display: grid; place-items: center; background: #05060F; opacity: 0; transition: opacity 120ms linear; cursor: pointer; }
+.scare.is-on { opacity: 1; }
+.scare.is-out { opacity: 0; transition-duration: 360ms; }
+.scare__truck { position: relative; width: 70vmin; height: 34vmin; transform: scale(0.08); }
+.scare.is-on .scare__truck { animation: scare-rush 560ms cubic-bezier(0.7, 0, 0.84, 0) 160ms forwards; }
+.scare__lamp { position: absolute; top: 18%; width: 24%; height: 44%; border-radius: 40%; background: radial-gradient(circle, #FFFFFF 0 35%, #FFF4C8 55%, rgba(255, 230, 160, 0) 72%); box-shadow: 0 0 60px 30px rgba(255, 240, 200, 0.55); }
+.scare__lamp.l { left: 4%; } .scare__lamp.r { right: 4%; }
+.scare__grille { position: absolute; left: 34%; right: 34%; top: 26%; bottom: 20%; border-radius: 6px; background: repeating-linear-gradient(90deg, #2A2E45 0 6px, #11131F 6px 12px); }
+@keyframes scare-rush { to { transform: scale(2.3); } }
+.scare__word { position: absolute; bottom: 14vh; left: 0; right: 0; text-align: center; font-family: var(--font-display); font-weight: 900; font-size: var(--t-2xl); color: var(--white); opacity: 0; }
+.scare.is-on .scare__word { animation: scare-word 300ms ease-out 1100ms forwards; }
+@keyframes scare-word { to { opacity: 1; } }
