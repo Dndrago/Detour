@@ -64,11 +64,6 @@ let chrome = { refresh() {} };
 
 const savedDaily = () => state?.daily?.summary || null;
 const redemptionOpen = () => !!state?.redemption?.open;
-const yesterdayLink = (id, cls = 'btn btn--quiet') => {
-  const done = !!state?.yesterday?.played?.summary;
-  const label = done ? `See your ${runNumber <= 1 ? 'warm-up' : "yesterday's"} result` : runNumber <= 1 ? 'Play the warm-up run' : "Play yesterday's run";
-  return `<a class="${cls}" id="${id}" href="./play.html?mode=yesterday"><span>${label}</span></a>`;
-};
 
 /* ---------- Elements ---------- */
 const $ = (id) => document.getElementById(id);
@@ -451,7 +446,6 @@ const endlessDate = () => (endlessBest ? `Your best: ${endlessBest} safe in a ro
 function showStart({ resume = false } = {}) {
   show('start');
   const go = $('start-go').querySelector('span');
-  $('start-extra').innerHTML = '';
   $('start-kinds').innerHTML = '';
   if (endless) {
     $('start-title').textContent = 'Endless drive';
@@ -486,7 +480,6 @@ function showStart({ resume = false } = {}) {
     $('start-title').textContent = `Run #${runNumber}`;
     go.textContent = `Start run #${runNumber}`;
     $('start-date').textContent = new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
-    $('start-extra').innerHTML = yesterdayLink('start-yesterday', 'link-btn start__yesterday');
   }
   if (resume) {
     go.textContent = 'Carry on';
@@ -981,7 +974,8 @@ function secretsHTML() {
   </section>`;
 }
 
-const endlessLink = (id) => `<a class="btn btn--quiet" id="${id}" href="./play.html?mode=endless">${sized(icons.loop, 20)}<span>Play Endless</span></a>`;
+/** Every other way to play lives behind this one link. */
+const moreLink = (id = 'r-more') => `<a class="btn btn--quiet" id="${id}" href="/roads"><span>More roads</span></a>`;
 
 /** "Redemption: reached The Tunnels, 3★" */
 function redemptionLine(r) {
@@ -1078,8 +1072,7 @@ function showResults(view, { justPlayed = false, redemptionSummary = null, justR
         <p class="r-done-note">One daily run. Streak: <span class="num">${streakNow}</span></p>
       </div>
       <div class="r-next__go">
-        ${yesterdayLink('r-yesterday')}
-        ${endlessLink('r-endless')}
+        ${moreLink()}
         <a class="link-btn" href="./"><span>Back to the city</span></a>
       </div>
     </section>
@@ -1176,7 +1169,7 @@ function showSideResults(view, { justPlayed = false } = {}) {
       ${answerRows(summary)}
     </section>
 
-    ${nextPanelHTML(state?.tank ? `<a class="btn btn--quiet" href="/full-tank"><span>More drives</span></a>` : endlessLink('r-endless'))}
+    ${nextPanelHTML()}
     <div id="r-ad"></div>
   `;
   show('results');
@@ -1193,13 +1186,13 @@ function showSideResults(view, { justPlayed = false } = {}) {
 }
 
 /** Where to go next: today's run if it's still waiting, then the extra link. */
-function nextPanelHTML(extra = '') {
+function nextPanelHTML() {
   const done = todayPlayed();
   return `<section class="r-panel r-next" aria-label="Today's run">
       <p class="r-done-note">${done ? `Run #${runNumber} is done for today. Next one at midnight.` : `Run #${runNumber} is waiting. That's the one that counts.`}</p>
       <div class="r-next__go">
         <a class="btn${done ? ' btn--quiet' : ''}" href="./play.html"><span>${done ? "See today's result" : `Play run #${runNumber}`}</span></a>
-        ${extra}
+        ${moreLink()}
         <a class="link-btn" href="./"><span>Back to the city</span></a>
       </div>
     </section>`;

@@ -52,8 +52,9 @@ function showToday(state) {
     }
     lane.hidden = false;
   }
-  const label = state?.yesterday?.played?.summary ? "See yesterday's result" : runNumber === 1 ? 'Play the warm-up run' : "Play yesterday's run";
-  document.querySelectorAll('[data-yesterday]').forEach((a) => { a.textContent = label; });
+  // Other ways to play stay out of sight until a first run is done, so a new player has one thing to press.
+  const more = done || playedRuns(store) > 0 || !!state?.tank;
+  document.querySelectorAll('[data-more]').forEach((a) => { a.hidden = !more; });
   if (state?.tank) {
     document.getElementById('tank-line').textContent = `You have ${SITE.paidName}. Every drive is open.`;
     document.querySelector('#tank-link span').textContent = 'Pick a drive';

@@ -28,11 +28,7 @@
         <p class="arrival__warn">Most drivers never leave the city.</p>
         <div class="arrival__cta">
           <a class="btn btn--block" href="./play.html" data-cta><span data-cta-label>Play today's run</span></a>
-          <div class="endless-cta">
-            <a class="btn btn--quiet btn--block" href="./play.html?mode=endless"><span>Endless drive</span></a>
-            <p class="endless-cta__line">Keep going until you're gridlocked. No streak, no pressure.</p>
-          </div>
-          <a class="link-btn arrival__yesterday" href="./play.html?mode=yesterday" data-yesterday>Play yesterday's run</a>
+          <a class="btn btn--quiet btn--block arrival__more" href="/roads" data-more hidden><span>More roads</span></a>
         </div>
       </div>
     </section>
@@ -78,7 +74,7 @@
         <li class="plate">
           <div class="plate__art plate__art--ten" aria-hidden="true"><span>10</span></div>
           <h3 class="plate__title">Ten questions a day</h3>
-          <p class="plate__text">Same ten for everyone, easy to brutal. New run every midnight. Want more? Endless never stops.</p>
+          <p class="plate__text">Same ten for everyone, easy to brutal. New run every midnight.</p>
         </li>
         <li class="plate">
           <div class="plate__art plate__art--fuel" aria-hidden="true">
@@ -127,7 +123,7 @@
         <p class="open__run"><span class="num" id="run-number">Run #1</span></p>
         <p class="open__next">Next run in <time class="num" id="countdown">0:00:00</time></p>
         <a class="btn btn--block open__cta" href="./play.html" data-cta><span data-cta-label>Play today's run</span></a>
-        <p class="open__endless"><a class="link-btn" href="./play.html?mode=endless">Or try Endless</a> <a class="link-btn" href="./play.html?mode=yesterday" data-yesterday>Play yesterday's run</a></p>
+        <a class="link-btn open__more" href="/roads" data-more hidden>More roads</a>
         <div class="open__route" id="route-line" aria-label="The six districts, in order"></div>
       </div>
       <section class="tank-note" aria-labelledby="tank-h">
