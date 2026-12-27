@@ -320,7 +320,7 @@ The first run of the day is the only one that counts: streak, stars, percentile,
 - Six modes, all part of the paid version. Everyone gets one free go of Take the Exit a day. None touches the daily
   score or streak. Only stars from the same run are ever at risk.
 - Rules live in `server/modes.js`; the browser never learns the sat nav's lie or the trap before it matters.
-  `js/ui/games.js` adds one thing per mode to the ordinary question screen.
+  `js/ui/games.js` has the wording and flow of each mode.
 
 | Mode | Rule | Ends when |
 | --- | --- | --- |
@@ -330,3 +330,18 @@ The first run of the day is the only one that counts: streak, stars, percentile,
 | Don't Look Back | One clock for the whole run. Safe answers win back less time each question; a crash costs 1.5 seconds. | The truck catches you |
 | Set the Trap | A friend traps one safe word before each question. | The word is said, or ten questions |
 | Flat Tyre | One more letter can't be typed each question. A, E and T are gone by question six. Every question keeps at least four safe answers. | Eight questions |
+
+### The modes on the road (2026-12-27)
+
+Each mode is played on its own close-up 3D road, not in panels over the city. The question, the answer box and the timer
+are the only things laid over it.
+
+- `js/drive/` is loaded only when a mode opens. `stage.js` is the road, your car, the camera and the traffic; `traffic.js`
+  is what an answer does to the road; `cockpit.js`, `fork.js`, `mate.js` and `truck.js` are shared pieces. Each mode has one
+  director: `flat.js`, `exit.js`, `satnav.js`, `same.js`, `mirror.js`, `trap.js`. `js/ui/drive.js` connects them to the page.
+- The rules are still in `server/modes.js`. Without WebGL a mode falls back to its plain screen.
+- Signs in the world are real buttons (`tapSigns`), so they work with a keyboard and a screen reader. Reduced motion shows
+  what happened without the driving, and never plays the jumpscare.
+- Phones get the game's own keys (`js/ui/keys.js`), because the phone's keyboard hides the road.
+- `node scripts/playtest.mjs <folder> flat exit satnav same mirror trap` makes a page of the modes that plays without a
+  server. Its answers can be read by anyone who has the page, so keep it private.
