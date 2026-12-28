@@ -1,0 +1,70 @@
+/* Supporters, privacy, terms and the lost page. */
+.page main { min-height: 100svh; display: flex; flex-direction: column; }
+.page .legal { margin-top: auto; padding-top: var(--s-8); }
+.wrap { grid-template-columns: minmax(0, 1fr); width: min(980px, 100%); margin: 0 auto; padding: var(--s-7) var(--gutter) 0; display: grid; gap: var(--s-7); }
+/* The same night city as everywhere else, as a picture: these pages are for reading. */
+body.page { background: var(--night); }
+body.page::before { content: ""; position: fixed; inset: 0 0 -30vh; transform: translate3d(0, max(var(--drift, 0px), -28vh), 0); z-index: -1; background: linear-gradient(rgba(10, 11, 26, 0.35), rgba(10, 11, 26, 0.78) 70%), url("../img/night-wide.webp") center / cover; }
+@media (max-width: 700px) { body.page::before { background-image: linear-gradient(rgba(10, 11, 26, 0.35), rgba(10, 11, 26, 0.78) 70%), url("../img/night.webp"); } }
+.soft { color: var(--white-soft); font-size: var(--t-sm); }
+.page h2 { font-size: var(--t-xl); }
+.page h2:focus { outline: none; }
+.card { padding: var(--s-6); border-radius: var(--radius-panel); display: grid; gap: var(--s-4); align-content: start; justify-items: start; }
+
+.page--supporter::before { display: none; }
+.page--supporter .world-host::after { content: ""; position: absolute; inset: 0; background: linear-gradient(rgba(10, 11, 26, 0.2), rgba(10, 11, 26, 0.5)); }
+.page--supporter main { position: relative; z-index: 1; }
+/* The car has the screen first; the words sit under it. */
+.supporter-hero { min-height: 92svh; display: flex; align-items: flex-end; padding: calc(var(--topbar-h) + var(--s-9)) 0 var(--s-9); background: linear-gradient(to top, rgba(10, 11, 26, 0.9), rgba(10, 11, 26, 0) 46%); }
+.supporter-hero { position: relative; }
+.supporter-hero::after { content: ""; position: absolute; z-index: -1; left: 0; right: 0; top: 100%; height: 60vh; background: linear-gradient(rgba(10, 11, 26, 0.9), rgba(10, 11, 26, 0)); pointer-events: none; }
+/* On a wide screen the car sits beside the words. */
+@media (min-width: 860px) { .page--supporter .world { transform: translate(23vw, -5vh) scale(1.5); } .supporter-hero { background: linear-gradient(to top, rgba(10, 11, 26, 0.9), rgba(10, 11, 26, 0) 46%), linear-gradient(to right, rgba(10, 11, 26, 0.72), rgba(10, 11, 26, 0) 60%); } }
+.supporter-hero__copy { width: min(980px, 100%); margin: 0 auto; padding: 0 var(--gutter); }
+.supporter-hero h1 { font-size: clamp(4rem, 2rem + 9vw, 8.5rem); letter-spacing: var(--track-display); line-height: 1; }
+.supporter-hero p { max-width: 34ch; margin-top: var(--s-4); font-size: var(--t-lg); line-height: 1.35; }
+
+.supporter-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s-7); }
+.donate { margin-top: var(--s-5); padding-top: var(--s-4); border-top: 1px solid var(--line); }
+.donate .btn { margin-top: var(--s-3); }
+@media (min-width: 820px) { .card--price { position: sticky; top: calc(var(--topbar-h) + var(--s-5)); } .supporter-grid { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); align-items: start; } }
+.gets { margin: var(--s-4) 0 var(--s-5); }
+.gets div { padding: var(--s-4) 0; border-top: 1px solid var(--line); }
+.gets dt { font-family: var(--font-display); font-weight: 800; font-size: 1.4rem; line-height: 1.2; letter-spacing: var(--track-tight); }
+.gets dd { margin: 2px 0 0; color: var(--white-soft); }
+.card--list { justify-items: stretch; }
+.card--list .gets { margin: 0; }
+.gets div:first-child { border-top: 0; padding-top: 0; }
+.price { font-size: var(--t-lg); }
+.price strong { font-family: var(--font-display); font-weight: 800; font-size: var(--t-2xl); letter-spacing: var(--track-tight); }
+.test-note { padding: 6px 12px; border-radius: var(--radius-s); box-shadow: inset 0 0 0 1.5px var(--warn); font-size: var(--t-sm); }
+#buy { display: grid; gap: var(--s-4); width: 100%; }
+#buy .btn { width: 100%; min-width: 0; }
+.tick { display: grid; grid-template-columns: 24px 1fr; gap: var(--s-3); align-items: start; cursor: pointer; line-height: 1.45; }
+.tick input { width: 22px; height: 22px; margin: 1px 0 0; accent-color: var(--amber); }
+.form-note { font-size: var(--t-sm); min-height: 1.5em; }
+.form-note:empty { min-height: 0; }
+
+.code-form { display: flex; flex-wrap: wrap; gap: var(--s-3); width: 100%; }
+.code-form input { flex: 1 1 220px; min-width: 0; min-height: 48px; padding: 0 var(--s-4); border: 0; border-radius: var(--radius-sign); background: var(--asphalt); color: var(--white); font: 700 1.125rem var(--font-display); letter-spacing: 0.06em; text-transform: uppercase; }
+.code-form input:focus { box-shadow: inset 0 0 0 2px var(--amber); }
+.code-form input::placeholder { color: var(--white-faint); }
+.code { font-family: var(--font-display); font-weight: 800; font-size: clamp(1.7rem, 1.1rem + 3vw, 2.75rem); letter-spacing: 0.04em; line-height: 1.1; color: var(--amber); user-select: all; }
+.acts { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-3) var(--s-4); }
+
+.drives { display: grid; gap: var(--s-3); justify-items: start; }
+.drive-list { width: 100%; }
+.drive-list a { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 var(--s-5); padding: var(--s-4) 0; border-top: 1px solid var(--line); text-decoration: none; }
+.drive-list a:hover .drive__name { text-decoration: underline; text-underline-offset: 4px; }
+.drive__name { font-family: var(--font-display); font-weight: 800; }
+.drive__note { color: var(--white-soft); font-size: var(--t-sm); }
+
+.words { width: min(720px, 100%); margin: 0 auto; padding: calc(var(--topbar-h) + var(--s-8)) var(--gutter) 0; }
+.words h1 { font-size: var(--t-2xl); }
+.words h2 { font-size: var(--t-lg); margin-top: var(--s-7); }
+.words p, .words ul { margin-top: var(--s-3); }
+.words ul { list-style: disc; padding-left: 1.2em; }
+.words li + li { margin-top: var(--s-2); }
+.words .card { margin-top: var(--s-6); }
+.words .card p, .words .card h2 { margin: 0; }
+.words .btn { margin-top: var(--s-5); }

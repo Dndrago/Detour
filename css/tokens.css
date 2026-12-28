@@ -1,0 +1,80 @@
+/* Design tokens: a dark city, the logo's orange on buttons and the yellow of its road for you and the timer.
+   Red is the crowd, green is safe. */
+:root {
+  /* Colour roles */
+  --night: #0E1024;          /* page base */
+  --night-deep: #12142B;     /* lower sky, dialogs */
+  --night-raise: #23264A;    /* raised surface on the sky */
+  --asphalt: #191B24;        /* roads and the answer box only */
+  --orange: #FF7A1A;         /* buttons, from the logo */
+  --orange-ink: #1E2024;     /* text on orange */
+  --amber: #FFD21F;          /* you, stars, the timer */
+  --amber-ink: #1E2024;      /* text on amber */
+  --red: #E5323F;            /* top three, gridlock */
+  --green: #1E6B47;          /* safe signs, white text */
+  --warn: #F2C94C;           /* dead-end sign border */
+  --secret: #C9B8FF;         /* secret roads only: the skyway glow */
+  --gold: #FFE49A;           /* gold stars (secret roads) */
+  --white: #EEF0F6;          /* reflector white, text */
+  --white-soft: #B9BFDA;     /* secondary text, tinted to the sky */
+  --white-faint: #8189B3;    /* tertiary text, small labels (large or decorative only) */
+  --line: rgba(238, 240, 246, 0.16);
+  --line-strong: rgba(238, 240, 246, 0.32);
+
+  /* The page's or section's soft colour. Only ever small: a heading, a mark. */
+  --th: #FFC48F;
+  --ground: 25, 27, 56;     /* the dark glass that words sit on */
+  --heart: #FF7FB2;          /* supporters: only ever a small corner */
+
+  /* Type */
+  --font-display: "Rubik", system-ui, sans-serif;  /* the logo's letters */
+  --font-text: "Figtree", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --t-xs: 0.8125rem;   /* 13 */
+  --t-sm: 0.9375rem;   /* 15 */
+  --t-md: 1.0625rem;   /* 17 */
+  --t-lg: 1.375rem;    /* 22 */
+  --t-xl: clamp(1.75rem, 1.3rem + 2vw, 2.5rem);
+  --t-2xl: clamp(2.25rem, 1.6rem + 3.2vw, 3.75rem);
+  --t-3xl: clamp(3.25rem, 2rem + 6vw, 6.5rem);
+  --track-tight: -0.025em;
+  --track-display: -0.035em;
+
+  /* Space, 4px base */
+  --s-1: 4px; --s-2: 8px; --s-3: 12px; --s-4: 16px; --s-5: 20px; --s-6: 24px;
+  --s-7: 32px; --s-8: 40px; --s-9: 56px; --s-10: 72px; --s-11: 96px;
+  --gutter: clamp(20px, 5vw, 64px);
+  --measure: 62ch;
+
+  /* Shape and depth */
+  --radius-sign: 18px;
+  --radius-panel: 28px;
+  --radius-s: 12px;
+  --e1: 0 1px 2px rgba(8, 10, 30, 0.35), 0 4px 10px rgba(8, 10, 30, 0.25);
+  --e2: 0 2px 4px rgba(8, 10, 30, 0.35), 0 12px 28px rgba(8, 10, 30, 0.35);
+  --e3: 0 6px 12px rgba(8, 10, 30, 0.4), 0 28px 60px rgba(8, 10, 30, 0.45);
+  --edge: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+
+  /* Motion */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --dur-press: 80ms;
+  --dur-hover: 120ms;
+  --dur-ui: 220ms;
+  --dur-scene: 600ms;
+
+  /* Safe areas */
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+
+  --topbar-h: 72px;
+}
+@media (max-width: 859px) { :root { --topbar-h: 102px; } }
+
+/* Colour-blind setting: red to orange, green to blue. */
+:root.cb {
+  --red: #F07A1A;
+  --green: #1F5FA8;
+  --orange: #FFD21F;       /* orange means a top 3 answer here, so buttons go yellow */
+}

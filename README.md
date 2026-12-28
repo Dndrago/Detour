@@ -1,6 +1,6 @@
-# Detour
+# Swerved, the version for friends
 
-A free daily browser game. Say something other people have said, just not what everyone said.
-Most drivers never leave the city.
+This branch is only the built page that GitHub Pages serves. Nothing here is edited by hand. It's made on the main code branch with
+`node scripts/build.mjs && node scripts/playtest.mjs <folder> --friends`.
 
-See [docs/PLAN.md](docs/PLAN.md) for the version A build plan.
+The demo it replaced is in this branch's history, at commit f6d6a4c.

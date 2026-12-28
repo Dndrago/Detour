@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>Detour world lab</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #232A56; color: #EEF0F6; font: 13px/1.4 system-ui, sans-serif; overflow: hidden; }
+  canvas { position: fixed; inset: 0; width: 100vw; height: 100vh; display: block; }
+  #panel { position: fixed; left: 12px; bottom: 12px; right: 12px; max-width: 760px; padding: 10px 12px; background: rgba(25, 27, 36, 0.82); border-radius: 10px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  #panel.hidden { display: none; }
+  button { font: inherit; background: #2b3266; color: inherit; border: 1px solid rgba(238, 240, 246, 0.3); border-radius: 6px; padding: 5px 9px; cursor: pointer; }
+  button:hover { background: #38408a; }
+  input[type=range] { flex: 1 1 240px; }
+  #info { flex-basis: 100%; font-family: ui-monospace, monospace; font-size: 12px; opacity: 0.85; }
+  label { display: inline-flex; gap: 4px; align-items: center; }
+  #fallback { position: fixed; inset: 0; display: none; place-items: center; }
+</style>
+<script type="importmap">{"imports":{"three":"/vendor/three.module.min.js"}}</script>
+</head>
+<body>
+<canvas id="world"></canvas>
+<div id="fallback">WebGL is unavailable: the page would show its CSS fallback scene here.</div>
+<div id="panel">
+  <label>scroll <input id="scroll" type="range" min="0" max="1" step="0.001" value="0"></label>
+  <span id="pval">0.000</span>
+  <span style="flex-basis:100%"></span>
+  <button data-d="0">Downtown</button><button data-d="1">Back Streets</button><button data-d="2">Overpass</button>
+  <button data-d="3">Tunnels</button><button data-d="4">Pass</button><button data-d="5">Open Road</button>
+  <label><input id="instant" type="checkbox"> instant</label>
+  <span style="flex-basis:100%"></span>
+  <button data-road="close">close call</button><button data-road="side">side street</button>
+  <button data-road="alley">back alley</button><button data-road="secret">secret road</button>
+  <button id="back">Pass → Downtown (backwards)</button>
+  <span style="flex-basis:100%"></span>
+  <button id="side">takeSideStreet()</button><button id="dead">deadEnd</button><button id="grid">gridlock</button>
+  <button id="esc">escape</button><button id="dim">setDim</button><button id="pause">setPaused</button>
+  <button id="cb">colour-blind</button><button id="reset">reset</button><button id="dispose">dispose</button>
+  <a href="?mode=game" style="color:#F5B83D">game mode</a> <a href="?rm=1" style="color:#F5B83D">reduced motion</a>
+  <div id="info"></div>
+</div>
+<script type="module">
+  import { createWorld } from '/js/world/world.js';
+  const q = new URLSearchParams(location.search);
+  const canvas = document.getElementById('world');
+  const mode = q.get('mode') === 'game' ? 'game' : 'home';
+  const reducedMotion = q.get('rm') === '1' || matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const opts = { mode, reducedMotion };
+  if (q.get('tier')) opts.tier = q.get('tier');
+  if (q.get('ui') === '0') document.getElementById('panel').classList.add('hidden');
+  const world = await createWorld(canvas, opts);
+  window.lab = world;
+  if (!world) {
+    document.getElementById('fallback').style.display = 'grid';
+  } else {
+    const slider = document.getElementById('scroll');
+    const pval = document.getElementById('pval');
+    const setP = (p) => { world.setScroll(p); slider.value = p; pval.textContent = (+p).toFixed(3); };
+    slider.addEventListener('input', () => setP(+slider.value));
+    if (q.get('p')) setP(+q.get('p'));
+    document.querySelectorAll('[data-d]').forEach((b) => b.addEventListener('click', async () => {
+      await world.goToDistrict(+b.dataset.d, { instant: document.getElementById('instant').checked });
+    }));
+    const log = (name, pr) => { const t = performance.now(); Promise.resolve(pr).then(() => console.log(name, 'done in', Math.round(performance.now() - t), 'ms')); };
+    document.getElementById('side').onclick = () => log('takeSideStreet', world.takeSideStreet());
+    document.querySelectorAll('[data-road]').forEach((b) => b.addEventListener('click', () => log(`takeSideStreet(${b.dataset.road})`, world.takeSideStreet(b.dataset.road))));
+    // Endless mode loops from The Pass back to Downtown: jump to the Pass first if needed, then go back.
+    document.getElementById('back').onclick = async () => {
+      if (world.mode !== 'game') console.info('backwards jump is meant for ?mode=game');
+      await world.goToDistrict(4, { instant: true });
+      log('goToDistrict(0) backwards', world.goToDistrict(0));
+    };
+    document.getElementById('dead').onclick = () => world.deadEnd();
+    document.getElementById('grid').onclick = () => log('gridlock', world.gridlock());
+    document.getElementById('esc').onclick = () => log('escape', world.escape());
+    let dim = false, paused = false, cb = false;
+    document.getElementById('dim').onclick = () => world.setDim(dim = !dim);
+    document.getElementById('pause').onclick = () => world.setPaused(paused = !paused);
+    document.getElementById('cb').onclick = () => world.setColorblind(cb = !cb);
+    document.getElementById('reset').onclick = () => world.reset();
+    document.getElementById('dispose').onclick = () => world.dispose();
+    canvas.addEventListener('pointermove', (e) => world.setPointer(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight * 2 - 1)));
+    canvas.addEventListener('pointerleave', () => world.setPointer(null));
+    const info = document.getElementById('info');
+    let frames = 0, t0 = performance.now();
+    (function tick() {
+      frames++;
+      const now = performance.now();
+      if (now - t0 > 500) {
+        const s = world.stats();
+        info.textContent = `${mode}${reducedMotion ? ' (reduced motion)' : ''} · tier ${s.tier} · pr ${s.pixelRatio.toFixed(2)} · calls ${s.calls} · tris ${s.triangles} · points ${s.points} · traffic ${Math.round(s.trafficPoints * s.trafficFraction)}/${s.trafficPoints} · buildings ${s.buildings}`;
+        frames = 0; t0 = now;
+      }
+      requestAnimationFrame(tick);
+    })();
+  }
+</script>
+</body>
+</html>

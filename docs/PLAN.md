@@ -75,7 +75,7 @@ js/home.js, js/play.js page controllers
 tests/*.test.js       node:test unit tests for js/game and js/data
 ```
 
-Run tests: `node --test tests/`. Serve locally: `npx serve .` or `python3 -m http.server`.
+Run tests: `npm test` (or `node --test tests/*.test.js`). Serve locally: `npx serve .` or `python3 -m http.server`.
 
 ## Contracts
 
@@ -180,3 +180,135 @@ Leaderboard and "How you compare" chart appear on results and on the home page a
 2. Integrate: play.html flow, home page.
 3. Verify: unit tests, headless screenshots at desktop 1440x900, phone 390x844, reduced motion; console clean.
 4. Review pass, fixes, PR.
+
+## Update 2: stars, percentage, secret roads, endless mode
+
+Decided with Divine on 2026-12-26: no distance score. Players compare by **district reached first, then stars**, and
+the results show **"You beat X% of drivers"**. Answers take different kinds of road. Some answers are secret and
+open a hidden road. An **endless mode** sits alongside the daily run.
+
+### Road kinds
+
+Each safe answer takes one of four roads, decided by where it sits in the question's lists:
+
+| Road | Which answers | Reward | Look | Share emoji |
+| --- | --- | --- | --- | --- |
+| `close` Close call | `used[0..2]`, the three most popular safe answers (just below the top three) | 1 star | Fast amber road hugging the jammed main road | 🟧 |
+| `side` Side street | the middle of `used` | none | Normal amber side street | 🟩 |
+| `alley` Back alley | the last third of `used` (only when `used` has 6+ entries) | none | Narrow, winding, dimmer road | 🟦 |
+| `secret` Secret road | an answer in the question's `secret` list | 1 gold star | A skyway that lifts off the street, white-violet `#C9B8FF` glow | ⭐ |
+
+`used` must therefore be ordered most popular first. Brutal questions with short lists: `used[0..1]` are close calls.
+
+### Data additions (`js/data/questions.js`)
+
+- Every question gains `secret`: 1-2 entries (same `'Answer|alias'` format, expanded to `{ answer, aliases }`).
+  A secret answer is a correct, clever, slightly surprising answer that is NOT in `top3` or `used`. Example for
+  "Name a pizza topping": `'Haggis'`.
+- `used` lists reordered by estimated popularity, most popular first.
+- New export `ENDLESS`: ids of 40 extra questions that never appear in `DAYS`, so endless mode cannot spoil a daily
+  run. `QUESTIONS` grows to 70. Endless questions span difficulty 1-4.
+
+### Logic additions (`js/game/`)
+
+- `classifyAnswer` also returns `road`: `'close' | 'side' | 'alley' | 'secret' | null` (null unless safe). Secret
+  answers count as safe. Matching rules are unchanged; exact matches beat fuzzy ones across all lists.
+- `createRun({ questions, mode = 'daily' | 'endless', now })`.
+  - Each answer record gains `road`. `submit` returns `road` too.
+  - `summary()` gains `stars` (close calls), `goldStars` (secret roads), `roads` (array of road per safe answer, in
+    order), `secrets` (array of `'questionId:Answer'` found), `mode`.
+  - Daily: unchanged (10 safe = `'escaped'`).
+  - Endless: never `'escaped'` by count; ends on gridlock or out of fuel; if the question list runs out the status
+    is `'cleared'`. District in endless = `ENDLESS_DISTRICT(safeCount)` = `DISTRICTS[Math.floor(safeCount / 2) % 5]`
+    (loops Downtown to The Pass). Timer in endless = `timeLimitFor(Math.min(index, 9))`.
+- `percentile.js`: `rankScore(summary) = safeCount * 100 + (stars + goldStars) * 10 + goldStars` and
+  `estimatePercentile(summary) -> 1..99`, the share of a fixed, documented model distribution of daily outcomes
+  (roughly matching the home chart: 41% end in Downtown, 27% Back Streets, 16% Overpass, 10% Tunnels, 5% Pass,
+  1% Open Road, with stars spread within each) that this summary beats. It is an estimate until real player data
+  exists in version B; the UI must label it "estimated".
+- `share.js`: one emoji per safe answer by road (🟧 🟩 🟦 ⭐), then 🟥 gridlock or ⏱️ out of fuel, or 🌅 escaped.
+
+  ```
+  Detour #3
+  🟧🟩🟩⭐🟧🟦🟩🟥
+  The Tunnels · 3★ · Beat 72% of drivers
+  ```
+
+  Endless: `Detour Endless` / emoji line (cap at 20 squares, then `+N`) / `14 safe in a row · 3★`.
+- `storage.js`: `addSecrets(keys)`, `secretsFound()` (unique, persisted), `endlessBest()`, `saveEndlessBest(n)`
+  (keeps the max). Endless runs never touch the daily result or streak.
+
+### World additions
+
+- `takeSideStreet(kind = 'side')` with the four looks in the table. `secret` should be the most spectacular beat in
+  the game: the ribbon lifts into the air as a skyway, a burst of white-violet sparkles, ~900ms.
+- `goToDistrict(i)` must handle going backwards (endless loops from The Pass back to Downtown): quick fade to the
+  new district rather than flying back.
+
+### UI additions
+
+- Feedback after a safe answer: "Close call. One star." / "Side street." / "Back alley." / "Secret road. Gold star."
+  The sign colour stays green for safe; the road kind is shown with a small icon and the word.
+- Star counter in the question screen header (stars and gold stars).
+- Results: the headline stays the district; under it "3★ · You beat 72% of drivers (estimated)". The route map
+  marks each answer with its road kind and stars. "Secret roads found: 4 of N" (N = secret entries in daily
+  questions).
+- Endless mode: `play.html?mode=endless`. Entry points: a secondary button under the daily CTA on the home page
+  ("Endless drive") with one line "Keep going until you're caught. Doesn't count for your streak.", a button on
+  the daily results and already-played screens ("Keep driving in Endless"). Endless HUD shows "Safe in a row: N"
+  and the best. Questions drawn from `ENDLESS` shuffled, then the daily questions of past days only (never today's
+  or future days'). Endless results: count, stars, best, share, "Drive again".
+
+## Update 3: redemption run, yesterday's run, first-visit tour
+
+Decided with Divine on 2026-12-27 after the friends test.
+
+### Schedule
+
+`js/data/questions.js` exports `SCHEDULE = [...DAYS, ...EXTRA_SETS]` (9 sets of 10). Pages pass `days: SCHEDULE` to
+`getDaily`, so the daily run cycles every 9 days. Endless "past days" uses `SCHEDULE` too.
+
+### Daily run (unchanged)
+
+The first run of the day is the only one that counts: streak, stars, percentile, leaderboard and share.
+
+### Redemption run
+
+- Offered once per day, after the daily run ends in gridlock or out of fuel, wherever it ended. Not offered after an
+  escape (10/10). The cut-off is a constant `REDEMPTION_MAX_QUESTION` in `js/game/run.js` (default `Infinity` =
+  always offered; set it to 2 to offer it only when caught on question 1 or 2).
+- Same 10 questions as today's daily run, from question 1. Every answer the player already gave in today's daily run
+  (safe, banned or dead end, matched to its canonical answer, or the raw normalized input when it was a dead end) is
+  **blocked** for that question: `submit` returns `result: 'blocked'`, which does not advance and does not end the run
+  (the timer keeps running). Feedback: "You used that this morning. Pick another."
+- `createRun({ questions, mode: 'redemption', blocked })` where `blocked` is `{ [questionId]: [canonical or normalized
+  input, ...] }`. `classifyAnswer` is unchanged; run.js checks the blocked list after classifying.
+- Redemption does not count: no streak, no daily result overwrite, no leaderboard. It has its own small results:
+  "Redemption: reached The Tunnels, 3★", shown beside the daily result, and share text with the title
+  `Detour #3 redemption`.
+- Results screen of the daily run: **do not reveal** the other top-three answers or the "would have been safe" answers
+  while redemption is still available. Show them only after redemption is played or declined ("Skip redemption").
+  The answer the player hit stays visible (it is blocked anyway).
+- Storage: `getRedemption(runNumber)`, `saveRedemption(runNumber, summary)`, `declineRedemption(runNumber)`.
+
+### Yesterday's run
+
+- "Play yesterday's run" on the start, results and already-played screens and on the home page. Uses the previous
+  schedule set (`dayIndex - 1`, wrapping). On run #1 it is labelled "Warm-up run" and uses the last set.
+- Once per day, does not count, its own results and share (`Detour #2, played a day late`).
+- `play.html?mode=yesterday`, redemption is `play.html?mode=redemption`.
+- Storage: `getYesterday(runNumber)`, `saveYesterday(runNumber, summary)` keyed by today's run number.
+
+### First-visit tour
+
+- The first time someone opens any Detour page in a browser (storage has never seen them), a small dialog asks:
+  "New here? Watch the 30-second tour" with "Watch the tour" and "Skip, take me to the game". Returning players never
+  see it.
+- The tour is a cutscene over the 3D world: the camera flies the home route automatically (world.setScroll animated
+  0 to 1 over about 25 seconds) while short caption cards explain, one at a time: the main roads are everyone's
+  answers; say something others said, not what everyone said; top three means gridlock; close calls earn stars;
+  secret answers open secret roads; one daily run, a redemption if you're caught, yesterday's run and endless. It ends on
+  "Play today's run". Tap or Space advances, Escape or "Skip" ends it. Reduced motion: still frames with fades. Without
+  WebGL it plays over the fallback scene.
+- Marks the tutorial as seen, so the practice question on play.html is not forced afterwards (still reachable from
+  "Practise first" and How to play, which also gets a "Watch the tour again" button).
