@@ -445,3 +445,11 @@ Approved on 28 December 2026. `js/drive/moments.js`. Every other answer stays qu
 - `js/ui/deck.js` is the home page's Game modes: the cards come up the road one at a time. The game modes page turns its cards in depth as you swipe.
 - The supporter page is called Premium on screen (`paidPage` in js/site.js) and has the pink car on the real 3D road.
 - The road's first colours are now set straight away. Before, a page that wasn't at the top faded in from white.
+
+## Update 17: the new opening (28 December 2026)
+
+- About 42 seconds, with Skip on screen. The tutorial still follows it. Shots are in `js/drive/intro.js`, the screen around them in `js/ui/intro.js`.
+- Story: every night the city asks a question. Everyone gives the same answer, so everyone takes the same road, and it's been jammed for years. One driver, only ever seen as the logo's two eyes, says something else and gets off the road.
+- It waits for a tap on Start the first time, because browsers don't allow sound before one. Every spoken line is also on screen.
+- Voices are MP3s in `audio/`, made with Kokoro (Apache 2.0, free for commercial use) and mixed for this. Without them the opening still plays, silently.
+- People who have asked their device for less motion go straight to the tutorial.

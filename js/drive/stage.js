@@ -269,7 +269,7 @@ export async function createStage(canvas, { reduced = false, color = '#F5B83D', 
 
   /* ---------- camera ---------- */
   // back, up: where it sits behind the car. ahead, aimY: what it looks at. swing: angle around the car. follow: how much it goes along sideways. pull: how far it looks back to the middle.
-  const cam = { back: 8.6, up: 2.7, ahead: 14, aimY: 2.3, swing: 0, follow: 0.72, pull: 0, zoom: 1, roll: 0, x: car.x, hold: null };
+  const cam = { back: 8.6, up: 2.7, ahead: 14, aimY: 2.3, swing: 0, follow: 0.72, pull: 0, zoom: 1, roll: 0, x: car.x, hold: null, stay: null }; // stay: keeps the road where it is (a z) while the car drives off
   const shake = { a: 0 };
   const jolt = (a) => { if (!reduced) shake.a = Math.max(shake.a, a); };
   let frame = { top: 0, bottom: 0, right: 0 }; // the part of the screen that's free for the road, in px from each edge
@@ -368,8 +368,9 @@ export async function createStage(canvas, { reduced = false, color = '#F5B83D', 
     sky.position.copy(eyeNow); planets.position.set(eyeNow.x, 0, eyeNow.z);
 
     // the road goes on for ever: slide the repeating parts along with the car
-    deck.position.z = other.position.z = Math.round(car.z / 3) * 3 + 0; water.position.z = car.z - (turned ? -500 : 500);
-    edges.position.z = Math.round(car.z / EDGE) * EDGE; lamps.position.z = lampGlow.m.position.z = Math.round(car.z / LAMP.gap) * LAMP.gap;
+    const mid = cam.stay ?? car.z;
+    deck.position.z = other.position.z = Math.round(mid / 3) * 3 + 0; water.position.z = mid - (turned ? -500 : 500);
+    edges.position.z = Math.round(mid / EDGE) * EDGE; lamps.position.z = lampGlow.m.position.z = Math.round(mid / LAMP.gap) * LAMP.gap;
     for (let i = 0; i < STREAM; i++) {
       const s = streamCars[i]; s.z -= (s.v + car.speed) * dt * (reduced ? 0 : 1); if (s.z < -30) s.z += 620;
       for (const e of [0, 1]) stream.set(i * 2 + e, aside + s.x + (e ? 0.6 : -0.6), -1.5, car.z - s.z, HEADC, 1.7, 0.75);
@@ -423,7 +424,7 @@ export async function createStage(canvas, { reduced = false, color = '#F5B83D', 
   function reset() {
     for (const t of tweens.splice(0)) t.done(); pace = 1; shake.a = 0; sun = 0; each.clear();
     Object.assign(car, { x: LANES[1], aim: LANES[1], vx: 0, y: 0, speed: 22, want: 22, grip: 3.2, turn: 0, pitch: 0, brake: 0, wobble: 0, tilt: 0, nose: 0, heave: 0, free: true, hazard: false, headlights: 1, flicker: 0, scrape: 0, drop: [0, 0, 0, 0], burst: [false, false, false, false] });
-    Object.assign(cam, { back: 8.6, up: 2.7, ahead: 14, aimY: 2.3, swing: 0, follow: 0.72, pull: 0, zoom: 1, roll: 0, hold: null });
+    Object.assign(cam, { back: 8.6, up: 2.7, ahead: 14, aimY: 2.3, swing: 0, follow: 0.72, pull: 0, zoom: 1, roll: 0, hold: null, stay: null });
     bumper.visible = pipe.visible = true; for (const p of [bumper, pipe]) p.rotation.set(0, 0, 0); bumper.position.set(0, 0, 0); plate.rotation.z = 0;
     ask.hide(); verdict.hide(); clearJam(); dropLetter(); Object.assign(ground, { x: 0, y: 0, slope: 0 }); cut.value = -1e7; gap.value.set(1e7, 1e7); U.uChase.value.set(0, 0, 0); faceBack(false); rear.live = false;
   }

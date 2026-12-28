@@ -195,6 +195,18 @@ export const sound = {
   },
 };
 
+/** The opening's voices: /audio/<name>.mp3. A clip that isn't there, or isn't ready, is just silent. */
+export function loadVoices(names) {
+  const clips = {}, loading = {}; let now = [];
+  for (const n of names) loading[n] = fetch(`/audio/${n}.mp3`).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(r.status))).then((b) => ac()?.decodeAudioData(b)).then((b) => { clips[n] = b; }).catch(() => {});
+  return {
+    /** Sound is awake and this clip has loaded, or it has taken too long and we go on without. Call it from a tap. */
+    ready: (n) => Promise.race([Promise.all([ac()?.resume(), loading[n]]), new Promise((r) => setTimeout(r, 2500))]).catch(() => {}),
+    play(n) { if (!live() || !clips[n]) return; const s = ctx.createBufferSource(); s.buffer = clips[n]; const g = ctx.createGain(); g.gain.value = 0.72; s.connect(g).connect(sfx); s.start(); now.push(s); },
+    stop() { for (const s of now) try { s.stop(); } catch { /* it had finished */ } now = []; },
+  };
+}
+
 /** The jumpscare horn: two low blasts. */
 export function horn() {
   tone({ freq: 233, dur: 0.55, type: 'sawtooth', gain: 0.09 });

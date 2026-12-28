@@ -27,6 +27,7 @@ const edit = async (file, changes) => {
 await edit('js/site.js', [[/launchDate: '[\d-]+'/g, 'launchDate: self.TEST.launch']]);
 await edit('js/data/catalog.js', [[/LAUNCH_DATE = '[\d-]+'/g, 'LAUNCH_DATE = self.TEST.launch']]);
 if (!friends) await edit('js/play.js', [["const url = new URL('./', location.href).href", "const url = '(the site address goes here)'"]]);
+await edit('js/ui/sound.js', [['`/audio/', '`./audio/']]);
 await edit('css/fonts.css', [['"/fonts/', '"../fonts/']]);
 await writeFile(join(out, 'server/judge.js'), 'export const judgeFor = () => null; // no AI in the test version\n');
 const steps = []; for (const f of (await readdir(join(root, 'migrations'))).sort()) steps.push(await readFile(join(root, 'migrations', f), 'utf8'));
@@ -45,7 +46,7 @@ for (const f of await readdir(join(out, 'js'), { recursive: true })) {
 }
 
 await rm(dest, { recursive: true, force: true }); await mkdir(join(dest, 'js'), { recursive: true });
-for (const d of ['css', 'fonts', 'img']) await cp(join(out, d), join(dest, d), { recursive: true });
+for (const d of ['css', 'fonts', 'img', 'audio']) await cp(join(out, d), join(dest, d), { recursive: true });
 if (friends) {
   for (const f of ['privacy.html', 'shell.js', 'settings.js', 'index.html']) await cp(join(root, 'scripts/friends', f), join(out, 'test', f));
   await edit('index.html', [['data-leaves>How you compare<', 'data-leaves>This is a test version<'], ['<div class="pass">', `<div class="friends-note">${await readFile(join(root, 'scripts/friends/note.html'), 'utf8')}</div><div class="pass" hidden>`], ['<section class="supporter-note glass"', '<section class="supporter-note glass" hidden']]);

@@ -27,7 +27,7 @@ const fill = (html) => html.replace(/\{\{(\w+)\}\}/g, (all, key) => {
 await mkdir(dist, { recursive: true });
 for (const f of await readdir(dist)) await rm(join(dist, f), { recursive: true, force: true });
 
-for (const dir of ['css', 'vendor', 'fonts', 'img']) await cp(join(root, dir), join(dist, dir), { recursive: true });
+for (const dir of ['css', 'vendor', 'fonts', 'img', 'audio']) await cp(join(root, dir), join(dist, dir), { recursive: true });
 await cp(join(root, 'favicon.svg'), join(dist, 'favicon.svg'));
 await cp(join(root, 'js'), join(dist, 'js'), { recursive: true, filter: (src) => !PRIVATE.has(src) });
 
