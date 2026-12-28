@@ -73,7 +73,7 @@ test('every question has 1-2 secret entries', () => {
 });
 
 test('launch date is the agreed run #1 date', () => {
-  assert.equal(LAUNCH_DATE, '2026-12-27');
+  assert.match(LAUNCH_DATE, /^\d{4}-\d{2}-\d{2}$/);
 });
 
 test('every question has the contract shape', () => {

@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>{{name}}: the daily word game. Don't say what everyone says.</title>
   <meta name="description" content="Answer 10 questions a day. Say a top 3 answer and you're out.">
+  <link rel="stylesheet" href="./css/scenes.css">
   <link rel="stylesheet" href="./css/home.css">
   <script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
   <script type="module" src="./js/home.js"></script>
@@ -14,23 +15,16 @@
     <canvas class="world" id="world"></canvas>
   </div>
 
-  <aside class="fastlane" id="fastlane" hidden aria-label="Today's game">
-    <p class="fastlane__text" id="fastlane-text"></p>
-    <a class="btn btn--small" id="fastlane-cta" href="./play.html"><span>Play</span></a>
-  </aside>
-
   <main id="main">
-    <!-- Stop 0: Downtown rooftops over the jammed avenue -->
+    <!-- Stop 0: two halves. Today's game over the 3D city, and the newest game mode. js/home.js fills the second. -->
     <section class="stop stop--arrival" data-stop="0" aria-labelledby="hero-title">
-      <div class="arrival">
-        <h1 class="arrival__mark" id="hero-title">{{name}}</h1>
-        <p class="arrival__pitch">Answer the question, but don't say one of the 3 most popular answers.</p>
-        <p class="arrival__warn">10 questions a day. Hardly anyone gets all 10.</p>
-        <div class="arrival__cta">
-          <a class="btn btn--block" href="./play.html" data-cta><span data-cta-label>Play today's game</span></a>
-          <a class="btn btn--quiet btn--block arrival__more" href="/roads" data-more hidden><span>More game modes</span></a>
-        </div>
+      <div class="today">
+        <h1 class="today__mark" id="hero-title">{{name}}</h1>
+        <p class="today__pitch">Answer the question, but don't say one of the 3 most popular answers.</p>
+        <p class="today__line" id="today-line">10 questions a day. Hardly anyone gets all 10.</p>
+        <a class="btn btn--block" href="./play.html" data-cta><span data-cta-label>Play today's game</span></a>
       </div>
+      <section class="newest" id="newest" aria-label="Newest game mode"></section>
     </section>
 
     <!-- Stop 1: Back Streets with a billboard. The rule, shown. -->
@@ -123,13 +117,16 @@
         <p class="open__run"><span class="num" id="run-number">Game #1</span></p>
         <p class="open__next">New questions in <time class="num" id="countdown">0:00:00</time></p>
         <a class="btn btn--block open__cta" href="./play.html" data-cta><span data-cta-label>Play today's game</span></a>
-        <a class="link-btn open__more" href="/roads" data-more hidden>More game modes</a>
+        <a class="link-btn open__more" href="/roads">More game modes</a>
         <div class="open__route" id="route-line" aria-label="The six areas you drive through"></div>
       </div>
-      <section class="tank-note" aria-labelledby="tank-h">
-        <h2 class="tank-note__title" id="tank-h">{{paidName}}</h2>
-        <p id="tank-line">Every game mode and no ads. {{priceLabel}} once.</p>
-        <a class="btn btn--quiet btn--small" id="tank-link" href="/full-tank"><span>See what's in it</span></a>
+      <section class="supporter-note" aria-labelledby="supporter-h">
+        <h2 class="supporter-note__title" id="supporter-h">Become a supporter</h2>
+        <p id="supporter-line">Play new modes a week early, with no ads. {{priceLabel}} once.</p>
+        <div class="supporter-note__acts">
+          <a class="btn btn--quiet btn--small" id="supporter-link" href="/supporter"><span>What supporters get</span></a>
+          <a class="btn btn--quiet btn--small" data-tips href="#" rel="noopener" target="_blank" hidden><span>Support the game</span></a>
+        </div>
       </section>
       <!-- foot -->
     </section>

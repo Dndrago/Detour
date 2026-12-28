@@ -3,7 +3,7 @@ CREATE TABLE runs (
   id           TEXT PRIMARY KEY,
   device_id    TEXT NOT NULL CHECK (length(device_id) = 32),
   mode         TEXT NOT NULL CHECK (mode IN ('daily', 'redemption', 'past', 'endless', 'beyond', 'exit', 'satnav', 'same', 'mirror', 'trap', 'flat')),
-  -- Daily run number (Take the Exit too: its free go is daily), or the Beyond the City set number. 0 for the rest.
+  -- Daily run number, or the Beyond the City set number. 0 for the rest.
   run_number   INTEGER NOT NULL CHECK (run_number >= 0),
   -- 1, 2, 3... for modes with several goes. For endless and the game modes, the run's place in this device's runs.
   attempt      INTEGER NOT NULL CHECK (attempt >= 1),

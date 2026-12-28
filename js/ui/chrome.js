@@ -187,7 +187,14 @@ export function mountChrome({ store, districts = [], homeHref = './', runNumber,
   }
   refresh();
 
-  return { bar, refresh, setRun(n) { runNumber = n; refresh(); }, openHowTo: () => howto.showModal() };
+  /** The server's word on today: the game number for the streak, and whether this player is a supporter. */
+  function setToday(state) {
+    runNumber = state.today;
+    safeCall(() => store.setSupporter(state.supporter));
+    refresh();
+  }
+
+  return { bar, refresh, setToday, openHowTo: () => howto.showModal() };
 }
 
 function dialog(id, inner) {

@@ -45,6 +45,7 @@
 .roads__back svg { width: 26px; height: 26px; }
 /* Two lanes with a dashed line between them. */
 .lanes { justify-self: center; display: flex; }
+.lanes[hidden] { display: none; }
 .lanes__tab {
   min-height: 48px; padding: 0 var(--s-5); border: 0; background: none; cursor: pointer;
   color: var(--white-soft); font-family: var(--font-display); font-weight: 700; font-size: var(--t-md); line-height: 1;
@@ -85,6 +86,7 @@
 .nsign__lock svg, .pick__lock svg { width: 100%; }
 .nsign .scene { margin-top: var(--s-4); flex: 0 1 auto; }
 .nsign__rule { margin-top: var(--s-4); line-height: 1.4; min-height: 2.8em; }
+.nsign__when { margin-top: var(--s-2); color: var(--white-soft); font-size: var(--t-sm); }
 .nsign__act { margin-top: var(--s-4); min-height: 56px; display: grid; align-content: center; }
 .nsign__act .btn { width: 100%; }
 .nsign__soon { text-align: center; color: var(--white-soft); font-size: var(--t-sm); }

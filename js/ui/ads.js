@@ -1,4 +1,4 @@
-// Ads. One space at the bottom of the results, and one break after every third Endless drive.
+// Ads. One space at the bottom of the results, and one break after every third game of anything but the daily one.
 // Never during questions, never on the losing animation, never with the paid version.
 // Nothing from Google loads until the player says yes, and "No thanks" means no ads at all.
 import { SITE } from '../site.js';
@@ -27,7 +27,7 @@ function choose(choice) {
 }
 
 export function setupAds(state) {
-  ads = state?.tank ? null : state?.ads || null;
+  ads = state?.supporter ? null : state?.ads || null;
   if (ads?.mode === 'live' && adChoice() === 'yes') load();
 }
 
@@ -101,17 +101,17 @@ function draw() {
   push({});
 }
 
-/* ---------- The break between Endless drives ---------- */
+/* ---------- The break between games ---------- */
 
-/** Call as a new drive starts, with how many have finished on this page. Resolves when it's time to drive. */
-export function endlessBreak(finished) {
+/** Call as someone plays again, with how many games have finished on this page. Resolves when it's time to play. */
+export function gameBreak(finished) {
   if (!ads || adChoice() !== 'yes' || !finished || finished % EVERY) return Promise.resolve();
   if (ads.mode === 'placeholder') return placeholderBreak();
   if (!ads.breaks || loaded === 'failed') return Promise.resolve();
   return new Promise((done) => {
     let showing = false;
     setTimeout(() => { if (!showing) done(); }, BREAK_GIVE_UP_MS);
-    push({ type: 'next', name: 'endless-restart', beforeAd: () => { showing = true; }, adBreakDone: done });
+    push({ type: 'next', name: 'play-again', beforeAd: () => { showing = true; }, adBreakDone: done });
   });
 }
 

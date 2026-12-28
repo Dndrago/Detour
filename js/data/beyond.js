@@ -1,6 +1,7 @@
 // Beyond the City: weekly sets of ten for the paid version. Same shape and rules as questions.js.
 // Three on the coast, three in the desert, four in outer space, getting harder as they go.
 // Draft questions: Divine checks each set before it goes live. Never imported by anything the browser loads.
+import { SITE } from '../site.js';
 
 const entry = (spec) => { const [answer, ...aliases] = spec.split('|'); return { answer, aliases }; };
 const q = (id, prompt, topic, difficulty, top3, used, secret) => ({
@@ -8,7 +9,7 @@ const q = (id, prompt, topic, difficulty, top3, used, secret) => ({
 });
 
 /** Set 1 is out from this day, then one more every seven days. */
-export const BEYOND_LAUNCH = '2026-12-27';
+export const BEYOND_LAUNCH = SITE.launchDate;
 
 export const BEYOND_QUESTIONS = [
   // ---------------------------------------------------------------- Set 1

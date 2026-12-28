@@ -6,10 +6,11 @@ import { timersFor } from '../js/game/districts.js';
 import { secretOdds, formatOdds } from '../js/game/odds.js';
 import { ApiError, randomHex, log } from './http.js';
 import { GAMES } from './modes.js';
+import { accessTo, inDays } from '../js/game/releases.js';
 import { runNumberFor, dailyIds, pastRuns, spoilsDaily, endlessIds, rushQuestion, questionsFor, beyondIds, beyondOut } from './content.js';
 
 export const FREE_REDEMPTIONS = 1;
-export const TANK_REDEMPTIONS = 3;
+export const SUPPORTER_REDEMPTIONS = 3;
 export const BEYOND_TRIES = 3;
 /** Kindness for slow connections: the browser's own timer is the one players see. */
 const GRACE_MS = 2500;
@@ -19,7 +20,7 @@ const FRESH = { index: 0, safeCount: 0, status: 'playing', answers: [] };
 
 const engineMode = (mode) => (mode === 'past' ? 'yesterday' : mode);
 
-export async function hasTank(db, device) {
+export async function isSupporter(db, device) {
   if (!device) return false;
   const row = await db.prepare(
     `SELECT 1 AS yes FROM purchase_devices d JOIN purchases p ON p.id = d.purchase_id
@@ -97,8 +98,8 @@ async function blockedFor(db, row) {
 /* ---------- What the browser sees ---------- */
 
 /** Redemption for one day: how many goes are left, and whether one is under way. */
-export function redemptionState(daily, redemptions, tank) {
-  const limit = tank ? TANK_REDEMPTIONS : FREE_REDEMPTIONS;
+export function redemptionState(daily, redemptions, supporter) {
+  const limit = supporter ? SUPPORTER_REDEMPTIONS : FREE_REDEMPTIONS;
   const used = redemptions.length;
   const playing = redemptions.find((r) => r.status === 'playing');
   const escaped = redemptions.some((r) => r.status === 'escaped');
@@ -136,17 +137,17 @@ function view(row, run, questions, { hide = false } = {}) {
 }
 
 /** A finished run's answers stay hidden while the player still has another go at the same questions. */
-async function mustHide(db, row, tank) {
+async function mustHide(db, row, supporter) {
   if (row.status === 'playing') return false;
   if (row.mode === 'beyond') return row.status !== 'escaped' && row.attempt < BEYOND_TRIES;
   if (row.mode !== 'daily' && row.mode !== 'redemption') return false;
   const daily = row.mode === 'daily' ? row : (await runsOf(db, row.device_id, 'daily', row.run_number))[0];
-  return redemptionState(daily, await runsOf(db, row.device_id, 'redemption', row.run_number), tank).open;
+  return redemptionState(daily, await runsOf(db, row.device_id, 'redemption', row.run_number), supporter).open;
 }
 
-async function present(db, row, tank, now) {
+async function present(db, row, supporter, now) {
   const { run, questions } = revive(row, { now });
-  return view(row, run, questions, { hide: await mustHide(db, row, tank) });
+  return view(row, run, questions, { hide: await mustHide(db, row, supporter) });
 }
 
 /* ---------- Commands ---------- */
@@ -168,12 +169,12 @@ async function nextAttempt(db, device, mode) {
   return (last?.n || 0) + 1;
 }
 
-const needTank = () => new ApiError(402, 'tank_needed', 'That one comes with the paid version.');
+const supportersOnly = () => new ApiError(402, 'supporters_only', 'That one is for supporters.');
 
 /** Starts a run, or returns the one already going (or already finished) for modes with a limit. */
 export async function startRun(db, device, body, now) {
   const today = runNumberFor(body.date, now);
-  const tank = await hasTank(db, device);
+  const supporter = await isSupporter(db, device);
   const { mode } = body;
   let row;
 
@@ -183,7 +184,7 @@ export async function startRun(db, device, body, now) {
   } else if (mode === 'redemption') {
     const daily = (await runsOf(db, device, 'daily', today))[0];
     const tries = await runsOf(db, device, 'redemption', today);
-    const state = redemptionState(daily, tries, tank);
+    const state = redemptionState(daily, tries, supporter);
     row = tries.find((r) => r.status === 'playing');
     if (!row) {
       if (!state.open) throw new ApiError(409, 'no_redemption', 'No redemptions left today.');
@@ -196,16 +197,16 @@ export async function startRun(db, device, body, now) {
       if (Number.isInteger(n) && n > 0 && n < today && spoilsDaily(n, today)) throw new ApiError(409, 'run_resting', "You can't play that one yet. Its questions are in this week's daily games.");
       throw new ApiError(404, 'no_run', "We can't find that game.");
     }
-    if (!warmUp && n !== today - 1 && !tank) throw needTank();
+    if (!warmUp && n !== today - 1 && !supporter) throw supportersOnly();
     row = (await runsOf(db, device, 'past', n))[0]
       || await insertRun(db, { device, mode, runNumber: n, attempt: 1, ids: dailyIds(n), now });
   } else if (mode === 'endless') {
     const variant = body.variant ?? 'normal';
     if (!['normal', 'calm', 'rush'].includes(variant)) throw new ApiError(400, 'bad_request', 'Unknown kind of Endless.');
-    if (variant === 'rush' && !tank) throw needTank();
+    if (variant === 'rush' && !supporter) throw supportersOnly();
     row = await insertRun(db, { device, mode, runNumber: 0, attempt: await nextAttempt(db, device, mode), variant, ids: endlessIds(today, variant), now });
   } else if (mode === 'beyond') {
-    if (!tank) throw needTank();
+    if (!supporter) throw supportersOnly();
     const set = body.run;
     if (!Number.isInteger(set) || set < 1 || set > beyondOut(body.date)) throw new ApiError(404, 'no_run', "That set isn't out yet.");
     const tries = await runsOf(db, device, 'beyond', set);
@@ -214,20 +215,14 @@ export async function startRun(db, device, body, now) {
     else row = await insertRun(db, { device, mode, runNumber: set, attempt: tries.length + 1, ids: beyondIds(set), now });
   } else if (typeof mode === 'string' && Object.hasOwn(GAMES, mode)) {
     const game = GAMES[mode];
-    if (game.freeDaily) {
-      // Everyone gets one go a day. A go that's under way is picked up again, so reloading can't undo a bad road.
-      const tries = await runsOf(db, device, mode, today);
-      const last = tries[tries.length - 1];
-      if (last && (last.status === 'playing' || !tank)) row = last;
-      else row = await insertRun(db, { device, mode, runNumber: today, attempt: tries.length + 1, ...game.deal(today), now });
-    } else {
-      if (!tank) throw needTank();
-      row = await insertRun(db, { device, mode, runNumber: 0, attempt: await nextAttempt(db, device, mode), ...game.deal(today), now });
-    }
+    const { state, days } = accessTo(mode, today, supporter);
+    if (state === 'next' || state === 'hidden') throw new ApiError(403, 'not_out', state === 'next' ? `This mode is free ${inDays(days)}.` : "This mode isn't out yet.");
+    const going = game.resumes ? await db.prepare("SELECT * FROM runs WHERE device_id = ? AND mode = ? AND status = 'playing' ORDER BY attempt DESC LIMIT 1").bind(device, mode).first() : null;
+    row = going || await insertRun(db, { device, mode, runNumber: 0, attempt: await nextAttempt(db, device, mode), ...game.deal(today, state === 'free-set'), now });
   } else {
     throw new ApiError(400, 'bad_request', 'Unknown kind of game.');
   }
-  return { run: await present(db, row, tank, now) };
+  return { run: await present(db, row, supporter, now) };
 }
 
 const limitMs = (row) => {
@@ -251,18 +246,18 @@ async function runOut(db, row, now) {
 /** Shows the current question. The clock starts the first time it is asked for; asking again just reads it. */
 export async function askQuestion(db, device, id, now) {
   let row = await ownRun(db, device, id);
-  const tank = await hasTank(db, device);
-  if (row.status !== 'playing') return { run: await present(db, row, tank, now) };
+  const supporter = await isSupporter(db, device);
+  if (row.status !== 'playing') return { run: await present(db, row, supporter, now) };
   if (now > deadline(row) + GRACE_MS) {
     row = await runOut(db, row, now);
-    return { run: await present(db, row, tank, now) };
+    return { run: await present(db, row, supporter, now) };
   }
   const game = GAMES[row.mode];
   const extra = extraOf(row);
-  if (extra.offer) return { run: await present(db, row, tank, now), offer: true }; // Take the Exit: choose first
+  if (extra.offer) return { run: await present(db, row, supporter, now), offer: true }; // Take the Exit: choose first
   if (row.asked_at === null) {
     const { run } = revive(row, { now });
-    if (game?.needsTrap && !extra.trap) return { run: await present(db, row, tank, now), trapFor: run.current().prompt };
+    if (game?.needsTrap && !extra.trap) return { run: await present(db, row, supporter, now), trapFor: run.current().prompt };
     if (game) row = { ...row, extra: JSON.stringify({ ...extra, ...game.ask(run.current(), run.state.index, extra) }) };
     row = await save(db, row, { asked_at: now });
   }
@@ -293,14 +288,14 @@ function revealFor(q, res) {
 
 export async function answer(db, device, id, body, now) {
   let row = await ownRun(db, device, id);
-  const tank = await hasTank(db, device);
+  const supporter = await isSupporter(db, device);
   const input = body.input;
   if (typeof input !== 'string' || input.length > 80) throw new ApiError(400, 'bad_request', 'That answer is too long.');
   if (body.index !== JSON.parse(row.state).index || row.status !== 'playing') throw new ApiError(409, 'run_moved_on', 'That game moved on in another tab.');
   if (row.asked_at === null) throw new ApiError(409, 'not_asked', 'Ask for the question first.');
   if (now > deadline(row) + GRACE_MS) {
     row = await runOut(db, row, now);
-    return { result: 'late', run: await present(db, row, tank, now) };
+    return { result: 'late', run: await present(db, row, supporter, now) };
   }
 
   const { run, questions } = revive(row, { blocked: await blockedFor(db, row), now });
@@ -353,7 +348,7 @@ export async function answer(db, device, id, body, now) {
   const odds = res.road === 'secret' ? formatOdds(secretOdds(q, res.answer)) : null;
   return {
     result: res.result, answer: res.answer, rank: res.rank, road: res.road, odds,
-    reveal: revealFor(q, res), run: view(row, run, questions, { hide: await mustHide(db, row, tank) }),
+    reveal: revealFor(q, res), run: view(row, run, questions, { hide: await mustHide(db, row, supporter) }),
   };
 }
 
@@ -361,7 +356,7 @@ export async function answer(db, device, id, body, now) {
 export async function timeUp(db, device, id, now) {
   let row = await ownRun(db, device, id);
   if (row.status === 'playing' && row.asked_at !== null && limitMs(row) !== null) row = await runOut(db, row, now);
-  return { run: await present(db, row, await hasTank(db, device), now) };
+  return { run: await present(db, row, await isSupporter(db, device), now) };
 }
 
 /** Take the Exit: leave with the stars, or drive on and risk them. */
@@ -403,7 +398,7 @@ export async function revealAnswers(db, device, id, now) {
   const playing = (await runsOf(db, device, 'redemption', row.run_number)).some((r) => r.status === 'playing');
   if (playing) throw new ApiError(409, 'redemption_going', 'Finish your redemption first.');
   if (!row.revealed) row = await save(db, row, { revealed: 1 });
-  return { run: await present(db, row, await hasTank(db, device), now) };
+  return { run: await present(db, row, await isSupporter(db, device), now) };
 }
 
 /* ---------- State for the pages ---------- */
@@ -412,17 +407,17 @@ const brief = (row) => (row ? { status: row.status, safeCount: JSON.parse(row.st
 
 export async function stateFor(db, device, date, now) {
   const today = runNumberFor(date, now);
-  const tank = await hasTank(db, device);
+  const supporter = await isSupporter(db, device);
   const rows = device ? (await db.prepare(
     `SELECT * FROM runs WHERE device_id = ? AND (
-       (mode IN ('daily', 'redemption', 'exit') AND run_number = ?) OR mode IN ('past', 'beyond')) ORDER BY attempt`,
+       (mode IN ('daily', 'redemption') AND run_number = ?) OR mode IN ('past', 'beyond')) ORDER BY attempt`,
   ).bind(device, today).all()).results : [];
   const of = (mode, n) => rows.filter((r) => r.mode === mode && r.run_number === n);
   const daily = of('daily', today)[0] || null;
   const redemptions = of('redemption', today);
   const lastRedemption = redemptions.filter((r) => r.status !== 'playing').pop();
   const yesterday = today === 1 ? 0 : today - 1;
-  const show = (row) => (row ? present(db, row, tank, now) : null);
+  const show = (row) => (row ? present(db, row, supporter, now) : null);
   const beyond = [];
   for (let n = beyondOut(date); n >= 1; n--) {
     const tries = of('beyond', n);
@@ -430,14 +425,12 @@ export async function stateFor(db, device, date, now) {
   }
   return {
     today,
-    tank,
+    supporter,
     daily: await show(daily),
-    redemption: { ...redemptionState(daily, redemptions, tank), last: await show(lastRedemption) },
+    redemption: { ...redemptionState(daily, redemptions, supporter), last: await show(lastRedemption) },
     yesterday: { run: yesterday, ...(await show(of('past', yesterday)[0]) ? { played: await show(of('past', yesterday)[0]) } : { played: null }) },
     past: pastRuns(today).slice(0, 400).map((n) => ({ run: n, played: brief(of('past', n)[0]) })),
     beyond,
-    // One free go of Take the Exit a day, still there while it's part way through.
-    freeLeft: { exit: of('exit', today).every((r) => r.status === 'playing') },
   };
 }
 

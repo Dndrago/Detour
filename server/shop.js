@@ -2,7 +2,7 @@
 // A code only works once Stripe has told us, with a signed message or a direct answer, that the money arrived.
 import { SITE } from '../js/site.js';
 import { ApiError, randomHex, log } from './http.js';
-import { hasTank } from './runs.js';
+import { isSupporter } from './runs.js';
 
 const STRIPE_VERSION = '2026-04-22.dahlia';
 /** Each code can be on this many devices. Adding one more switches off the one linked longest ago. */
@@ -63,9 +63,9 @@ async function stripe(env, method, path, { form, idempotencyKey } = {}) {
 
 /** Opens a Stripe Checkout page. A second tap within half an hour gets the same page, so nobody pays twice by accident. */
 export async function checkout(env, device, body, origin, now) {
-  if (!shopState(env).open) throw new ApiError(503, 'shop_closed', `${SITE.paidName} isn't on sale yet.`);
+  if (!shopState(env).open) throw new ApiError(503, 'shop_closed', "You can't become a supporter yet.");
   if (body.confirmed !== true) throw new ApiError(400, 'not_confirmed', 'Tick the box to say the person paying has agreed.');
-  if (await hasTank(env.DB, device)) throw new ApiError(409, 'already_yours', `You already have ${SITE.paidName} on this device.`);
+  if (await isSupporter(env.DB, device)) throw new ApiError(409, 'already_yours', "You're already a supporter on this device.");
 
   const open = await env.DB.prepare(
     `SELECT checkout_url FROM purchases WHERE device_id = ? AND status = 'pending' AND checkout_url IS NOT NULL AND created_at > ?
@@ -85,7 +85,7 @@ export async function checkout(env, device, body, origin, now) {
     'line_items[0][price_data][unit_amount]': String(SITE.priceMinor),
     'line_items[0][price_data][tax_behavior]': 'inclusive',
     'line_items[0][price_data][product_data][name]': `${SITE.name} ${SITE.paidName}`,
-    'line_items[0][price_data][product_data][description]': 'One payment, yours for good. No subscription.',
+    'line_items[0][price_data][product_data][description]': 'New modes a week early and no ads. One payment, no subscription.',
     // General electronically supplied service: one of the codes Managed Payments accepts.
     'line_items[0][price_data][product_data][tax_code]': 'txcd_10000000',
     client_reference_id: id,
@@ -94,8 +94,8 @@ export async function checkout(env, device, body, origin, now) {
     'payment_intent_data[metadata][purchase_id]': id,
     'payment_intent_data[metadata][unlock_code]': showCode(code),
     'payment_intent_data[description]': `${SITE.name} ${SITE.paidName}. Unlock code ${showCode(code)}`,
-    success_url: `${origin}/full-tank?paid={CHECKOUT_SESSION_ID}`,
-    cancel_url: `${origin}/full-tank`,
+    success_url: `${origin}/supporter?paid={CHECKOUT_SESSION_ID}`,
+    cancel_url: `${origin}/supporter`,
   };
   if (env.MANAGED_PAYMENTS === 'yes') form['managed_payments[enabled]'] = 'true';
   const session = await stripe(env, 'POST', 'checkout/sessions', { form, idempotencyKey: id });
@@ -146,7 +146,7 @@ export async function redeem(env, device, body, now) {
     ).bind(row.id, MAX_DEVICES),
   ]);
   log('code_used');
-  return { tank: true };
+  return { supporter: true };
 }
 
 /** What the shop page shows. The code only goes to a device it is already switched on for. */
@@ -155,7 +155,7 @@ export async function shopFor(env, device) {
     `SELECT p.code FROM purchase_devices d JOIN purchases p ON p.id = d.purchase_id
      WHERE d.device_id = ? AND p.status = 'paid' ORDER BY d.linked_at DESC LIMIT 1`,
   ).bind(device).first() : null;
-  return { ...shopState(env), price: SITE.priceLabel, tank: !!row, code: row ? showCode(row.code) : null, devices: MAX_DEVICES, tips: tipUrl(env) };
+  return { ...shopState(env), price: SITE.priceLabel, supporter: !!row, code: row ? showCode(row.code) : null, devices: MAX_DEVICES, tips: tipUrl(env) };
 }
 export const tipUrl = (env) => (/^https:\/\/(www\.)?ko-fi\.com\/[\w-]+\/?$/.test(env.TIP_URL || '') ? env.TIP_URL : null);
 

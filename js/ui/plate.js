@@ -2,14 +2,16 @@
 import { SITE } from '../site.js';
 import { validateUsername, NAME_MIN, NAME_MAX } from '../game/plate.js';
 
+/** Supporters have a heart where everyone else has the game's letter. */
+const HEART = '<svg viewBox="0 0 24 24"><path d="M12 20.5S3 15 3 8.8A4.8 4.8 0 0 1 12 6.6a4.8 4.8 0 0 1 9 2.2C21 15 12 20.5 12 20.5z" fill="currentColor"/></svg>';
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 /** The plate itself. `plate` comes from plateFor(). */
 export function plateHTML(plate, { big = false } = {}) {
   const name = plate.name || 'YOUR NAME';
   const foot = plate.gold ? `All 10 on ${esc(plate.date)}` : esc(plate.label);
-  return `<div class="plate plate--${esc(plate.tier)}${big ? ' plate--big' : ''}${plate.name ? '' : ' is-blank'}" role="img" aria-label="Number plate: ${esc(plate.name || 'no name yet')}, ${foot}">
-    <span class="plate__band" aria-hidden="true"><span class="plate__band-mark">${esc(SITE.mark)}</span></span>
+  return `<div class="plate plate--${esc(plate.tier)}${big ? ' plate--big' : ''}${plate.name ? '' : ' is-blank'}${plate.supporter ? ' is-supporter' : ''}" role="img" aria-label="Number plate: ${esc(plate.name || 'no name yet')}, ${foot}${plate.supporter ? ', supporter' : ''}">
+    <span class="plate__band" aria-hidden="true"><span class="plate__band-mark">${plate.supporter ? HEART : esc(SITE.mark)}</span></span>
     <span class="plate__body" aria-hidden="true">
       <span class="plate__name">${esc(name)}</span>
       <span class="plate__foot">${foot}</span>

@@ -23,6 +23,7 @@ const edit = async (file, changes) => {
   await writeFile(join(out, file), text);
 };
 await edit('css/fonts.css', [['"/fonts/', '"../fonts/']]);
+await edit('js/game/releases.js', [['const ALL_OUT = false', 'const ALL_OUT = true']]);
 await edit('js/play.js', [['location.search', "(self.PLAY_SEARCH || '')"]]);
 let html = await readFile(join(root, 'dist/play.html'), 'utf8');
 html = html.replaceAll('="/', '="./').replace(/<link rel="icon".*\n/, '').replace(/<footer[\s\S]*?<\/footer>/, '')

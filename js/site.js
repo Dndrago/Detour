@@ -5,8 +5,11 @@ export const SITE = Object.freeze({
   name: 'Swerved',
   /** The single letter on the licence plate's band. */
   mark: 'S',
-  /** The one-off paid version. */
-  paidName: 'Full Tank',
+  /** The first day of the site, as YYYY-MM-DD. Daily game #1, weekly sets and new modes all count from it. */
+  launchDate: '2026-12-27',
+
+  /** What someone becomes by paying once. */
+  paidName: 'Supporter',
   /** Price in pence, VAT included, and how it is shown. */
   priceMinor: 499,
   currency: 'gbp',

@@ -26,8 +26,9 @@ import { isBrandNew } from './ui/tour.js';
 import { plateFor, plateShareLine } from './game/plate.js';
 import { plateHTML, openNameSheet } from './ui/plate.js';
 import { carColor } from './ui/city.js';
+import { modeById, modeState } from './game/modes.js';
 import { earnedBy, CARS, BADGES } from './game/unlocks.js';
-import { setupAds, mountResultsAd, endlessBreak } from './ui/ads.js';
+import { setupAds, mountResultsAd, gameBreak } from './ui/ads.js';
 import { mountLegal } from './ui/legal.js';
 import { DRIVEN, loadDrive } from './ui/drive.js';
 import { GAME_IDS, createGame, gameShare, memory } from './ui/games.js';
@@ -254,7 +255,7 @@ async function districtMoment(name, small = 'Entering') {
 /* ---------- Timer ---------- */
 const timer = {
   raf: 0, end: 0, total: 0, onEnd: null, lastSec: -1,
-  /** `left` (ms) is less than the full tank when a run is picked up again. */
+  /** `left` (ms) is less than the full time when a run is picked up again. */
   start(seconds, onEnd, left = seconds * 1000, onTick = null) {
     this.stop();
     this.total = seconds * 1000;
@@ -459,12 +460,12 @@ function showTrouble(err, retry, label = 'Try again') {
   announce($('trouble-text').textContent);
 }
 
-/** Three kinds of Endless. Rush Hour comes with the paid version. */
+/** Three kinds of Endless. Rush Hour is for supporters. */
 function kindPickerHTML() {
   return `<fieldset class="kinds"><legend class="sr-only">Kind of game</legend>${Object.entries(ENDLESS_KINDS).map(([id, k]) => {
-    const locked = id === 'rush' && !state.tank;
+    const locked = id === 'rush' && !state.supporter;
     return `<label class="kind${locked ? ' is-locked' : ''}"><input type="radio" name="kind" value="${id}"${kind === id ? ' checked' : ''}${locked ? ' disabled' : ''}>
-      <span class="kind__name">${k.name}</span><span class="kind__line">${locked ? `${k.line} <a href="/full-tank">Part of ${esc(SITE.paidName)}</a>.` : k.line}</span></label>`;
+      <span class="kind__name">${k.name}</span><span class="kind__line">${locked ? `${k.line} <a href="/supporter">For supporters</a>.` : k.line}</span></label>`;
   }).join('')}</fieldset>`;
 }
 const endlessDate = () => (endlessBest ? `Your best: ${endlessBest} in a row` : '');
@@ -560,7 +561,7 @@ async function beginRun() {
   try {
     run = (await startRun(runRequest())).run;
   } catch (e) {
-    if (e.code === 'tank_needed') { location.href = isGame ? `/roads#${MODE}` : '/full-tank'; return; }
+    if (e.code === 'supporters_only' || e.code === 'not_out') { location.href = isGame ? `/roads#${MODE}` : '/supporter'; return; }
     showTrouble(e, () => beginRun());
     return;
   } finally {
@@ -936,7 +937,8 @@ async function refreshState() {
   try { state = await getState(); } catch { /* the results still show what this page knows */ }
 }
 
-let endlessRuns = 0;
+/** Games finished on this page, for the ad break. */
+let finished = 0;
 async function finishRun(view) {
   stopHum();
   const { summary } = view;
@@ -948,6 +950,7 @@ async function finishRun(view) {
     await game.ending?.(view);
     await fresh;
     busy = false;
+    finished += 1;
     showGameResults(view);
     return;
   }
@@ -968,7 +971,7 @@ async function finishRun(view) {
   }
   await fresh;
   busy = false;
-  if (endless) { endlessRuns += 1; showEndlessResults(view); } else showModeResults(view, { justPlayed: true });
+  if (endless) { finished += 1; showEndlessResults(view); } else showModeResults(view, { justPlayed: true });
   askForPlateName();
 }
 
@@ -1354,7 +1357,7 @@ function showEndlessResults(view) {
   show('results');
   scrollTo(0, 0);
   mountResultsAd($('r-ad'));
-  $('r-again').addEventListener('click', async () => { await endlessBreak(endlessRuns); beginRun(); });
+  $('r-again').addEventListener('click', async () => { await gameBreak(finished); beginRun(); });
   $('r-share').addEventListener('click', () => share(withOdds(shareText({ summary }), summary), `${SITE.name} Endless`));
   $('r-title').focus({ preventScroll: true });
   announce(`${endlessHeadline(summary)} ${starsSay(summary)}. Best ${endlessBest}.`);
@@ -1366,19 +1369,17 @@ function showGameResults(view) {
   document.body.classList.remove('is-gridlock');
   W((w) => w.setDim(false));
   const r = game.results(view);
-  // Someone on the free daily go gets no second button to press, and no price either.
-  const again = state?.tank || state?.freeLeft?.[MODE];
   el.results.innerHTML = `
     <section class="r-panel r-head" aria-labelledby="r-title">
       <p class="r-run">${game.title}</p>
       <h1 class="r-title" id="r-title" tabindex="-1">${r.title}</h1>
       <p class="r-rank">${r.line}</p>
       <div class="r-actions">
-        ${again ? `<button class="btn" type="button" id="r-again"><span>${r.again || 'Play again'}</span></button>` : ''}
+        <button class="btn" type="button" id="r-again"><span>${r.again || 'Play again'}</span></button>
         <button class="btn btn--quiet" type="button" id="r-share">${sized(icons.share, 20)}<span>Share</span></button>
         <span class="r-copied" id="r-copied" role="status" aria-live="polite"></span>
       </div>
-      <p class="r-est-note">${again ? '' : "That was today's free game. You get another tomorrow. "}This doesn't count for your streak or today's score.</p>
+      <p class="r-est-note">This doesn't count for your streak or today's score.</p>
     </section>
     ${MODE === 'same' ? '' : caughtHTML(view)}
     <section class="r-panel" aria-labelledby="r-ans-h">
@@ -1391,7 +1392,7 @@ function showGameResults(view) {
   show('results');
   scrollTo(0, 0);
   mountResultsAd($('r-ad'));
-  $('r-again')?.addEventListener('click', () => beginRun());
+  $('r-again').addEventListener('click', async () => { await gameBreak(finished); beginRun(); });
   $('r-share').addEventListener('click', () => share(gameShare(game, view), `${SITE.name}: ${game.title}`));
   $('r-title').focus({ preventScroll: true });
   announce(`${$('r-title').textContent} ${el.results.querySelector('.r-rank').textContent}`);
@@ -1522,7 +1523,7 @@ async function reload() {
   if (beyond && !state.beyond.some((b) => b.run === playNumber)) playNumber = state.beyond[0].run;
   warmUp = past && playNumber === 0;
   document.title = `${modeTitle()} · ${SITE.name}`;
-  chrome.setRun(runNumber);
+  chrome.setToday(state);
   setupAds(state);
   mountLegal(state);
   boot();
@@ -1530,17 +1531,13 @@ async function reload() {
 
 async function boot() {
   if (game) {
-    const free = state.freeLeft?.[MODE];
-    if (!state.tank && free === undefined) { location.replace(`/roads#${MODE}`); return; }
-    if (!state.tank && !free) {
-      // Today's free go is done: asking for it again hands back its result.
-      try { run = (await startRun(runRequest())).run; showGameResults(run); } catch (e) { showTrouble(e, reload); }
-      return;
-    }
+    const access = modeState(modeById(MODE), state).state;
+    if (access !== 'open' && access !== 'free-set') { location.replace(`/roads#${MODE}`); return; }
+    state.freeSet = access === 'free-set';
     showStart();
     return;
   }
-  if ((beyond || MODE === 'past') && !state.tank) { location.replace('/full-tank'); return; }
+  if ((beyond || MODE === 'past') && !state.supporter) { location.replace('/supporter'); return; }
   if (redemption) {
     // Only after today's daily run was caught, and only while there are goes left.
     if (state.redemption.open) showStart({ resume: state.redemption.playing });
@@ -1555,7 +1552,7 @@ async function boot() {
   }
   if (MODE === 'past') {
     const entry = state.past.find((p) => p.run === playNumber);
-    if (!entry) { location.replace('/full-tank'); return; }
+    if (!entry) { location.replace('/supporter'); return; }
     // Asking for a finished run hands back its result.
     if (entry.played && entry.played.status !== 'playing') {
       try { showSideResults((await startRun(runRequest())).run); } catch (e) { showTrouble(e, reload); }

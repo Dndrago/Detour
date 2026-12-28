@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+  <!-- head -->
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>{{paidName}} · {{name}}</title>
+  <meta name="description" content="Support {{name}}: new modes a week early and no ads. {{priceLabel}} once.">
+  <link rel="stylesheet" href="/css/pages.css">
+  <script type="module" src="/js/supporter.js"></script>
+</head>
+<body class="page page--supporter">
+  <main id="main">
+    <section class="supporter-hero" aria-labelledby="supporter-title">
+      <img class="supporter-hero__art" src="/img/supporter.webp" width="1600" height="820" alt="">
+      <div class="supporter-hero__copy">
+        <h1 id="supporter-title">Become a supporter</h1>
+        <p id="supporter-sub">A new mode becomes free every week. Supporters pay {{priceLabel}} once and get these extras.</p>
+      </div>
+    </section>
+
+    <div class="wrap" id="supporter" aria-live="polite"><p class="soft">Loading</p></div>
+    <!-- foot -->
+  </main>
+</body>
+</html>

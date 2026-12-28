@@ -1,4 +1,4 @@
-// The Full Tank page: what's in it, how to buy it, codes, and every drive once you have it.
+// The supporters' page: what they get, how to become one, unlock codes, and the extras once you are one.
 import { SITE } from './site.js';
 import { getState, getShop, openCheckout, claimPurchase, redeemCode } from './net.js';
 import { DISTRICTS } from './game/districts.js';
@@ -8,7 +8,7 @@ import { setupAds } from './ui/ads.js';
 import { mountLegal } from './ui/legal.js';
 import { wait } from './ui/motion.js';
 
-const box = document.getElementById('tank');
+const box = document.getElementById('supporter');
 const params = new URLSearchParams(location.search);
 const chrome = mountChrome({ store: createStore(), districts: DISTRICTS, homeHref: '/' });
 
@@ -23,30 +23,35 @@ async function load() {
     box.querySelector('button').onclick = load;
     return;
   }
-  chrome.setRun(state.today);
+  chrome.setToday(state);
   setupAds(state);
   mountLegal(state);
-  if (shop.tank) owner(); else offer();
+  if (shop.supporter) owner(); else offer();
 }
 
 /* ---------- Before buying ---------- */
 
 const GETS = [
-  ['Six game modes', "Four to play alone and two to play with a friend."],
+  ["Don't Look Back", 'New questions every game. Everyone else gets the same 10.'],
+  ['New modes a week early', 'A new mode becomes free every week. You get it the week before.'],
+  ['3 extra tries a day', 'If you lose the daily game, try the same questions again. Everyone else gets 1.'],
   ['Beyond the City', '10 harder questions every week.'],
-  ['3 redemptions a day', 'If you lose, try the same questions again. The free game gives you 1.'],
   ['Past games', 'Play the questions from days you missed.'],
   ['Rush Hour', 'Endless, but the top 5 answers are banned and you get less time.'],
+  ['Your own car and plate', 'A pink car, and a heart on your number plate.'],
   ['No ads', 'Anywhere.'],
 ];
 
+/** Donations: any amount, on Ko-fi. Hidden until its address is set. */
+const donateHTML = () => (shop.tips ? `<div class="donate"><p class="soft">Or give any amount you like. It doesn't unlock anything.</p><a class="btn btn--quiet btn--small" href="${esc(shop.tips)}" rel="noopener" target="_blank"><span>Support the game</span></a></div>` : '');
+
 function offer() {
   box.innerHTML = `
-    <section class="tank-grid">
+    <section class="supporter-grid">
       <div>
         <h2>What you get</h2>
         <dl class="gets">${GETS.map(([t, d]) => `<div><dt>${t}</dt><dd>${d}</dd></div>`).join('')}</dl>
-        <p class="soft">It doesn't help your daily score. The daily game stays free.</p>
+        <p class="soft">None of this changes your daily score.</p>
       </div>
       <div class="card">
         ${shop.open ? `
@@ -59,10 +64,11 @@ function offer() {
           <p class="form-note" id="buy-note" role="status"></p>
         </form>
         <p class="soft">You pay on Stripe's page. We never see the card. By buying you agree to the <a href="/terms">terms</a>.</p>`
-    : `<h3>Not on sale yet</h3><p class="soft">It will cost ${esc(shop.price)} once. The daily game, one redemption a day and Endless are free.</p>`}
+    : `<h3>Not on sale yet</h3><p class="soft">It will cost ${esc(shop.price)} once.</p>`}
+        ${donateHTML()}
       </div>
     </section>
-    ${codeForm('Already paid?', 'Type your unlock code to use it on this device.')}`;
+    ${codeForm('Already a supporter?', 'Type your unlock code to use it on this device.')}`;
   wireCode();
   const form = document.getElementById('buy');
   form?.addEventListener('submit', async (e) => {
@@ -118,14 +124,15 @@ function beyondRow(b) {
 }
 
 function owner({ thanks = false } = {}) {
-  document.getElementById('tank-sub').textContent = thanks ? 'Payment done. You have every mode.' : 'You have every mode.';
-  const mail = `mailto:?subject=${encodeURIComponent(`${SITE.name} unlock code`)}&body=${encodeURIComponent(`My ${SITE.name} ${SITE.paidName} code: ${shop.code}\nUse it at ${location.origin}/full-tank`)}`;
+  document.getElementById('supporter-sub').textContent = thanks ? "Payment done. You're a supporter now." : 'Thank you for supporting the game.';
+  document.getElementById('supporter-title').textContent = "You're a supporter";
+  const mail = `mailto:?subject=${encodeURIComponent(`${SITE.name} unlock code`)}&body=${encodeURIComponent(`My ${SITE.name} supporter code: ${shop.code}\nUse it at ${location.origin}/supporter`)}`;
   const past = state.past.filter((p) => p.run < state.today - 1);
   box.innerHTML = `
     <section class="card code-card" aria-labelledby="own-h">
       <h2 id="own-h">${thanks ? 'Keep this code' : 'Your unlock code'}</h2>
       <p class="code num" id="my-code">${esc(shop.code)}</p>
-      <p class="soft">It opens ${esc(SITE.paidName)} on up to ${shop.devices} devices. Save it, because you'll need it if you change phone or clear your browser.</p>
+      <p class="soft">It works on up to ${shop.devices} devices. Save it, because you'll need it if you change phone or clear your browser.</p>
       <div class="acts">
         <button class="btn btn--quiet btn--small" type="button" id="copy"><span>Copy code</span></button>
         <a class="btn btn--quiet btn--small" href="${esc(mail)}"><span>Email it to myself</span></a>
@@ -133,8 +140,8 @@ function owner({ thanks = false } = {}) {
       </div>
     </section>
     <section class="drives" aria-labelledby="modes-h">
-      <h2 id="modes-h">Six game modes</h2>
-      <p class="soft">Four to play alone, two with a friend.</p>
+      <h2 id="modes-h">Game modes</h2>
+      <p class="soft">You get each new one a week early.</p>
       <a class="btn" href="/roads"><span>See all modes</span></a>
     </section>
     <section class="drives" aria-labelledby="beyond-h">
@@ -170,7 +177,7 @@ async function finishPayment(session) {
       if (status !== 'pending') {
         history.replaceState(null, '', location.pathname);
         await load();
-        if (shop?.tank) owner({ thanks: true });
+        if (shop?.supporter) owner({ thanks: true });
         return;
       }
     } catch (e) {
@@ -181,7 +188,7 @@ async function finishPayment(session) {
   }
   box.innerHTML = `<section class="card"><h2>${error ? 'We couldn\'t check that payment' : 'Still waiting for the bank'}</h2>
     <p>${error ? esc(error.message) : "Your payment hasn't been confirmed yet. Leave it a minute, then check again. You won't be charged twice."}</p>
-    <div class="acts"><button class="btn" type="button" id="recheck"><span>Check again</span></button><a class="link-btn" href="/full-tank">Back to ${esc(SITE.paidName)}</a></div></section>`;
+    <div class="acts"><button class="btn" type="button" id="recheck"><span>Check again</span></button><a class="link-btn" href="/supporter">Back</a></div></section>`;
   document.getElementById('recheck').onclick = () => finishPayment(session);
 }
 

@@ -7,6 +7,7 @@ Keys marked **secret** go in with `npx wrangler secret put NAME`, which asks for
 
 - Choose the name, then change `name` (and `mark`, the letter on the licence plate) in `js/site.js`.
 - Buy the domain.
+- Set `launchDate` in `js/site.js` to the first day of the site. Daily game #1 and the weekly modes count from it.
 
 ## 2. Cloudflare (free to start)
 
@@ -50,9 +51,9 @@ Read the privacy and terms pages and make sure you're happy to stand by them. Th
    on sales abroad will be handled before going live.
 3. Repeat step 4 with the live key and a live webhook. The "Test shop" label disappears by itself.
 
-## 7. Ko-fi, for tips
+## 7. Ko-fi, for donations
 
-Open a page and put its full address in `TIP_URL` in `wrangler.jsonc`. Not secret.
+Open a page and put its full address in `TIP_URL` in `wrangler.jsonc`. Not secret. The "Support the game" button stays hidden until then.
 
 ## 8. Google AdSense, last
 
@@ -60,7 +61,7 @@ Google wants to see a finished site with real visitors.
 
 1. Apply with the domain. Put the publisher id (`ca-pub-...`) in `ADSENSE_CLIENT`. Not secret. `/ads.txt` then works by itself.
 2. Once approved, make one display ad unit, put its number in `ADSENSE_RESULTS_SLOT` and set `ADS_MODE` to `"live"`.
-3. Apply separately for H5 Games Ads (the break after every third Endless drive), then set `ADSENSE_GAME_BREAKS` to `"yes"`.
+3. Apply separately for H5 Games Ads (the break after every third game of Endless or a game mode), then set `ADSENSE_GAME_BREAKS` to `"yes"`.
 
 `ADS_MODE` is `"off"` until then, so nobody sees an empty box.
 
@@ -69,6 +70,7 @@ Google wants to see a finished site with real visitors.
 - Check whether you need to pay the data protection fee, with the ICO's self-assessment on ico.org.uk.
 - Check the Beyond the City questions in `js/data/beyond.js`. There are three weekly drives, so more must be written
   before the third week is out, or "a new drive every week" stops being true.
+- Make a new game mode by week 5. The weekly list in `js/game/releases.js` runs out then, and supporters are promised each one early.
 - Write more daily questions. The same ones come round every nine days.
 
 ## If a buyer loses their code

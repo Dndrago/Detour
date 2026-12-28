@@ -1,37 +1,62 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { makeDb } from './helpers/d1.js';
-import { startRun, askQuestion, answer, chooseRoad, setTrap, timeUp, stateFor } from '../server/runs.js';
+import { noonOf, dateOf } from './helpers/days.js';
+import { startRun, askQuestion, answer, chooseRoad, setTrap, timeUp } from '../server/runs.js';
 import { questionsFor } from '../server/content.js';
-import { badRoads, potAfter, LIE_FROM, SAME_CRASHES, GAP_START, FLAT_QUESTIONS, FAIR, usesLost } from '../server/modes.js';
+import { SCHEDULE } from '../js/data/questions.js';
+import { FREE_SET, badRoads, potAfter, LIE_FROM, SAME_CRASHES, GAP_START, FLAT_QUESTIONS, FAIR, usesLost } from '../server/modes.js';
 
 console.log = () => {}; // the server's own logs
 const DEV = 'a'.repeat(32);
-const T0 = Date.UTC(2027, 0, 20, 12);
-const DATE = '2027-01-20';
+const LATER = 60; // every mode is out by then
+const T0 = noonOf(LATER);
+const DATE = dateOf(LATER);
 const refuses = (promise, code) => assert.rejects(promise, (e) => { assert.equal(e.code, code); return true; });
 
-async function setup(tank = true) {
+async function setup(supporter = true) {
   const db = makeDb();
-  if (tank) {
+  if (supporter) {
     await db.prepare("INSERT INTO purchases (id, code, status, device_id, amount, currency, created_at, paid_at) VALUES ('p', 'ABCDEFGHJKMN', 'paid', ?, 499, 'gbp', 1, 1)").bind(DEV).run();
     await db.prepare("INSERT INTO purchase_devices VALUES ('p', ?, 1)").bind(DEV).run();
   }
-  const begin = async (mode) => (await startRun(db, DEV, { date: DATE, mode }, T0)).run;
+  const begin = async (mode, day = LATER) => (await startRun(db, DEV, { date: dateOf(day), mode }, noonOf(day))).run;
   const raw = (id) => { const r = db.sql.prepare('SELECT * FROM runs WHERE id = ?').get(id); return { ...r, extra: JSON.parse(r.extra), qs: questionsFor(JSON.parse(r.question_ids)) }; };
   return { db, begin, raw, ask: (id, t = T0) => askQuestion(db, DEV, id, t), say: (id, body, t = T0 + 1000) => answer(db, DEV, id, body, t) };
 }
 const topOf = (q) => q.top3.map((e) => e.answer);
 
-test('every game mode but Take the Exit needs the paid version, and odd mode names are refused', async () => {
-  const { begin, db } = await setup(false);
-  for (const m of ['satnav', 'same', 'mirror', 'trap', 'flat']) await refuses(begin(m), 'tank_needed');
-  for (const m of ['constructor', '__proto__', 'toString', ['exit']]) await refuses(startRun(db, DEV, { date: DATE, mode: m }, T0), 'bad_request');
+test('the server opens modes week by week, and early only for supporters', async () => {
+  const everyone = await setup(false);
+  const supporter = await setup();
+  assert.ok((await everyone.begin('flat', 1)).id);
+  await refuses(everyone.begin('exit', 7), 'not_out');
+  assert.ok((await everyone.begin('exit', 8)).id);
+  await refuses(everyone.begin('satnav', 14), 'not_out');
+  await refuses(supporter.begin('satnav', 7), 'not_out');
+  assert.ok((await supporter.begin('satnav', 8)).id);
+  assert.ok((await everyone.begin('satnav', 15)).id);
+  await refuses(supporter.begin('trap', 21), 'not_out');
+  for (const m of ['constructor', '__proto__', 'toString', ['exit']]) await refuses(startRun(everyone.db, DEV, { date: DATE, mode: m }, T0), 'bad_request');
 });
 
-test('Take the Exit: one free go a day, picked up again after a reload, unlimited once paid', async () => {
-  const { begin, raw, ask, say, db } = await setup(false);
-  assert.equal((await stateFor(db, DEV, DATE, T0)).freeLeft.exit, true);
+test("Don't Look Back: everyone gets the same ten questions, as often as they like, and supporters get new ones", async () => {
+  const { begin, raw } = await setup(false);
+  for (const day of [1, 1, LATER]) {
+    const run = await begin('mirror', day);
+    assert.deepEqual(raw(run.id).qs.map((q) => q.id), [...FREE_SET]);
+    assert.equal(run.game.freeSet, true);
+  }
+  const daily = new Set(SCHEDULE.flat());
+  assert.ok(FREE_SET.every((id) => !daily.has(id)), 'never spoils a daily game');
+  const paid = await setup();
+  const run = await paid.begin('mirror', 1);
+  assert.equal(run.game.freeSet, undefined);
+  assert.ok(paid.raw(run.id).qs.length > 10);
+});
+
+test("Take the Exit: play as often as you like, but a reload can't undo a bad answer", async () => {
+  const { begin, raw, ask, say } = await setup(false);
   const run = await begin('exit');
   const { question } = await ask(run.id);
   assert.equal(question.words.length, 4);
@@ -43,13 +68,7 @@ test('Take the Exit: one free go a day, picked up again after a reload, unlimite
   assert.equal(end.result, 'banned');
   assert.deepEqual(end.bad, [bad]);
   assert.equal(end.run.game.pot, 0);
-  assert.equal((await begin('exit')).id, run.id, 'no second free go');
-  assert.equal((await stateFor(db, DEV, DATE, T0)).freeLeft.exit, false);
-  const paid = await setup();
-  const a = await paid.begin('exit');
-  await paid.ask(a.id);
-  await timeUp(paid.db, DEV, a.id, T0 + 1000);
-  assert.notEqual((await paid.begin('exit')).id, a.id);
+  assert.notEqual((await begin('exit')).id, run.id);
 });
 
 test('Take the Exit: roads get deadlier, stars pile up, and leaving keeps them', async () => {

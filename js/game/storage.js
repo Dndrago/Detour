@@ -37,8 +37,10 @@ function sanitize(raw) {
   const ids = (v) => (Array.isArray(v) ? [...new Set(v.filter(isKey))] : []);
   const u = isObj(p.unlocks) ? p.unlocks : {};
   const unlocks = { cars: ids(u.cars), badges: ids(u.badges), car: isKey(u.car) ? u.car : 'light' };
+  const supporter = p.supporter === true;
+  if (!supporter && unlocks.car === 'supporter') unlocks.car = 'light';
   const username = typeof p.username === 'string' && validateUsername(p.username).ok ? p.username : null;
-  return { results, redemption: byRun(p.redemption), yesterday: byRun(p.yesterday), tutorialSeen: p.tutorialSeen === true, settings, secrets, endlessBest, endlessBests, username, usernameAsked: p.usernameAsked === true, unlocks };
+  return { results, redemption: byRun(p.redemption), yesterday: byRun(p.yesterday), tutorialSeen: p.tutorialSeen === true, settings, secrets, endlessBest, endlessBests, username, usernameAsked: p.usernameAsked === true, unlocks, supporter };
 }
 
 export function createStore(backend = defaultBackend()) {
@@ -100,7 +102,13 @@ export function createStore(backend = defaultBackend()) {
       return best >= 0 ? DISTRICTS[best] : null;
     },
     /** Cars and badges earned, and the car in use: { cars, badges, car }. */
-    getUnlocks: () => clone(load().unlocks),
+    getUnlocks() {
+      const p = load();
+      return { ...clone(p.unlocks), cars: [...p.unlocks.cars, ...(p.supporter ? ['supporter'] : [])] };
+    },
+    /** Whether the server last said this player is a supporter. Only for looks: the server checks again before every game. */
+    isSupporter: () => load().supporter,
+    setSupporter(yes) { const p = load(); if (p.supporter !== !!yes) { p.supporter = !!yes; save(p); } },
     /** Adds earned ids; returns only the new ones: { cars, badges }. */
     addUnlocks({ cars = [], badges = [] } = {}) {
       const p = load();
@@ -115,7 +123,7 @@ export function createStore(backend = defaultBackend()) {
     /** Picks the car to drive (must be earned, or the starter). */
     setCar(id) {
       const p = load();
-      if (id !== 'light' && !p.unlocks.cars.includes(id)) return p.unlocks.car;
+      if (id !== 'light' && !p.unlocks.cars.includes(id) && !(id === 'supporter' && p.supporter)) return p.unlocks.car;
       p.unlocks.car = id; save(p);
       return id;
     },
@@ -144,7 +152,7 @@ export function createStore(backend = defaultBackend()) {
           if (sm.status === 'escaped' && r.dateKey && (!escapedOn || r.dateKey < escapedOn)) escapedOn = r.dateKey;
         }
       }
-      return { bestDistrictId: best >= 0 ? DISTRICTS[best].id : null, escapedOn };
+      return { bestDistrictId: best >= 0 ? DISTRICTS[best].id : null, escapedOn, supporter: p.supporter };
     },
     /** Record secret roads found ('questionId:Answer'). Returns how many were new. */
     addSecrets(keys) {

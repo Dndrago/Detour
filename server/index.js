@@ -3,9 +3,9 @@ import { ApiError, json, log, readJson, checkOrigin, readDevice, deviceCookie, r
 import { startRun, askQuestion, answer, timeUp, revealAnswers, chooseRoad, setTrap, stateFor, tidy } from './runs.js';
 import { checkout, claim, redeem, shopFor, webhook, shopState, tipUrl } from './shop.js';
 
-function adsFor(env, tank) {
+function adsFor(env, supporter) {
   const mode = env.ADS_MODE;
-  if (tank || (mode !== 'placeholder' && mode !== 'live')) return null;
+  if (supporter || (mode !== 'placeholder' && mode !== 'live')) return null;
   if (mode === 'placeholder') return { mode };
   if (!/^ca-pub-\d{10,20}$/.test(env.ADSENSE_CLIENT || '')) return null;
   return { mode, client: env.ADSENSE_CLIENT, slot: /^\d+$/.test(env.ADSENSE_RESULTS_SLOT || '') ? env.ADSENSE_RESULTS_SLOT : null, breaks: env.ADSENSE_GAME_BREAKS === 'yes' };
@@ -26,7 +26,7 @@ async function api(request, env, url, now) {
     if (pathname === '/api/health') { await db.prepare('SELECT 1').first(); return json({ ok: true }); }
     if (pathname === '/api/state') {
       const state = await stateFor(db, device, url.searchParams.get('date'), now);
-      return json({ ...state, ads: adsFor(env, state.tank), shop: shopState(env), tips: tipUrl(env) });
+      return json({ ...state, ads: adsFor(env, state.supporter), shop: shopState(env), tips: tipUrl(env) });
     }
     if (pathname === '/api/shop') return json(await shopFor(env, device));
     throw new ApiError(404, 'not_found', 'Nothing here.');

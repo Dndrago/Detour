@@ -7,4 +7,4 @@ import { setupAds } from './ui/ads.js';
 import { mountLegal } from './ui/legal.js';
 
 const chrome = mountChrome({ store: createStore(), districts: DISTRICTS, homeHref: '/' });
-getState().then((state) => { chrome.setRun(state.today); setupAds(state); mountLegal(state); }, () => { /* the words are all here already */ });
+getState().then((state) => { chrome.setToday(state); setupAds(state); mountLegal(state); }, () => { /* the words are all here already */ });

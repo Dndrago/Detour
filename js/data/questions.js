@@ -12,6 +12,7 @@
 // secret: 1-2 correct, clever, slightly surprising answers that open a secret
 //         road (gold star). Never in top3 or used.
 // Difficulty 1-2 easy, 3-4 medium, 5 brutal (short safe list, top three dominate).
+import { SITE } from '../site.js';
 
 function entry(spec) {
   const [answer, ...aliases] = spec.split('|');
@@ -1615,7 +1616,7 @@ export const ENDLESS = [
   'dinosaur', 'weather', 'uk-city', 'landmark', 'language',
 ];
 
-export const LAUNCH_DATE = '2026-12-27';
+export const LAUNCH_DATE = SITE.launchDate;
 
 // Daily schedule: the original three days, then the six extra sets. Cycles every SCHEDULE.length days.
 export const SCHEDULE = [...DAYS, ...EXTRA_SETS];

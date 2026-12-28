@@ -72,13 +72,13 @@ test('nothing unlocks until the money arrives, then the code works on another de
   await call('POST', '/api/shop/checkout', { device: dev('a'), body: { confirmed: true } });
   const code = env.DB.sql.prepare('SELECT code FROM purchases').get().code;
   assert.equal((await call('POST', '/api/shop/redeem', { device: dev('b'), body: { code } })).data.error, 'bad_code');
-  assert.equal((await shop(dev('a'))).tank, false);
+  assert.equal((await shop(dev('a'))).supporter, false);
   await buy();
   const mine = await shop(dev('a'));
-  assert.equal(mine.tank, true);
+  assert.equal(mine.supporter, true);
   assert.equal(mine.code, showCode(code));
   assert.equal((await call('POST', '/api/shop/redeem', { device: dev('b'), body: { code: mine.code.toLowerCase() } })).status, 200);
-  assert.equal((await shop(dev('b'))).tank, true);
+  assert.equal((await shop(dev('b'))).supporter, true);
   assert.equal((await call('GET', '/api/state?date=' + new Date().toISOString().slice(0, 10), { device: dev('b') })).data.ads, null, 'no ads once paid');
 });
 
@@ -99,21 +99,21 @@ test('a repeated message changes nothing, a refund switches every device off for
   await call('POST', '/api/shop/redeem', { device: dev('b'), body: { code } });
   assert.equal(await hook('checkout.session.completed', session), 200);
   assert.equal(await hook('charge.refunded', { payment_intent: 'pi_1', refunded: false }), 200);
-  assert.equal((await shop(dev('a'))).tank, true, 'a part refund keeps it');
+  assert.equal((await shop(dev('a'))).supporter, true, 'a part refund keeps it');
   await hook('charge.refunded', { payment_intent: 'pi_1', refunded: true });
-  assert.equal((await shop(dev('a'))).tank, false);
-  assert.equal((await shop(dev('b'))).tank, false);
+  assert.equal((await shop(dev('a'))).supporter, false);
+  assert.equal((await shop(dev('b'))).supporter, false);
   await hook('checkout.session.completed', session);
-  assert.equal((await shop(dev('a'))).tank, false, 'a late repeat cannot reopen it');
+  assert.equal((await shop(dev('a'))).supporter, false, 'a late repeat cannot reopen it');
   assert.equal((await call('POST', '/api/shop/redeem', { device: dev('b'), body: { code } })).data.error, 'code_closed');
 });
 
 test('a dispute pauses the code, winning it brings it back', async () => {
   await buy();
   await hook('charge.dispute.created', { payment_intent: 'pi_1' });
-  assert.equal((await shop(dev('a'))).tank, false);
+  assert.equal((await shop(dev('a'))).supporter, false);
   await hook('charge.dispute.closed', { payment_intent: 'pi_1', status: 'won' });
-  assert.equal((await shop(dev('a'))).tank, true);
+  assert.equal((await shop(dev('a'))).supporter, true);
 });
 
 test('five devices at most; the one linked longest ago drops off', async () => {
@@ -126,8 +126,8 @@ test('five devices at most; the one linked longest ago drops off', async () => {
     for (const c of ['b', 'c', 'd', 'e', 'f']) assert.equal((await call('POST', '/api/shop/redeem', { device: dev(c), body: { code } })).status, 200);
   } finally { Date.now = now; }
   assert.equal(env.DB.sql.prepare('SELECT COUNT(*) AS n FROM purchase_devices').get().n, MAX_DEVICES);
-  assert.equal((await shop(dev('a'))).tank, false);
-  assert.equal((await shop(dev('f'))).tank, true);
+  assert.equal((await shop(dev('a'))).supporter, false);
+  assert.equal((await shop(dev('f'))).supporter, true);
 });
 
 test('forged, stale and unsigned Stripe messages are refused', async () => {

@@ -1,4 +1,4 @@
-// The footer's two moving parts: the tips link, and the button that changes an ad choice.
+// The "Support the game" button for donations, wherever it appears, and the footer's button that changes an ad choice.
 import { openAdChoice } from './ads.js';
 
 export function mountLegal({ tips = null, ads = null } = {}) {

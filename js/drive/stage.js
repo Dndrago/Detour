@@ -1,5 +1,6 @@
 // The close-up road the game modes happen on: a bridge through the city at night, your car, and whatever's in the way.
 // Loaded only when a mode opens, so the daily run never pays for it. A mode's director (flat.js, ...) tells it what to do.
+import { SITE } from '../site.js';
 import * as THREE from 'three';
 import '../world/setup.js';
 import { PALETTES, makePalette, mixPalette, DAWN } from '../world/layout.js';
@@ -118,7 +119,7 @@ export async function createStage(canvas, { reduced = false, color = '#F5B83D', 
   const heroBody = mesh(parts.body, heroMat, { order: 4 }), bumper = mesh(parts.bumper, heroMat, { order: 4 }), pipe = mesh(parts.pipe, heroMat, { order: 4 });
   pipe.position.set(0.48, 0.3, 1.8);
   shell.add(heroBody, bumper, pipe);
-  const plateFace = keep(makeFace(0.62, 0.145, 620)); plateFace.plate(name || 'DETOUR');
+  const plateFace = keep(makeFace(0.62, 0.145, 620)); plateFace.plate(name || SITE.name);
   const plate = mesh(new THREE.PlaneGeometry(0.62, 0.145), signMaterial(U, plateFace.tex), { order: 5 });
   plate.position.set(0, 0.63, 2.05); plate.rotation.x = -0.06; shell.add(plate);
   const wheels = WHEELS.map(([x, y, z]) => {
@@ -439,7 +440,7 @@ export async function createStage(canvas, { reduced = false, color = '#F5B83D', 
     setFrame(top, bottom, ms = 260) { const a = { ...frame }; return tween(ms, (k) => { frame = { top: mix(a.top, top, k), bottom: mix(a.bottom, bottom, k) }; }, ease.out); },
     setSun(k) { sun = k; }, get sun() { return sun; },
     setPaint(hex) { try { heroMat.uniforms.uTint.value.set(hex); } catch { /* keep the old paint */ } },
-    setPlate(text) { plateFace.plate(text || 'DETOUR'); },
+    setPlate(text) { plateFace.plate(text || SITE.name); },
     setColorblind(on) { stage.cb = !!on; U.uRed.value.set(on ? '#ff8a1f' : '#ff2a35'); },
     setPaused(on) { paused = !!on; if (paused) stop(); else go(); },
     stats: () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, ratio, ms: slow }),

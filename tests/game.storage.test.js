@@ -229,9 +229,9 @@ test('username and plate info', () => {
   assert.equal(createStore(b).getUsername(), 'zoom42');
   assert.equal(s.usernameAsked(), true);
   s.saveResult(1, '2026-12-27', { ...summary(4), district: { id: 'overpass' } });
-  assert.deepEqual(s.plateInfo(), { bestDistrictId: 'overpass', escapedOn: null });
+  assert.deepEqual(s.plateInfo(), { bestDistrictId: 'overpass', escapedOn: null, supporter: false });
   s.saveResult(2, '2026-12-28', { ...summary(10), status: 'escaped', district: { id: 'openroad' } });
-  assert.deepEqual(s.plateInfo(), { bestDistrictId: 'openroad', escapedOn: '2026-12-28' });
+  assert.deepEqual(s.plateInfo(), { bestDistrictId: 'openroad', escapedOn: '2026-12-28', supporter: false });
 });
 
 test('unlocks: only new ones are reported, and only earned cars can be driven', () => {
@@ -242,4 +242,16 @@ test('unlocks: only new ones are reported, and only earned cars can be driven', 
   assert.equal(s.setCar('ghost'), 'light');
   assert.equal(s.setCar('daredevil'), 'daredevil');
   assert.equal(s.getUnlocks().car, 'daredevil');
+});
+
+test('a supporter gets their car, and loses it if they stop being one', () => {
+  const s = createStore(null);
+  assert.equal(s.setCar('supporter'), 'light');
+  s.setSupporter(true);
+  assert.ok(s.getUnlocks().cars.includes('supporter'));
+  assert.equal(s.setCar('supporter'), 'supporter');
+  assert.equal(s.plateInfo().supporter, true);
+  s.setSupporter(false);
+  assert.equal(s.getUnlocks().car, 'light');
+  assert.ok(!s.getUnlocks().cars.includes('supporter'));
 });

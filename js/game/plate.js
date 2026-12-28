@@ -84,15 +84,16 @@ export function plateDate(dateKey) {
 
 /**
  * What the plate shows.
- * @param {{ username?: string|null, bestDistrictId?: string|null, escapedOn?: string|null }} p
+ * @param {{ username?: string|null, bestDistrictId?: string|null, escapedOn?: string|null, supporter?: boolean }} p
  */
-export function plateFor({ username = null, bestDistrictId = null, escapedOn = null } = {}) {
+export function plateFor({ username = null, bestDistrictId = null, escapedOn = null, supporter = false } = {}) {
   const t = escapedOn ? TIERS.openroad : (TIERS[bestDistrictId] || TIERS.none);
   return {
     name: username || null,
     tier: t.tier,
     label: t.label,
     gold: t.tier === 'gold',
+    supporter: !!supporter,
     date: escapedOn ? plateDate(escapedOn) : null,
   };
 }

@@ -1,7 +1,9 @@
 // "More game modes": a night road you swipe along, one big sign per way to play.
-import { SITE } from './site.js';
 import { getState } from './net.js';
-import { MODES, modeById, modeState } from './game/modes.js';
+import { LAUNCH_DATE } from './data/catalog.js';
+import { runNumberOn } from './game/daily.js';
+import { inDays } from './game/releases.js';
+import { modesFor, modeById, modeState } from './game/modes.js';
 import { DISTRICTS } from './game/districts.js';
 import { createStore } from './game/storage.js';
 import { mountChrome, safeCall, esc } from './ui/chrome.js';
@@ -13,14 +15,15 @@ import { prefersReducedMotion } from './ui/motion.js';
 
 const reduced = prefersReducedMotion();
 const store = createStore();
-mountChrome({ store, districts: DISTRICTS, homeHref: '/' });
+const chrome = mountChrome({ store, districts: DISTRICTS, homeHref: '/' });
 
 const row = document.getElementById('row');
 const lamps = document.getElementById('lamps');
 const tabs = [...document.querySelectorAll('[data-who]')];
 const LOCK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10V7.5a5 5 0 0 1 10 0V10" fill="none" stroke="currentColor" stroke-width="2.4"/><rect x="4.5" y="10" width="15" height="11" rx="2.5" fill="currentColor"/></svg>';
 
-let state = null; // null until the server answers; signs that need it wait
+let state = null; // null until the server answers; until then the page goes by what this browser remembers
+const player = () => state || { today: runNumberOn(new Date(), LAUNCH_DATE), supporter: !!safeCall(() => store.isSupporter(), false) };
 let shown = [];
 let at = -1;
 let stopScene = () => {};
@@ -29,21 +32,22 @@ let stopScene = () => {};
 
 /** The one button on a sign. */
 function actionHTML(m, st) {
-  if (st === 'soon') return '<p class="nsign__soon">Still being built</p>';
-  if (st === 'locked') return `<button class="btn" type="button" data-watch="${m.id}"><span>See how it plays</span></button>`;
-  if (st === 'free') return `<a class="btn" href="${m.href}"><span>Play today's free game</span></a>`;
+  if (st === 'locked' || st === 'next') return `<button class="btn" type="button" data-watch="${m.id}"><span>See how it plays</span></button>`;
+  if (st === 'free-set') return `<a class="btn" href="${m.href}"><span>Play 10 free questions</span></a>`;
   if (!m.href) return `<button class="btn" type="button" data-pick="${m.id}"><span>${m.id === 'beyond' ? 'Pick a set' : 'Pick a game'}</span></button>`;
-  return `<a class="btn" href="${m.href}"><span>${'Play'}</span></a>`;
+  return `<a class="btn" href="${m.href}"><span>Play</span></a>`;
 }
 
 function signHTML(m) {
-  const st = modeState(m, state || {});
+  const { state: st, days, early } = modeState(m, player());
   const locked = st === 'locked';
+  const when = st === 'next' ? `Free ${inDays(days)}.` : st === 'free-set' ? 'Supporters get new questions every game.' : early && days ? `Free for everyone ${inDays(days)}.` : early ? 'For supporters.' : '';
   return `<article class="nsign" data-mode="${m.id}" style="--neon:${m.neon}" aria-labelledby="n-${m.id}">
     <div class="nsign__board">
-      <h2 class="nsign__name" id="n-${m.id}">${m.name}${locked ? `<span class="nsign__lock">${LOCK}<span class="sr-only">, part of ${esc(SITE.paidName)}</span></span>` : ''}</h2>
+      <h2 class="nsign__name" id="n-${m.id}">${m.name}${locked ? `<span class="nsign__lock">${LOCK}<span class="sr-only">, for supporters</span></span>` : ''}</h2>
       ${sceneHTML(m.id)}
-      <p class="nsign__rule">${m.rule}</p>
+      <p class="nsign__rule">${m.rule}</p>${when ? `
+      <p class="nsign__when">${when}</p>` : ''}
       <div class="nsign__act">${actionHTML(m, st)}</div>
     </div>
   </article>`;
@@ -73,8 +77,13 @@ function go(i, smooth = true) {
   row.scrollTo({ left: n * step(), behavior: smooth && !reduced ? 'smooth' : 'instant' });
 }
 
-function draw(who, index = 0) {
-  shown = MODES.filter((m) => m.who === who);
+/** Shows one tab, at the mode with this id if it's there. */
+function draw(who, id = null) {
+  const seen = modesFor(player());
+  // Nothing for two players is out at launch, so there's nothing to choose between.
+  document.querySelector('.lanes').hidden = !seen.some((m) => m.who === 'friend');
+  shown = seen.filter((m) => m.who === who);
+  const index = Math.max(0, shown.findIndex((m) => m.id === id));
   tabs.forEach((t) => { const on = t.dataset.who === who; t.setAttribute('aria-selected', String(on)); t.tabIndex = on ? 0 : -1; });
   row.setAttribute('aria-labelledby', `tab-${who}`);
   row.innerHTML = shown.map(signHTML).join('');
@@ -149,14 +158,16 @@ function sheet(cls, html) {
 }
 const head = (title) => `<div class="sheet__head"><h2>${title}</h2><button class="sheet__close" type="button" data-close aria-label="Close">${icons.close}</button></div>`;
 
-/** A locked road: the whole preview first, the price after it. */
+const endLine = (m) => { const { state: st, days } = modeState(m, player()); return st === 'next' ? `${m.name} is free ${inDays(days)}.` : `${m.name} is for supporters.`; };
+
+/** A mode you can't play yet: the whole preview first, then when or how you can. */
 function watch(m) {
   const d = sheet('watch', `${head(m.name)}
     ${sceneHTML(m.id)}
     <p class="watch__say" aria-live="polite"></p>
     <div class="watch__end" hidden>
-      <p>${m.name} is part of ${esc(SITE.paidName)}. ${esc(SITE.priceLabel)} once unlocks every mode.</p>
-      <div class="watch__acts"><a class="btn btn--quiet" href="/full-tank"><span>See what's in it</span></a><button class="link-btn" type="button" data-again>Watch again</button></div>
+      <p>${endLine(m)}</p>
+      <div class="watch__acts"><a class="btn btn--quiet" href="/supporter"><span>What supporters get</span></a><button class="link-btn" type="button" data-again>Watch again</button></div>
     </div>`);
   d.style.setProperty('--neon', m.neon);
   const say = d.querySelector('.watch__say');
@@ -193,16 +204,16 @@ function pick(id) {
   const older = state.past.filter((p) => p.run < state.today - 1);
   sheet('pick', `${head('Past games')}<p class="pick__sub">These don't count for your streak.</p><ul class="pick">
     ${line('/play?mode=yesterday', y.run === 0 ? 'Warm-up' : 'Yesterday', result(y.played))}
-    ${state.tank ? older.map((p) => line(`/play?mode=past&run=${p.run}`, `Game #${p.run}`, result(p.played))).join('')
-    : older.length ? line('/full-tank', 'Older games', `Part of ${esc(SITE.paidName)}`, true) : ''}</ul>`);
+    ${state.supporter ? older.map((p) => line(`/play?mode=past&run=${p.run}`, `Game #${p.run}`, result(p.played))).join('')
+    : older.length ? line('/supporter', 'Older games', 'For supporters', true) : ''}</ul>`);
 }
 
 /* ---------- Start ---------- */
 
 car.style.setProperty('--beam', carColor((safeCall(() => store.getUnlocks(), null) || {}).car || 'light'));
 const wanted = modeById(location.hash.slice(1));
-const start = wanted || MODES[0];
-draw(start.who, MODES.filter((m) => m.who === start.who).indexOf(start));
+const first = modesFor(player()).find((m) => m.id === wanted?.id) || modesFor(player())[0];
+draw(first.who, first.id);
 
 /** Redraws the signs once the server has said what this player owns, without moving them. */
 async function load() {
@@ -214,7 +225,8 @@ async function load() {
     return;
   }
   row.classList.remove('is-waiting');
-  draw(shown[at].who, at);
+  chrome.setToday(state);
+  draw(shown[at].who, shown[at].id);
 }
 load();
 // Coming back from a drive with the Back button should show today's truth.

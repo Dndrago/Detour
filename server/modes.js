@@ -2,7 +2,8 @@
 // the saving and the checks). What a mode needs to remember lives in the run's `extra`, and only what
 // `show` and `view` return ever reaches the browser.
 //
-//   deal(today)            the questions and starting `extra` for a new run
+//   deal(today, freeSet)   the questions and starting `extra` for a new run
+//   resumes                a run under way is picked up again, so reloading can't undo a bad answer
 //   limit(index, extra)    ms allowed for a question, or null for no clock
 //   ask(q, index, extra)   what to add to `extra` when a question is first shown
 //   show(extra)            what goes out with the question
@@ -33,7 +34,7 @@ export const potAfter = (safe) => (safe * (safe + 1)) / 2;
 
 const exit = {
   openEnded: true,
-  freeDaily: true,
+  resumes: true,
   deal: (today) => ({ ids: idsOf(stock(today, (q) => q.used.length >= 8), EXIT_ROADS), extra: {} }),
   limit: () => 12 * SEC,
   ask(q, index) {
@@ -106,13 +107,18 @@ export const GAP_START = 18 * SEC;
 export const GAP_MAX = 20 * SEC;
 /** Seconds you pull away with each safe answer. It shrinks, so the truck always wins in the end. */
 export const pullAway = (index) => Math.max(3.5, 8 - index * 0.35) * SEC;
+/** The free questions of Don't Look Back: the same ten every time. They're never in a daily game. */
+export const FREE_SET = Object.freeze([
+  'ice-cream-flavour', 'vehicle', 'safari-animal', 'sandwich-filling', 'school-subject',
+  'weather', 'beach-item', 'video-game', 'dinosaur', 'landmark',
+]);
 const mirror = {
   openEnded: true,
-  deal: (today) => ({ ids: endlessIds(today, 'normal'), extra: { gap: GAP_START } }),
+  deal: (today, freeSet) => ({ ids: freeSet ? [...FREE_SET] : endlessIds(today, 'normal'), extra: { gap: GAP_START, ...(freeSet ? { freeSet } : {}) } }),
   limit: (index, x) => x.gap,
   ask: () => ({}),
   show: () => ({ full: GAP_MAX / SEC }),
-  view: () => ({}),
+  view: (x) => (x.freeSet ? { freeSet: true } : {}),
   crash: (x) => ({ gap: Math.max(0, x.gap - 1.5 * SEC) }),
   after: ({ res, extra: x, index, spent }) => (res.result === 'safe' ? { gap: Math.min(GAP_MAX, Math.max(0, x.gap - spent) + pullAway(index)) } : {}),
 };

@@ -317,7 +317,7 @@ The first run of the day is the only one that counts: streak, stars, percentile,
 
 - The home screen has one big button (today's run) and, after a first run, one smaller one: "More roads" (`/roads`).
   Every other way to play is a sign on that page. `js/game/modes.js` lists them, `js/ui/scenes.js` draws the previews.
-- Six modes, all part of the paid version. Everyone gets one free go of Take the Exit a day. None touches the daily
+- Six modes, free for everyone as they come out (see Update 8). None touches the daily
   score or streak. Only stars from the same run are ever at risk.
 - Rules live in `server/modes.js`; the browser never learns the sat nav's lie or the trap before it matters.
   `js/ui/games.js` has the wording and flow of each mode.
@@ -345,3 +345,22 @@ are the only things laid over it.
 - Phones get the game's own keys (`js/ui/keys.js`), because the phone's keyboard hides the road.
 - `node scripts/playtest.mjs <folder> flat exit satnav same mirror trap` makes a page of the modes that plays without a
   server. Its answers can be read by anyone who has the page, so keep it private.
+
+## Update 8: Free modes, one a week (2026-12-28, replaces who gets what in Update 7)
+
+`js/game/releases.js` decides who can play what, for the server and the pages. Every date counts from `launchDate` in `js/site.js`.
+
+| | Everyone | Supporters (£4.99 once) |
+| --- | --- | --- |
+| Launch | Daily game, Flat Tyre, 10 fixed questions of Don't Look Back | All of Don't Look Back |
+| Week 2 | Take the Exit | Lying Sat Nav |
+| Week 3 | Lying Sat Nav | Same Road |
+| Week 4 | Same Road | Set the Trap |
+| Week 5 | Set the Trap | A new mode, not made yet |
+
+- Supporters also get no ads, 3 extra daily tries instead of 1 (the score doesn't change), a pink car, a heart on their plate,
+  Rush Hour, Beyond the City and older daily games.
+- Don't Look Back has no date for becoming free. Set `SUPPORTER_MODE.freeWeek` to give it one.
+- "Support the game" is a donation link. It only shows once `TIP_URL` is set.
+- The home page opens in two halves: today's game, and the newest mode with a countdown to the next.
+- No buy button on the losing screen, and no countdown on anything that costs money.

@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { makeDb } from './helpers/d1.js';
+import { noonOf, dateOf } from './helpers/days.js';
 import { startRun, askQuestion, answer, timeUp, revealAnswers, stateFor, tidy } from '../server/runs.js';
 import { questionsFor, dailyIds, pastRuns, setIndex, beyondOut, beyondIds, endlessIds, runNumberFor } from '../server/content.js';
 
@@ -8,10 +9,10 @@ console.log = () => {}; // the server's own logs
 const DAY = 24 * 60 * 60 * 1000;
 const DEV = 'a'.repeat(32);
 const OTHER = 'b'.repeat(32);
-const T0 = Date.UTC(2027, 0, 20, 12); // run 25
-const DATE = '2027-01-20';
+const T0 = noonOf(25);
+const DATE = dateOf(25);
 
-async function giveTank(db, device = DEV) {
+async function makeSupporter(db, device = DEV) {
   await db.prepare("INSERT INTO purchases (id, code, status, device_id, amount, currency, created_at, paid_at) VALUES ('p', 'ABCDEFGHJKMN', 'paid', ?, 499, 'gbp', 1, 1)").bind(device).run();
   await db.prepare("INSERT INTO purchase_devices VALUES ('p', ?, 1)").bind(device).run();
 }
@@ -56,7 +57,7 @@ test('a question never carries its answers, and a losing one stays hidden while 
   assert.equal(s.daily.caught.hidden, true);
 });
 
-test('redemption: one free, three with the paid version, earlier answers blocked', async () => {
+test('redemption: one free, three with supporters, earlier answers blocked', async () => {
   const db = makeDb();
   const daily = (await startRun(db, DEV, { date: DATE, mode: 'daily' }, T0)).run;
   await refuses(startRun(db, DEV, { date: DATE, mode: 'redemption' }, T0), 'no_redemption');
@@ -69,7 +70,7 @@ test('redemption: one free, three with the paid version, earlier answers blocked
   await refuses(startRun(db, DEV, { date: DATE, mode: 'redemption' }, T0), 'no_redemption');
   assert.equal((await stateFor(db, DEV, DATE, T0)).daily.caught.hidden, false);
 
-  await giveTank(db);
+  await makeSupporter(db);
   for (let i = 0; i < 2; i++) {
     const r = (await startRun(db, DEV, { date: DATE, mode: 'redemption' }, T0)).run;
     await play(db, r.id, dailyIds(25), (q) => q.top3[i + 1].answer);
@@ -129,11 +130,11 @@ test('runs belong to one device, and a double tap counts once', async () => {
   assert.equal((await stateFor(db, DEV, DATE, T0)).daily.safeCount, 1);
 });
 
-test('paid modes stay shut without the paid version', async () => {
+test('paid modes stay shut for everyone but supporters', async () => {
   const db = makeDb();
-  await refuses(startRun(db, DEV, { date: DATE, mode: 'beyond', run: 1 }, T0), 'tank_needed');
-  await refuses(startRun(db, DEV, { date: DATE, mode: 'endless', variant: 'rush' }, T0), 'tank_needed');
-  await refuses(startRun(db, DEV, { date: DATE, mode: 'past', run: 20 }, T0), 'tank_needed');
+  await refuses(startRun(db, DEV, { date: DATE, mode: 'beyond', run: 1 }, T0), 'supporters_only');
+  await refuses(startRun(db, DEV, { date: DATE, mode: 'endless', variant: 'rush' }, T0), 'supporters_only');
+  await refuses(startRun(db, DEV, { date: DATE, mode: 'past', run: 20 }, T0), 'supporters_only');
   assert.ok((await startRun(db, DEV, { date: DATE, mode: 'past', run: 24 }, T0)).run.id, 'yesterday is free');
   assert.ok((await startRun(db, DEV, { date: DATE, mode: 'endless', variant: 'calm' }, T0)).run.id, 'no timer is free');
 });
@@ -145,13 +146,13 @@ test('a past run never shares its questions with today or tomorrow', async () =>
     assert.ok(!endlessIds(today, 'normal').some((id) => soon.has(id)));
   }
   const db = makeDb();
-  await giveTank(db);
+  await makeSupporter(db);
   await refuses(startRun(db, DEV, { date: DATE, mode: 'past', run: 16 }, T0), 'run_resting');
 });
 
 test('Rush Hour bans the top five', async () => {
   const db = makeDb();
-  await giveTank(db);
+  await makeSupporter(db);
   const { run } = await startRun(db, DEV, { date: DATE, mode: 'endless', variant: 'rush' }, T0);
   assert.equal((await askQuestion(db, DEV, run.id, T0)).question.limit, 10);
   const ids = JSON.parse(db.sql.prepare('SELECT question_ids FROM runs WHERE id = ?').get(run.id).question_ids);
@@ -163,7 +164,7 @@ test('Rush Hour bans the top five', async () => {
 
 test('Beyond the City: three tries, then closed; a new drive each week', async () => {
   const db = makeDb();
-  await giveTank(db);
+  await makeSupporter(db);
   for (let i = 0; i < 3; i++) {
     const { run } = await startRun(db, DEV, { date: DATE, mode: 'beyond', run: 1 }, T0);
     assert.equal(run.attempt, i + 1);
@@ -171,9 +172,9 @@ test('Beyond the City: three tries, then closed; a new drive each week', async (
     assert.equal(end.run.caught.hidden, i < 2);
   }
   assert.equal((await startRun(db, DEV, { date: DATE, mode: 'beyond', run: 1 }, T0)).run.attempt, 3);
-  assert.equal(beyondOut('2026-12-27'), 1);
+  assert.equal(beyondOut(dateOf(1)), 1);
   assert.equal(beyondOut('2027-01-03'), 2);
-  await refuses(startRun(db, DEV, { date: '2026-12-27', mode: 'beyond', run: 2 }, Date.UTC(2026, 11, 27, 12)), 'no_run');
+  await refuses(startRun(db, DEV, { date: dateOf(1), mode: 'beyond', run: 2 }, noonOf(1)), 'no_run');
 });
 
 test('a changed clock cannot open another day', () => {

@@ -1,10 +1,11 @@
 // Every road on the "More roads" page, in the order you drive past them.
-// `paid` needs the paid version. `ready` is false until a mode can be played: its sign says so.
+// `supporters` modes are for supporters only. The six in releases.js come out one at a time.
 // `steps` are the beats of its preview: how long each lasts (ms) and the caption in the full-size version.
+import { RELEASES, SUPPORTER_MODE, accessTo } from './releases.js';
+
 export const MODES = Object.freeze([
   {
-    id: 'exit', name: 'Take the Exit', who: 'solo', paid: true, ready: true, neon: '#6FC3FF',
-    freeDaily: true,
+    id: 'exit', name: 'Take the Exit', who: 'solo', neon: '#6FC3FF',
     rule: "Pick one of 4 answers. If it's one of the 3 most popular, you lose all your stars.",
     href: '/play?mode=exit',
     steps: [
@@ -15,13 +16,13 @@ export const MODES = Object.freeze([
     ],
   },
   {
-    id: 'endless', name: 'Endless', who: 'solo', paid: false, ready: true, neon: '#FFC654',
+    id: 'endless', name: 'Endless', who: 'solo', neon: '#FFC654',
     rule: 'The questions keep coming until you\'re out.',
     href: '/play?mode=endless',
     steps: [{ ms: 800 }, { ms: 800 }, { ms: 800 }, { ms: 1300 }],
   },
   {
-    id: 'satnav', name: 'Lying Sat Nav', who: 'solo', paid: true, ready: true, neon: '#FF86CB',
+    id: 'satnav', name: 'Lying Sat Nav', who: 'solo', neon: '#FF86CB',
     rule: 'The sat nav gives you the answers, but one of them is a top 3 answer.',
     lose: 'You lose if you say a top 3 answer or run out of time.',
     href: '/play?mode=satnav',
@@ -33,7 +34,7 @@ export const MODES = Object.freeze([
     ],
   },
   {
-    id: 'mirror', name: "Don't Look Back", who: 'solo', paid: true, ready: true, neon: '#FF6464',
+    id: 'mirror', name: "Don't Look Back", who: 'solo', neon: '#FF6464',
     rule: 'As the timer goes down, the truck gets closer. The timer never resets.',
     lose: 'You lose if it reaches you or you say a top 3 answer.',
     href: '/play?mode=mirror',
@@ -45,7 +46,7 @@ export const MODES = Object.freeze([
     ],
   },
   {
-    id: 'flat', name: 'Flat Tyre', who: 'solo', paid: true, ready: true, neon: '#FF9F57',
+    id: 'flat', name: 'Flat Tyre', who: 'solo', neon: '#FF9F57',
     rule: "Every question, there's one more letter you can't use.",
     lose: 'You lose if you say a top 3 answer or run out of time.',
     href: '/play?mode=flat',
@@ -56,7 +57,7 @@ export const MODES = Object.freeze([
     ],
   },
   {
-    id: 'rush', name: 'Rush Hour', who: 'solo', paid: true, ready: true, neon: '#F6E267',
+    id: 'rush', name: 'Rush Hour', who: 'solo', supporters: true, neon: '#F6E267',
     rule: 'The top 5 answers are banned and you get less time.',
     href: '/play?mode=endless&kind=rush',
     steps: [
@@ -66,7 +67,7 @@ export const MODES = Object.freeze([
     ],
   },
   {
-    id: 'beyond', name: 'Beyond the City', who: 'solo', paid: true, ready: true, neon: '#C9B8FF',
+    id: 'beyond', name: 'Beyond the City', who: 'solo', supporters: true, neon: '#C9B8FF',
     rule: '10 harder questions, with a new set every week.',
     href: null, // opens a list of drives
     steps: [
@@ -76,13 +77,13 @@ export const MODES = Object.freeze([
     ],
   },
   {
-    id: 'past', name: 'Past games', who: 'solo', paid: false, ready: true, neon: '#7FE3DA',
+    id: 'past', name: 'Past games', who: 'solo', neon: '#7FE3DA',
     rule: "Play the questions from days you missed.",
     href: null, // opens a list of runs
     steps: [{ ms: 1300 }, { ms: 1300 }, { ms: 1500 }],
   },
   {
-    id: 'same', name: 'Same Road', who: 'friend', paid: true, ready: true, neon: '#8FF0A8',
+    id: 'same', name: 'Same Road', who: 'friend', neon: '#8FF0A8',
     rule: 'You both have to pick the same answer without talking.',
     lose: 'You lose after 3 wrong goes.',
     href: '/play?mode=same',
@@ -94,7 +95,7 @@ export const MODES = Object.freeze([
     ],
   },
   {
-    id: 'trap', name: 'Set the Trap', who: 'friend', paid: true, ready: true, neon: '#FF7FA6',
+    id: 'trap', name: 'Set the Trap', who: 'friend', neon: '#FF7FA6',
     rule: "Your friend guesses what you'll say. If they're right, you lose.",
     lose: 'You also lose if you say a top 3 answer or run out of time.',
     href: '/play?mode=trap',
@@ -108,9 +109,23 @@ export const MODES = Object.freeze([
 
 export const modeById = (id) => MODES.find((m) => m.id === id) || null;
 
-/** 'open', 'free' (today's free go is waiting), 'locked' or 'soon'. */
-export function modeState(mode, { tank = false, freeLeft = {} } = {}) {
-  if (!mode.ready) return 'soon';
-  if (!mode.paid || tank) return 'open';
-  return mode.freeDaily && freeLeft[mode.id] ? 'free' : 'locked';
+const RELEASED = [SUPPORTER_MODE.id, ...RELEASES.map((r) => r.id)];
+
+/**
+ * { state, days } for one player: 'open', 'free-set', 'next', 'hidden' (see releases.js) or 'locked' (supporters only).
+ */
+export function modeState(mode, { supporter = false, today = 1 } = {}) {
+  if (RELEASED.includes(mode.id)) return accessTo(mode.id, today, supporter);
+  return { state: mode.supporters && !supporter ? 'locked' : 'open', days: null, early: false };
+}
+
+/** The modes a player can see: newest first, then the one coming next, then the older extras. */
+export function modesFor(player) {
+  const seen = MODES.filter((m) => modeState(m, player).state !== 'hidden');
+  const rank = (m) => {
+    if (!RELEASED.includes(m.id)) return 2;
+    if (modeState(m, player).state === 'next') return 1;
+    return -1 - RELEASES.findIndex((r) => r.id === m.id); // 0 for the supporters' mode
+  };
+  return seen.sort((a, b) => rank(a) - rank(b));
 }

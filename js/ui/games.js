@@ -112,7 +112,7 @@ const MAKE = {
     tapped: true,
     /** If you're already in a lane when the time's nearly gone, you go. In no lane at all, you meet the divider. */
     tick(left) { if (stop && left < 500) commit(); },
-    startNote: (state, best) => (state.tank ? (best ? `Your best: ${count(best, 'star')}` : '') : 'One free game a day'),
+    startNote: (state, best) => (best ? `Your best: ${count(best, 'star')}` : ''),
     count: (run) => `Question ${Math.min(run.index + 1, 10)} of 10`,
     stars: (run) => run.game.pot,
     question(q, run) {
@@ -312,9 +312,9 @@ const MAKE = {
       body: 'is-hunted',
       startNote: (state, best) => {
         const off = safeCall(() => ctx.store.getSettings().scares, true) === false;
-        return `${best ? `Your best: ${count(best, 'question')}. ` : ''}${off ? '' : 'Loud jumpscare if you lose.'}`;
+        return `${state.freeSet ? '10 free questions. Supporters get new ones every game. ' : best ? `Your best: ${count(best, 'question')}. ` : ''}${off ? '' : 'Loud jumpscare if you lose.'}`;
       },
-      count: (run) => `Questions: <strong class="num">${run.safeCount}</strong>`,
+      count: (run) => `Questions: <strong class="num">${run.safeCount}</strong>${run.game.freeSet ? ' of 10' : ''}`,
       full: (q) => q.full,
       question(q) {
         if (ctx.drive()) { ctx.drive().act.question(q.prompt); return; }

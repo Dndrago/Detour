@@ -2,14 +2,16 @@
 // returning players get a fast lane to today's run.
 import { LAUNCH_DATE } from './data/catalog.js';
 import { runNumberOn, msUntilNextRun } from './game/daily.js';
-import { SITE } from './site.js';
+import { SUPPORTER_MODE, accessTo, newestFor, nextFree } from './game/releases.js';
+import { modeById } from './game/modes.js';
 import { getState } from './net.js';
 import { DISTRICTS } from './game/districts.js';
 import { createStore } from './game/storage.js';
 import { mountChrome, safeCall, playedRuns } from './ui/chrome.js';
 import { loadWorld } from './ui/fallback.js';
 import { prefersReducedMotion, wait } from './ui/motion.js';
-import { startCountdown } from './ui/countdown.js';
+import { startCountdown, formatHMS } from './ui/countdown.js';
+import { sceneHTML, playScene } from './ui/scenes.js';
 import { districtLineHTML } from './ui/route.js';
 import { compareChartHTML, leaderboardHTML } from './ui/placeholders.js';
 import { carColor } from './ui/city.js';
@@ -22,46 +24,74 @@ const reducedMotion = prefersReducedMotion();
 const store = safeCall(() => createStore(), null) || memoryStore();
 const runNumber = runNumberOn(new Date(), LAUNCH_DATE);
 
-mountChrome({ store, districts: DISTRICTS, runNumber, onTour: () => startTour() });
+const chrome = mountChrome({ store, districts: DISTRICTS, runNumber, onTour: () => startTour() });
 
-/* ---------- Returning players ---------- */
+/* ---------- The two halves: today's game, and the newest mode ---------- */
 const streak = safeCall(() => store.streak(runNumber), 0) || 0;
+const setCta = (label, href = './play.html') => document.querySelectorAll('[data-cta-label]').forEach((el) => {
+  el.textContent = label;
+  el.closest('a').setAttribute('href', href);
+});
 
 /** `state` is the server's word on today. Without it, the page goes by what this browser remembers. */
 function showToday(state) {
   const done = state ? !!state.daily?.summary : !!safeCall(() => store.getResult(runNumber), null);
-  const setCta = (label, href = './play.html') => document.querySelectorAll('[data-cta-label]').forEach((el) => {
-    el.textContent = label;
-    el.closest('a').setAttribute('href', href);
-  });
-  if (done) setCta("See today's score");
-  const lane = document.getElementById('fastlane');
-  if (done || playedRuns(store) > 0 || streak > 0) {
-    const text = document.getElementById('fastlane-text');
-    const cta = document.getElementById('fastlane-cta');
-    if (state?.redemption?.open) {
-      text.innerHTML = 'You can try today\'s questions again.';
-      cta.href = './play.html?mode=redemption';
-      cta.querySelector('span').textContent = 'Try again';
-      setCta('Try again', './play.html?mode=redemption');
-    } else if (done) {
-      text.innerHTML = `You've played today. Streak: <strong class="num">${streak}</strong>`;
-      cta.querySelector('span').textContent = "See today's score";
-    } else {
-      text.innerHTML = `Today's game is ready. Streak: <strong class="num">${streak}</strong>`;
-    }
-    lane.hidden = false;
-  }
-  // Other ways to play stay out of sight until a first run is done, so a new player has one thing to press.
-  const more = done || playedRuns(store) > 0 || !!state?.tank;
-  document.querySelectorAll('[data-more]').forEach((a) => { a.hidden = !more; });
-  if (state?.tank) {
-    document.getElementById('tank-line').textContent = `You have ${SITE.paidName}. It unlocks every mode.`;
-    document.querySelector('#tank-link span').textContent = 'See all modes';
+  const line = document.getElementById('today-line');
+  const streakText = `Streak: <strong class="num">${streak}</strong>`;
+  if (state?.redemption?.open) {
+    line.innerHTML = "You can try today's questions again.";
+    setCta('Try again', './play.html?mode=redemption');
+  } else if (done) {
+    line.innerHTML = `You've played today. ${streakText}`;
+    setCta("See today's score");
+  } else if (playedRuns(store) > 0 || streak > 0) line.innerHTML = `New questions are ready. ${streakText}`;
+  const supporter = state ? state.supporter : !!safeCall(() => store.isSupporter(), false);
+  showNewest(state?.today ?? runNumber, supporter);
+  if (supporter) {
+    document.getElementById('supporter-h').textContent = "You're a supporter";
+    document.getElementById('supporter-line').textContent = 'Thank you. You get new modes a week early, with no ads.';
+    document.querySelector('#supporter-link span').textContent = 'Your supporter page';
   }
 }
+
+let stopNewest = () => {};
+let newestKey = '';
+const DAY = 24 * 60 * 60 * 1000;
+const untilHTML = '<span class="num" data-until></span>';
+/** "6 days 13:02:11", or just the clock on the last day. */
+function untilText(ms) { const d = Math.floor(ms / DAY); return `${d ? `${d} ${d === 1 ? 'day' : 'days'} ` : ''}${formatHMS(ms % DAY)}`; }
+
+function showNewest(today, supporter) {
+  const key = `${today} ${supporter}`;
+  if (key === newestKey) return;
+  newestKey = key;
+  stopNewest();
+  const m = modeById(newestFor(today, supporter));
+  const { early, days } = accessTo(m.id, today, supporter);
+  const next = nextFree(today);
+  const taster = !supporter && accessTo(SUPPORTER_MODE.id, today).state === 'free-set' ? modeById(SUPPORTER_MODE.id) : null;
+  const until = early ? days : next?.days;
+  const when = early ? (days ? `You're playing it early. It's free for everyone in ${untilHTML}` : 'Only supporters have this one.')
+    : next ? `Next: <strong>${modeById(next.id).name}</strong>, free in ${untilHTML}` : '';
+  const box = document.getElementById('newest');
+  box.style.setProperty('--neon', m.neon);
+  box.innerHTML = `${sceneHTML(m.id)}
+    <div class="newest__copy">
+      <h2 class="newest__name">${m.name}</h2>
+      <p class="newest__rule">${m.rule}</p>
+      <a class="btn btn--quiet btn--block" href="${m.href}"><span>Play ${m.name}</span></a>
+      ${when ? `<p class="newest__when">${when}</p>` : ''}
+      <p class="newest__more">${taster ? `<a class="link-btn" href="${taster.href}">Try ${taster.name}</a>` : ''}<a class="link-btn" href="/roads">More game modes</a></p>
+    </div>`;
+  const stopScene = playScene(box.querySelector('.scene'), m, { reduced: reducedMotion });
+  const clock = box.querySelector('[data-until]');
+  const tick = () => { clock.textContent = untilText(msUntilNextRun(new Date()) + (until - 1) * DAY); };
+  if (clock && until) tick();
+  const timer = clock && until ? setInterval(tick, 1000) : 0;
+  stopNewest = () => { stopScene(); clearInterval(timer); };
+}
 showToday(null);
-getState().then((state) => { showToday(state); setupAds(state); mountLegal(state); }, () => { /* the page works without it */ });
+getState().then((state) => { chrome.setToday(state); showToday(state); setupAds(state); mountLegal(state); applyCar(); }, () => { /* the page works without it */ });
 
 /* ---------- Open Road stop ---------- */
 document.getElementById('run-number').textContent = `Game #${runNumber}`;

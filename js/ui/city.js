@@ -85,8 +85,8 @@ function garageHTML(unlocks) {
     const on = unlocks.car === c.id;
     return `<li><button class="car${got ? '' : ' is-locked'}${on ? ' is-on' : ''}" type="button" data-car="${c.id}" ${got ? '' : 'disabled'} aria-pressed="${on}">
       ${carSVG(c.color, !got)}
-      <span class="car__name">${got ? esc(c.name) : 'Locked'}</span>
-      <span class="car__how">${got ? (on ? 'In use' : esc(c.how)) : '???'}</span>
+      <span class="car__name">${got || c.supporters ? esc(c.name) : 'Locked'}</span>
+      <span class="car__how">${got ? (on ? 'In use' : esc(c.how)) : c.supporters ? esc(c.how) : '???'}</span>
     </button></li>`;
   }).join('')}</ul>`;
 }
