@@ -19,7 +19,8 @@ import { sound, bonk, startHum, stopHum, scareQuiet, scareHit } from './ui/sound
 import { splitRoads, climb, crashFx, jumpscare } from './ui/reveal.js';
 import { endReason, shouldScare } from './game/taunts.js';
 import { startCountdown } from './ui/countdown.js';
-import { routeMapSVG, roadLegendHTML, roadStripHTML } from './ui/route.js';
+import { roadLegendHTML } from './ui/route.js';
+import { crowdHTML, wireCrowd, boardHTML, wireBoard, historyOf, historyHTML, whenSeen } from './ui/results.js';
 import { mountScores } from './ui/scores.js';
 import { icons, roadIcons, ROAD_COPY, sized } from './ui/icons.js';
 import { isBrandNew } from './ui/intro.js';
@@ -1042,7 +1043,7 @@ function askForPlateName() {
 function showModeResults(view, opts = {}) {
   if (past || beyond) { showSideResults(view, opts); return; }
   const daily = state?.daily?.summary ? state.daily : view;
-  if (redemption) showResults(daily, { redemptionSummary: view.summary, justRedeemed: true });
+  if (redemption) showResults(daily, { redemptionView: view, justRedeemed: true });
   else showResults(daily, opts);
 }
 
@@ -1084,51 +1085,15 @@ const starsSay = (s) => {
 // Saved summaries from before roads existed have no road list: treat every safe answer as a side street.
 const summaryRoads = (s) => (Array.isArray(s.roads) && s.roads.length === (s.safeCount || 0) ? s.roads : Array(s.safeCount || 0).fill('side'));
 
-function answerRows(summary) {
-  const list = Array.isArray(summary.answers) ? summary.answers : [];
-  if (!list.length) return '<p class="r-sub">No answers given.</p>';
-  return `<ol class="r-answers">${list.map((a) => {
-    const prompt = a.prompt || '';
-    const input = a.input ?? a.text ?? a.answer ?? '';
-    const result = a.result || 'safe';
-    const road = ROAD_COPY[a.road] ? a.road : 'side';
-    const tag = result === 'safe'
-      ? `<span class="tag tag--safe tag--road-${road}"><span class="road-ico">${roadIcons[road]}</span>${ROAD_COPY[road].tag}${road === 'secret' && a.odds ? `, ${a.real ? '' : 'est. '}${formatOdds(a.odds)}` : ''}</span>`
-      : result === 'banned'
-        ? `<span class="tag tag--banned">${sized(icons.cross, 12)} ${a.rank ? `#${a.rank} answer` : 'Top 3'}</span>`
-        : result === 'trapped' || result === 'missed'
-          ? `<span class="tag tag--banned">${result === 'trapped' ? 'Trapped' : 'No match'}</span>`
-        : result === 'timeout' || result === 'outoffuel'
-          ? '<span class="tag tag--fuel">Time\'s up</span>'
-          : '<span class="tag tag--deadend">Not on our list</span>';
-    return `<li>${prompt ? `<span class="q-text">${esc(prompt)}</span>` : ''}<span class="a-text">${esc(input || 'No answer')}</span>${tag}</li>`;
-  }).join('')}</ol>`;
-}
+/** The score, as big as the screen allows. */
+const bigScore = (summary) => `<h1 class="r-big" id="r-title" tabindex="-1" aria-label="${esc(headline(summary))}"><span class="r-big__n num" aria-hidden="true">${summary.safeCount ?? 0}</span><span class="r-big__of" aria-hidden="true">out of ${TOTAL}</span></h1>`;
 
-function caughtHTML(view) {
-  const { summary, caught } = view;
-  if (!caught) return '';
-  const { status, endedOn } = summary;
-  const topWord = view.banned === 5 ? 'top 5' : 'top 3';
-  const yourAnswer = String(endedOn?.answer || endedOn?.input || '');
-  const hunted = MODE === 'mirror' && status === 'outoffuel';
-  const trapped = summary.answers.at(-1)?.result === 'trapped';
-  const yours = hunted ? '' : trapped
-    ? `<div class="r-caught__you"><p class="r-sub">You said</p><div class="sign-row">${signHTML('banned', titleCase(yourAnswer), 'The trapped word')}</div></div>`
-    : status === 'gridlocked'
-    ? `<div class="r-caught__you"><p class="r-sub">You said</p><div class="sign-row">${signHTML('banned', `#${endedOn.rank} ${titleCase(yourAnswer)}`)}</div></div>`
-    : '';
-  const answers = caught.hidden
-    ? `<p class="r-hidden-note">You'll see the answers after your last try.</p>`
-    : `<p class="r-label">The ${topWord} answers</p>
-    <div class="sign-row">${caught.top.map((t, i) => signHTML('banned', `#${i + 1} ${t}`)).join('')}</div>
-    <p class="r-label">Safe answers</p><div class="sign-row">${caught.safe.slice(0, 4).map((a) => signHTML('safe', a)).join('')}</div>`;
-  return `<section class="r-panel r-caught" aria-labelledby="r-caught-h">
-    <h2 class="r-h" id="r-caught-h">${hunted ? 'The truck caught you on this one' : status === 'outoffuel' ? 'You ran out of time on this one' : trapped ? 'You said the trapped word' : `You said a ${topWord} answer`}</h2>
-    <p class="r-caught__q">${esc(caught.prompt)}</p>
-    ${yours}
-    ${answers}
-  </section>`;
+/** The board of top answers for this page, and what it needs to come alive once it's in the document. */
+function boardFor(view, { extra = null, foot = '', first = 0 } = {}) {
+  const banned = view.banned === 5 ? 5 : 3;
+  const sets = extra ? [{ label: 'First try', view }, { label: 'Extra try', view: extra }] : [{ label: '', view }];
+  const total = MODE === 'endless' || MODE === 'same' ? null : view.total || TOTAL;
+  return { html: boardHTML(sets, { banned, foot }), wire: () => wireBoard($('r-board-top'), sets, { total, banned, reduced: reducedMotion, first }) };
 }
 
 /** "Rare answers found: X of N", counting only the pool this screen is about. */
@@ -1163,17 +1128,14 @@ function redemptionLine(r) {
 function redemptionOfferHTML() {
   const { left, used, playing } = state.redemption;
   const head = playing ? 'Finish your extra try' : left === 1 ? `You can try again once${used ? ' more' : ''}` : `You can try again ${left}${used ? ' more' : ''} times`;
-  return `<section class="r-panel r-redeem" id="r-redeem" aria-labelledby="r-redeem-h">
-    <div class="r-redeem__lane" aria-hidden="true"></div>
-    <div class="r-redeem__body">
-      <h2 class="r-h" id="r-redeem-h">${head}</h2>
-      <p class="r-redeem__line">The same questions, but you can't reuse your old answers. Today's score won't change.</p>
+  return `<div class="r-redeem" id="r-redeem" role="group" aria-labelledby="r-redeem-h">
+      <h3 class="r-redeem__h" id="r-redeem-h">${head}</h3>
+      <p class="r-redeem__line">The same questions, but you can't reuse your old answers. Today's score won't change. You'll see the top 3 after your last try.</p>
       <div class="r-redeem__acts">
         <a class="btn" id="r-redeem-go" href="./play.html?mode=redemption"><span>${playing ? 'Carry on' : 'Try again'}</span></a>
         ${playing ? '' : '<button class="link-btn" type="button" id="r-redeem-skip">No, show me the answers</button>'}
       </div>
-    </div>
-  </section>`;
+    </div>`;
 }
 
 function redemptionResultHTML(r, { isNew = false } = {}) {
@@ -1185,18 +1147,20 @@ function redemptionResultHTML(r, { isNew = false } = {}) {
     </div>`;
 }
 
-function showResults(view, { justPlayed = false, redemptionSummary = null, justRedeemed = false } = {}) {
+function showResults(view, { justPlayed = false, redemptionView = null, justRedeemed = false } = {}) {
   stopRunUI();
   document.body.classList.remove('is-gridlock');
   const { summary } = view;
   const offer = redemptionOpen();
-  const redSummary = redemptionSummary || state?.redemption?.last?.summary || null;
+  const red = redemptionView || state?.redemption?.last || null;
+  const redSummary = red?.summary || null;
   const safeCount = summary.safeCount ?? 0;
   const dObj = summary.district ? districtObj(summary.district) : districtObj(districtFor(safeCount));
   const status = summary.status || 'gridlocked';
   const roads = summaryRoads(summary);
+  const board = boardFor(view, { extra: red?.summary && !red.caught?.hidden ? red : null, foot: offer ? redemptionOfferHTML() : '', first: justRedeemed && red?.summary && !red.caught?.hidden ? 1 : 0 });
+  const history = historyOf(safeCall(() => store.getProfile(), null), safeCall(() => store.streak(runNumber), 0) || 0);
   let pct = safeCall(() => estimatePercentile(summary), 1);
-  const stars = starTotal(summary);
   W((w) => w.setDim(false));
   W((w) => w.goToDistrict(districtIndex(dObj), { instant: !justPlayed }));
 
@@ -1204,38 +1168,31 @@ function showResults(view, { justPlayed = false, redemptionSummary = null, justR
   el.results.innerHTML = `
     <section class="r-panel r-head" aria-labelledby="r-title">
       <p class="r-run">Game <strong class="num">#${runNumber}</strong>${justPlayed || justRedeemed ? '' : ', already played today'}</p>
-      <h1 class="r-title" id="r-title" tabindex="-1">${esc(headline(summary))}</h1>${takeReason()}
-      <p class="r-rank"><span class="r-rank__stars num" aria-label="${starsSay(summary)}">${stars}★</span> · You beat <strong class="num" id="r-pct">${pct}%</strong> of players <span class="r-rank__est" id="r-pct-note">(estimated)</span></p>
+      ${bigScore(summary)}${takeReason()}
+      ${roadLegendHTML(roads)}
       ${redSummary ? redemptionResultHTML(redSummary, { isNew: justRedeemed }) : ''}
-      ${offer ? '<p class="r-redeem-jump"><a href="#r-redeem">You can try again below.</a></p>' : ''}
-      ${plateBlockHTML()}
-      <dl class="r-stats">
-        <div class="r-stat"><dt>Stars</dt><dd class="num">${summary.stars || 0}${summary.goldStars ? `<span class="r-stat__gold"> + ${summary.goldStars} gold</span>` : ''}</dd></div>
-      </dl>
-      <div class="r-route">
-        ${routeMapSVG({ safeCount, status, roads })}
-        <div class="r-route__ends" aria-hidden="true"><span>Question 1</span><span>Question 10</span></div>
-        ${roadLegendHTML(roads)}
+      <div class="r-beat">
+        <p class="r-beat__line">You beat <strong class="num" id="r-pct">0%</strong> of players <span class="r-beat__note" id="r-pct-note">(estimated)</span></p>
+        ${crowdHTML()}
+        <p class="r-beat__key">Each car is 1% of players.<span id="r-est-note"> It's a guess until more people have played.</span></p>
       </div>
-      <p class="r-est-note" id="r-est-note">The percentage is a guess until more people have played.</p>
       <div class="r-actions">
         <button class="btn" type="button" id="r-share">${sized(icons.share, 20)}<span>Share</span></button>
         <span class="r-copied" id="r-copied" role="status" aria-live="polite"></span>
       </div>
     </section>
 
-    ${offer ? redemptionOfferHTML() : ''}
+    ${board.html}
 
-    ${caughtHTML(view)}
+    ${history ? historyHTML(history, safeCount) : ''}
+
+    <div class="r-grid">
+      <div id="r-compare"></div>
+      <div class="r-side"><div id="r-board"></div>${plateBlockHTML()}</div>
+    </div>
 
     ${unlocksHTML()}
     ${secretsHTML()}
-
-    <section class="r-panel r-answers-panel" aria-labelledby="r-ans-h">
-      <h2 class="r-h" id="r-ans-h">Your answers</h2>
-      ${answerRows(summary)}
-      ${redSummary ? `<details class="r-more"${justRedeemed ? ' open' : ''}><summary>Your extra try's answers</summary>${answerRows(redSummary)}</details>` : ''}
-    </section>
 
     <div id="r-thought"></div>
 
@@ -1243,7 +1200,6 @@ function showResults(view, { justPlayed = false, redemptionSummary = null, justR
       <div>
         <p class="r-sub">New questions in</p>
         <p class="r-next__time"><time class="num" id="r-countdown">0:00:00</time></p>
-        <p class="r-done-note">Streak: <span class="num">${streakNow}</span></p>
       </div>
       <div class="r-next__go">
         ${moreLink()}
@@ -1251,29 +1207,29 @@ function showResults(view, { justPlayed = false, redemptionSummary = null, justR
       </div>
     </section>
 
-    <div class="r-grid">
-      <div id="r-compare"></div>
-      <div id="r-board"></div>
-    </div>
-
     <div id="r-ad"></div>
   `;
   show('results');
   scrollTo(0, 0);
+  board.wire();
+  const passTo = wireCrowd(el.results.querySelector('.crowd'), $('r-pct'), { reduced: reducedMotion });
+  let passed = false;
+  whenSeen(el.results.querySelector('.crowd'), () => { passed = true; passTo(pct); }, 0.6);
+  livenResults();
   mountResultsAd($('r-ad'));
   startCountdown($('r-countdown'), (now) => msUntilNextRun(now), () => {
     const t = $('r-countdown');
     if (t) t.textContent = 'Your new game is ready. Refresh to play.';
   });
   scoresOnPage = mountScores({
-    compare: $('r-compare'), board: $('r-board'), districts: DISTRICTS, youId: dObj.id, title: 'How you compare',
+    compare: $('r-compare'), board: $('r-board'), districts: DISTRICTS, youId: dObj.id, title: "Everyone's scores",
     name: () => safeCall(() => store.getUsername(), null),
     pickName: () => editPlate({ sync: false }),
     onScores: ({ you, thought }) => {
       if (!$('r-pct')) return;
       if (you.beat !== null) {
         pct = you.beat;
-        $('r-pct').textContent = `${pct}%`;
+        if (passed) passTo(pct);
         $('r-pct-note').textContent = `today. You're ${ordinal(you.rank)} out of ${you.players.toLocaleString('en-GB')}.`;
         $('r-est-note').hidden = true;
       }
@@ -1311,6 +1267,12 @@ function showResults(view, { justPlayed = false, redemptionSummary = null, justR
   }
 }
 
+/** Things further down the page wait to move until they're on screen. */
+function livenResults() {
+  if (reducedMotion) return;
+  el.results.querySelectorAll('.r-you, .r-secrets, .r-unlocks').forEach((x) => { x.classList.add('will-move'); whenSeen(x, () => x.classList.add('is-moving'), 0.3); });
+}
+
 /** Results for runs that don't count: earlier days, the warm-up, and Beyond the City. */
 function showSideResults(view, { justPlayed = false } = {}) {
   stopRunUI();
@@ -1320,9 +1282,9 @@ function showSideResults(view, { justPlayed = false } = {}) {
   const safeCount = summary.safeCount ?? 0;
   const dObj = districtObj(districtOf(safeCount));
   const roads = summaryRoads(summary);
-  const stars = starTotal(summary);
   W((w) => w.setDim(false));
   W((w) => w.goToDistrict(districtIndex(dObj), { instant: !justPlayed }));
+  const board = boardFor(view);
   const set = beyond ? state?.beyond?.find((b) => b.run === playNumber) : null;
   const left = set && !set.escaped ? set.limit - set.tries : 0;
   const name = beyond ? `Beyond the City <strong class="num">#${playNumber}</strong>` : warmUp ? 'Warm-up' : `Game <strong class="num">#${playNumber}</strong>, played late`;
@@ -1333,13 +1295,8 @@ function showSideResults(view, { justPlayed = false } = {}) {
   el.results.innerHTML = `
     <section class="r-panel r-head" aria-labelledby="r-title">
       <p class="r-run">${name}</p>
-      <h1 class="r-title" id="r-title" tabindex="-1">${esc(headline(summary))}</h1>${takeReason()}
-      <p class="r-rank"><span class="r-rank__stars num" aria-label="${starsSay(summary)}">${stars}★</span> </p>
-      <div class="r-route">
-        ${routeMapSVG({ safeCount, status, roads })}
-        <div class="r-route__ends" aria-hidden="true"><span>Question 1</span><span>Question 10</span></div>
-        ${roadLegendHTML(roads)}
-      </div>
+      ${bigScore(summary)}${takeReason()}
+      ${roadLegendHTML(roads)}
       <div class="r-actions">
         ${left ? '<button class="btn" type="button" id="r-again"><span>Try again</span></button>' : ''}
         <button class="btn btn--quiet" type="button" id="r-share">${sized(icons.share, 20)}<span>Share</span></button>
@@ -1348,21 +1305,18 @@ function showSideResults(view, { justPlayed = false } = {}) {
       <p class="r-est-note">${note}</p>
     </section>
 
-    ${caughtHTML(view)}
+    ${board.html}
 
     ${unlocksHTML()}
     ${beyond ? '' : secretsHTML()}
-
-    <section class="r-panel r-answers-panel" aria-labelledby="r-ans-h">
-      <h2 class="r-h" id="r-ans-h">Your answers</h2>
-      ${answerRows(summary)}
-    </section>
 
     ${nextPanelHTML()}
     <div id="r-ad"></div>
   `;
   show('results');
   scrollTo(0, 0);
+  board.wire();
+  livenResults();
   mountResultsAd($('r-ad'));
   $('r-again')?.addEventListener('click', () => beginRun());
   $('r-share').addEventListener('click', () => {
@@ -1392,21 +1346,14 @@ function showEndlessResults(view) {
   document.body.classList.remove('is-gridlock');
   const { summary } = view;
   const roads = summaryRoads(summary);
-  const stars = starTotal(summary);
+    const board = boardFor(view);
   W((w) => w.setDim(false));
   el.results.innerHTML = `
     <section class="r-panel r-head" aria-labelledby="r-title">
       <p class="r-run">${kind === 'normal' ? 'Endless' : `Endless, ${ENDLESS_KINDS[kind].name.toLowerCase()}`}${newBest ? ' <span class="r-best-badge">New best</span>' : ''}</p>
-      <h1 class="r-title" id="r-title" tabindex="-1">${esc(endlessHeadline(summary))}</h1>${takeReason()}
-      <p class="r-rank"><span class="r-rank__stars num" aria-label="${starsSay(summary)}">${stars}★</span> · Your best: <strong class="num">${endlessBest}</strong> in a row</p>
-      ${plateBlockHTML()}
-      <dl class="r-stats">
-        <div class="r-stat"><dt>Stars</dt><dd class="num">${summary.stars || 0}${summary.goldStars ? `<span class="r-stat__gold"> + ${summary.goldStars} gold</span>` : ''}</dd></div>
-      </dl>
-      <div class="r-route">
-        ${roadStripHTML(roads, summary.status)}
-        ${roadLegendHTML(roads)}
-      </div>
+      <h1 class="r-big" id="r-title" tabindex="-1" aria-label="${esc(endlessHeadline(summary))}"><span class="r-big__n num" aria-hidden="true">${summary.safeCount || 0}</span><span class="r-big__of" aria-hidden="true">in a row</span></h1>${takeReason()}
+      <p class="r-rank">Your best: <strong class="num">${endlessBest}</strong> in a row</p>
+      ${roadLegendHTML(roads)}
       <div class="r-actions">
         <button class="btn" type="button" id="r-again"><span>Play again</span></button>
         <button class="btn btn--quiet" type="button" id="r-share">${sized(icons.share, 20)}<span>Share</span></button>
@@ -1415,21 +1362,18 @@ function showEndlessResults(view) {
       <p class="r-est-note">This doesn't count for your streak or today's score.</p>
     </section>
 
-    ${caughtHTML(view)}
+    ${board.html}
 
     ${unlocksHTML()}
     ${secretsHTML()}
-
-    <section class="r-panel r-answers-panel" aria-labelledby="r-ans-h">
-      <h2 class="r-h" id="r-ans-h">Your answers</h2>
-      ${answerRows(summary)}
-    </section>
 
     ${nextPanelHTML()}
     <div id="r-ad"></div>
   `;
   show('results');
   scrollTo(0, 0);
+  board.wire();
+  livenResults();
   mountResultsAd($('r-ad'));
   $('r-again').addEventListener('click', async () => { await gameBreak(finished); beginRun(); });
   $('r-share').addEventListener('click', () => share(withOdds(shareText({ summary }), summary), `${SITE.name} Endless`));
@@ -1443,10 +1387,11 @@ function showGameResults(view) {
   document.body.classList.remove('is-gridlock');
   W((w) => w.setDim(false));
   const r = game.results(view);
+  const board = boardFor(view);
   el.results.innerHTML = `
     <section class="r-panel r-head" aria-labelledby="r-title">
       <p class="r-run">${game.title}</p>
-      <h1 class="r-title" id="r-title" tabindex="-1">${r.title}</h1>
+      <h1 class="r-say" id="r-title" tabindex="-1">${r.title}</h1>
       <p class="r-rank">${r.line}</p>
       <div class="r-actions">
         <button class="btn" type="button" id="r-again"><span>${r.again || 'Play again'}</span></button>
@@ -1455,16 +1400,14 @@ function showGameResults(view) {
       </div>
       <p class="r-est-note">This doesn't count for your streak or today's score.</p>
     </section>
-    ${MODE === 'same' ? '' : caughtHTML(view)}
-    <section class="r-panel r-answers-panel" aria-labelledby="r-ans-h">
-      <h2 class="r-h" id="r-ans-h">${view.summary.answers.length > 1 ? 'Your answers' : 'Your answer'}</h2>
-      ${answerRows(view.summary)}
-    </section>
+    ${board.html}
     ${nextPanelHTML()}
     <div id="r-ad"></div>
   `;
   show('results');
   scrollTo(0, 0);
+  board.wire();
+  livenResults();
   mountResultsAd($('r-ad'));
   $('r-again').addEventListener('click', async () => { await gameBreak(finished); beginRun(); });
   $('r-share').addEventListener('click', () => share(gameShare(game, view), `${SITE.name}: ${game.title}`));

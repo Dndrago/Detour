@@ -55,6 +55,7 @@ test('a question never carries its answers, and a losing one stays hidden while 
   const s = await stateFor(db, DEV, DATE, T0);
   assert.equal(s.redemption.left, 1);
   assert.equal(s.daily.caught.hidden, true);
+  assert.ok(s.daily.summary.answers.every((a) => a.top === undefined), 'nor does any other question give its answers away');
 });
 
 test('redemption: one free, three with supporters, earlier answers blocked', async () => {
@@ -87,6 +88,7 @@ test('asking to see the answers gives up redemption', async () => {
   await play(db, run.id, dailyIds(25), top);
   const shown = await revealAnswers(db, DEV, run.id, T0);
   assert.equal(shown.run.caught.top.length, 3);
+  assert.deepEqual(shown.run.summary.answers[0].top, questionsFor(dailyIds(25))[0].top3.map((e) => e.answer));
   await refuses(startRun(db, DEV, { date: DATE, mode: 'redemption' }, T0), 'no_redemption');
 });
 

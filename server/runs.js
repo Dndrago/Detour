@@ -124,9 +124,13 @@ function caughtView(run, questions, hide) {
   return { prompt: q.prompt, hidden: false, top: q.top3.map((e) => e.answer), safe: q.used.slice(0, 5).map((e) => e.answer) };
 }
 
-function withOdds(answers, questions) {
+/** A finished run's answers, with odds for the rare ones and, unless another try is coming, each question's top answers. */
+function answersView(answers, questions, hide) {
   const byId = new Map(questions.map((q) => [q.id, q]));
-  return answers.map((a) => (a.road === 'secret' ? { ...a, odds: secretOdds(byId.get(a.questionId), a.answer) } : a));
+  return answers.map((a) => {
+    const q = byId.get(a.questionId);
+    return { ...a, ...(a.road === 'secret' ? { odds: secretOdds(q, a.answer) } : {}), ...(hide || !q ? {} : { top: q.top3.map((e) => e.answer) }) };
+  });
 }
 
 function view(row, run, questions, { hide = false } = {}) {
@@ -140,7 +144,7 @@ function view(row, run, questions, { hide = false } = {}) {
     ...(GAMES[row.mode] ? { game: GAMES[row.mode].view(extraOf(row), s) } : {}),
   };
   if (s.status === 'playing') return base;
-  return { ...base, summary: { ...summary, variant: row.variant, answers: withOdds(summary.answers, questions) }, caught: caughtView(run, questions, hide) };
+  return { ...base, summary: { ...summary, variant: row.variant, answers: answersView(summary.answers, questions, hide) }, caught: caughtView(run, questions, hide) };
 }
 
 /** A finished run's answers stay hidden while the player still has another go at the same questions. */

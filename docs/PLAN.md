@@ -395,3 +395,14 @@ are the only things laid over it.
   `--th` (sign), `--th-ink` (lettering) and `--ground` (the dark shade behind). `.roadsign` is the big heading and
   `.btn--sign` its button. Green and red are kept for safe and top 3 answers, so no section uses them as a theme.
 - Paid things are marked only by a small pink heart or padlock in a corner.
+
+## Update 12: the results page
+
+Asked for on 28 December 2026: the top answers and stats after a game "really not good enough", with animations. `js/ui/results.js` and `css/results.css`.
+
+- The score fills the top of the page. Under it, a road of 100 cars (each is 1% of players) and yours drives past the ones you beat while the number counts. It stays marked as estimated until there are enough real players.
+- One board replaces the "what caught you" and "your answers" lists. The top answers turn over letter by letter, number 1 last. Tap any numbered question to see its top answers and what you said. While an extra try is open the letters stay face down, and the server doesn't send them.
+- "Your games" shows games, streaks, average and how often you've had each score, from this browser. It's also in the stats box in the top bar.
+- Everyone's scores is a chart of queues of cars, here and on the home page.
+- With reduced motion everything is simply there. Only sounds already approved are used.
+- The colours come from the answers, so the page works with any theme.

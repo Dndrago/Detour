@@ -2,6 +2,8 @@
 // enough people have played. The leaderboard only ever shows players who asked to be on it.
 import { getScores, showPlate, removePlate, reportPlate } from '../net.js';
 import { announce } from './announce.js';
+import { prefersReducedMotion } from './motion.js';
+import { whenSeen } from './results.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -17,7 +19,7 @@ const EXAMPLE_SPREAD = [
 
 /**
  * A horizontal bar chart of how many players get how far. `spread` is the server's, or null for the example.
- * One series, so no legend; values are labelled directly. "You" is amber.
+ * One series, so no legend; values are labelled directly. Each bar is a queue of cars, and "You" is amber.
  */
 export function compareChartHTML(districts, { youId = null, title = 'How many people get', spread = null } = {}) {
   const shares = spread?.shares || EXAMPLE_SPREAD;
@@ -28,7 +30,7 @@ export function compareChartHTML(districts, { youId = null, title = 'How many pe
     const name = d.minSafe === 10 ? 'All 10' : `${d.minSafe} or ${d.minSafe + 1}`;
     const you = row.id === youId;
     const w = Math.max(1.5, (row.share / max) * 100);
-    return `<li class="bars__row${you ? ' is-you' : ''}" title="${name}: ${row.share}% of players${kind}">
+    return `<li class="bars__row${you ? ' is-you' : ''}" style="--i:${shares.indexOf(row)}" title="${name}: ${row.share}% of players${kind}">
       <span class="bars__name">${name}</span>
       <span class="bars__track"><span class="bars__bar" style="--w:${w.toFixed(1)}%"></span></span>
       <span class="bars__val num">${you ? '<span class="bars__you">You</span> ' : ''}${row.share}%</span>
@@ -52,7 +54,7 @@ export function leaderboardHTML(scores, { mine = null, joinable = false } = {}) 
   const table = rows.length
     ? `<table class="board__table">
       <thead><tr><th scope="col">Rank</th><th scope="col">Player</th><th scope="col" class="is-right">Score</th><th scope="col" class="is-right">Stars</th><th scope="col"><span class="sr-only">Report</span></th></tr></thead>
-      <tbody>${rows.map((r) => `<tr${r.you ? ' class="is-you"' : ''}><td class="num">${r.rank}</td><td>${esc(r.plate)}${r.you ? ' <span class="bars__you">You</span>' : ''}</td><td class="num is-right">${r.safe}/10</td><td class="num is-right">${r.stars}★</td><td class="board__flag">${r.you ? '' : `<button type="button" class="flag-btn" data-report="${esc(r.plate)}" aria-label="Report the name ${esc(r.plate)}">${FLAG}</button>`}</td></tr>`).join('')}</tbody>
+      <tbody>${rows.map((r) => `<tr class="${r.you ? 'is-you' : ''}${r.rank <= 3 ? ' is-top' : ''}"><td class="num">${r.rank}</td><td><span class="board__plate">${esc(r.plate)}</span>${r.you ? ' <span class="bars__you">You</span>' : ''}</td><td class="num is-right">${r.safe}/10</td><td class="num is-right">${r.stars}★</td><td class="board__flag">${r.you ? '' : `<button type="button" class="flag-btn" data-report="${esc(r.plate)}" aria-label="Report the name ${esc(r.plate)}">${FLAG}</button>`}</td></tr>`).join('')}</tbody>
     </table>`
     : `<p class="board__empty">${scores === null ? 'Loading…' : scores === false ? "Can't load the leaderboard. Check your internet." : 'No names yet today.'}</p>`;
   return `<section class="board" aria-label="Today's best scores">
@@ -129,6 +131,8 @@ function askToShow(name) {
 export function mountScores({ compare, board, districts, youId = null, title, name = () => null, pickName = null, onScores = () => {} }) {
   let scores = null;
   const drawBoard = () => { board.innerHTML = leaderboardHTML(scores, { mine: name(), joinable: !!pickName }); };
+  // The queues grow the first time they're seen, and not again when the real numbers land.
+  if (!prefersReducedMotion()) { compare.classList.add('will-move'); whenSeen(compare, () => compare.classList.add('is-moving'), 0.35); }
   const load = async () => {
     try { scores = await getScores(); } catch { scores = false; }
     drawBoard();

@@ -6,15 +6,9 @@ import { CATALOG } from '../data/catalog.js';
 import { SITE } from '../site.js';
 import { DISTRICTS } from '../game/districts.js';
 import { prefersReducedMotion } from './motion.js';
+import { historyOf, historyHTML } from './results.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-
-export function districtName(d, districts = []) {
-  if (!d) return null;
-  if (typeof d === 'object') return d.name || null;
-  const found = districts.find((x) => x.id === d);
-  return found ? found.name : String(d);
-}
 
 export function safeCall(fn, fallback) {
   try { const v = fn(); return v === undefined ? fallback : v; } catch { return fallback; }
@@ -97,11 +91,7 @@ export function mountChrome({ store, districts = [], homeHref = './', runNumber,
 
   const streak = dialog('streak', `
     <div class="sheet__head"><h2 id="streak-title">Your stats</h2>${closeBtn}</div>
-    <dl class="stat-pair">
-      <div><dt>Streak</dt><dd class="num" data-s-streak>0</dd></div>
-      <div><dt>Games played</dt><dd class="num" data-s-runs>0</dd></div>
-    </dl>
-    <p style="margin-top:16px;color:var(--white-soft)" data-s-best></p>`);
+    <div data-s-games></div>`);
 
   const dialogs = { howto, settings, streak };
 
@@ -171,14 +161,8 @@ export function mountChrome({ store, districts = [], homeHref = './', runNumber,
   }
 
   function syncStreak() {
-    const n = safeCall(() => store.streak(runNumber), 0) || 0;
-    const runs = playedRuns(store);
-    streak.querySelector('[data-s-streak]').textContent = n;
-    streak.querySelector('[data-s-runs]').textContent = runs;
-    const best = districtName(safeCall(() => store.bestDistrict(), null), districts);
-    streak.querySelector('[data-s-best]').textContent = runs
-      ? `Furthest area: ${best || 'Downtown'}.`
-      : 'You haven\'t played yet.';
+    const h = historyOf(safeCall(() => store.getProfile(), null), safeCall(() => store.streak(runNumber), 0) || 0);
+    streak.querySelector('[data-s-games]').innerHTML = h ? historyHTML(h, null, { title: '' }) : "<p>You haven't played yet.</p>";
   }
 
   function refresh() {
