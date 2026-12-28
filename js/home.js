@@ -16,6 +16,9 @@ import { setupAds } from './ui/ads.js';
 import { mountLegal } from './ui/legal.js';
 import { isBrandNew, markIntroSeen, showIntro } from './ui/intro.js';
 import { playTour } from './ui/tour.js';
+import { travel } from './ui/travel.js';
+import { mountDeck } from './ui/deck.js';
+import { sceneHTML } from './ui/scenes.js';
 
 const reducedMotion = prefersReducedMotion();
 const store = safeCall(() => createStore(), null) || memoryStore();
@@ -47,11 +50,12 @@ function showToday(state) {
   if (supporter) {
     document.getElementById('supporter-h').textContent = "You're a supporter";
     document.getElementById('supporter-line').textContent = 'Thank you. You get new modes a week early, with no ads.';
-    document.querySelector('#supporter-link span').textContent = 'Your supporter page';
+    document.querySelector('#supporter-link span').textContent = 'Your page';
   }
 }
 
 let modesKey = '';
+const drawDeck = mountDeck(document.getElementById('deck'), { list: document.getElementById('modes'), names: document.getElementById('deck-names') });
 let nextTimer = 0;
 const DAY = 24 * 60 * 60 * 1000;
 /** "6 days 13:02:11", or just the clock on the last day. */
@@ -68,11 +72,12 @@ function showModes(player) {
   box.style.setProperty('--th', newest.soft);
   box.innerHTML = `<span class="newest__tag">New</span><span class="newest__name">${newest.name}</span><span class="newest__rule">${newest.rule}</span>`;
 
-  document.getElementById('modes').innerHTML = modesFor(player).slice(0, 4).map((m) => {
+  drawDeck(modesFor(player).slice(0, 4), (m) => {
     const { state: st, days } = modeState(m, player);
     const note = st === 'next' ? `Free ${inDays(days)}` : st === 'free-set' ? '10 free questions' : st === 'locked' ? 'For supporters' : '';
-    return `<li><a class="mode" href="/roads#${m.id}" style="--th:${m.soft}"><strong class="mode__name">${m.name}</strong><span class="mode__rule">${m.rule}</span>${note ? `<span class="mode__note">${note}</span>` : ''}</a></li>`;
-  }).join('');
+    const open = st === 'open' && m.href;
+    return `<a class="mode glass" data-tilt href="${open ? m.href : `/roads#${m.id}`}" style="--th:${m.soft}"><strong class="mode__name">${m.name}</strong>${sceneHTML(m.id)}<span class="mode__rule">${m.rule}</span>${note ? `<span class="mode__note">${note}</span>` : ''}<span class="mode__go btn">${open ? 'Play' : 'See how it plays'}</span></a>`;
+  });
 
   clearInterval(nextTimer);
   const next = nextFree(player.today);
@@ -89,6 +94,8 @@ getState().then((state) => { chrome.setToday(state); showToday(state); setupAds(
 
 /* ---------- How people do, and today's leaderboard ---------- */
 mountScores({ compare: document.getElementById('compare'), board: document.getElementById('board'), districts: DISTRICTS });
+
+travel();
 
 /* ---------- The road behind the page ---------- */
 const canvas = document.getElementById('world');
@@ -116,6 +123,17 @@ function progressFor(y) {
   return 1;
 }
 
+/** The words at the top go past on either side as you drive off. */
+const heroWords = document.querySelector('.hero__foot'); const heroLogo = document.querySelector('.hero__logo');
+function leaveHero(s) {
+  if (reducedMotion || s > 1.1) return;
+  const k = Math.max(0, s - 0.04);
+  heroWords.style.transform = k ? `perspective(900px) translate3d(0, ${(-k * 90).toFixed(1)}px, ${(k * 420).toFixed(1)}px)` : '';
+  heroWords.style.opacity = Math.max(0, 1 - k * 1.9).toFixed(3);
+  heroLogo.style.transform = k ? `perspective(900px) translate3d(0, ${(k * 240).toFixed(1)}px, ${(-k * 900).toFixed(1)}px)` : '';
+  heroLogo.style.opacity = Math.max(0, 1 - k * 2.2).toFixed(3);
+}
+
 let ticking = false;
 function onScroll() {
   if (ticking) return;
@@ -126,6 +144,7 @@ function onScroll() {
     const p = progressFor(y);
     if (world && !playing) world.setScroll(p);
     document.body.classList.toggle('is-past-hero', y > innerHeight * 0.55);
+    leaveHero(y / innerHeight);
   });
 }
 
@@ -157,8 +176,7 @@ function touch(e) {
 function frameRoad() {
   if (!world || !world.stage || playing) return;
   if (scrollY > innerHeight * 0.5) { world.stage.setFrame(0, 0, 500); return; }
-  const y = (sel) => document.querySelector(sel).getBoundingClientRect();
-  world.stage.setFrame(Math.max(0, y('.hero__logo').bottom + scrollY), Math.max(0, innerHeight - y('.hero__foot').top - scrollY), 500);
+  world.stage.setFrame(Math.max(0, heroLogo.offsetTop + heroLogo.offsetHeight), Math.max(0, innerHeight - heroWords.offsetTop), 500);
 }
 let wasPast = null;
 addEventListener('scroll', () => { const past = scrollY > innerHeight * 0.5; if (past !== wasPast) { wasPast = past; frameRoad(); } }, { passive: true });

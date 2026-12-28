@@ -3,17 +3,21 @@
 <head>
   <!-- head -->
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>{{paidName}} · {{name}}</title>
+  <title>{{paidPage}} · {{name}}</title>
   <meta name="description" content="Support {{name}}: new modes a week early and no ads. {{priceLabel}} once.">
   <link rel="stylesheet" href="/css/pages.css">
+  <script type="importmap">{"imports":{"three":"/vendor/three.module.min.js"}}</script>
   <script type="module" src="/js/supporter.js"></script>
 </head>
 <body class="page page--supporter">
+  <div class="world-host" aria-hidden="true">
+    <canvas class="world" id="world"></canvas>
+  </div>
   <main id="main">
     <section class="supporter-hero" aria-labelledby="supporter-title">
       <div class="supporter-hero__copy">
-        <h1 id="supporter-title">Become a supporter</h1>
-        <p id="supporter-sub">A new mode becomes free every week. Supporters pay {{priceLabel}} once and get these extras.</p>
+        <h1 id="supporter-title" data-come="words" data-late="1" data-leaves>{{paidPage}}</h1>
+        <p id="supporter-sub" data-come data-late="5">Pay {{priceLabel}} once. You get new modes a week early, no ads, and this pink car.</p>
       </div>
     </section>
 

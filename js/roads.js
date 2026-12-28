@@ -107,7 +107,15 @@ loadRoad(document.getElementById('world'), { reduced, store, still: 2 }).then((w
 });
 
 let queued = false;
-function drive() { light(Math.max(0, Math.min(shown.length - 1, Math.round(row.scrollLeft / step())))); }
+/** Cards off to the side turn away and drop back, like signs you've passed or haven't reached. */
+function turn() {
+  if (reduced) return;
+  const w = step(); [...row.querySelectorAll('.nsign__board')].forEach((b, i) => {
+    const d = Math.max(-2, Math.min(2, i - row.scrollLeft / w));
+    b.style.transform = Math.abs(d) < 0.004 ? '' : `translate3d(${(d * -26).toFixed(1)}px, ${(Math.abs(d) * 14).toFixed(1)}px, ${(Math.abs(d) * -190).toFixed(1)}px) rotateY(${(d * -34).toFixed(2)}deg)`;
+  });
+}
+function drive() { turn(); light(Math.max(0, Math.min(shown.length - 1, Math.round(row.scrollLeft / step())))); }
 row.addEventListener('scroll', () => {
   if (queued) return;
   queued = true;

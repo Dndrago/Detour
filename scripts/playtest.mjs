@@ -48,7 +48,8 @@ await rm(dest, { recursive: true, force: true }); await mkdir(join(dest, 'js'), 
 for (const d of ['css', 'fonts', 'img']) await cp(join(out, d), join(dest, d), { recursive: true });
 if (friends) {
   for (const f of ['privacy.html', 'shell.js', 'settings.js', 'index.html']) await cp(join(root, 'scripts/friends', f), join(out, 'test', f));
-  await edit('index.html', [['id="pass-title">How you compare<', 'id="pass-title">This is a test version<'], ['<div class="pass">', `<div class="friends-note">${await readFile(join(root, 'scripts/friends/note.html'), 'utf8')}</div><div class="pass" hidden>`], ['<section class="supporter-note"', '<section class="supporter-note" hidden']]);
+  await edit('index.html', [['data-leaves>How you compare<', 'data-leaves>This is a test version<'], ['<div class="pass">', `<div class="friends-note">${await readFile(join(root, 'scripts/friends/note.html'), 'utf8')}</div><div class="pass" hidden>`], ['<section class="supporter-note glass"', '<section class="supporter-note glass" hidden']]);
+  await edit('js/ui/chrome.js', [["...(on.contains('play') ? [] : [", "...(true ? [] : ["]]); // nothing for sale here
   await edit('js/roads.js', [["early ? 'For supporters.' : ''", "''"]]);
   const main = await readFile(join(out, 'test/privacy.html'), 'utf8');
   await edit('privacy.html', [[/<article class="words">[\s\S]*<\/article>/g, main.replaceAll('{{name}}', SITE.name)]]);

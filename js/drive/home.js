@@ -4,7 +4,7 @@ import { LANES } from './stage.js';
 // Behind the car with a question coming up, low beside the car, high over the bridge. Always at night.
 const SHOTS = [
   { back: 8.6, up: 2.7, swing: 0, ahead: 14, aimY: 2.6, zoom: 1, night: 0 },
-  { back: 5.8, up: 1.5, swing: 0.72, ahead: 4, aimY: 1.7, zoom: 1, night: 1 },
+  { back: 5.8, up: 1.5, swing: 0.72, ahead: 4, aimY: 1.7, zoom: 1, night: 0 },
   { back: 20, up: 15, swing: 0.24, ahead: 34, aimY: 0, zoom: 1.1, night: 0 },
 ];
 const LAST = SHOTS.length - 1;

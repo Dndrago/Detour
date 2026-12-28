@@ -436,3 +436,12 @@ Approved on 28 December 2026. `js/drive/moments.js`. Every other answer stays qu
 ## The version for friends
 
 `node scripts/build.mjs && node scripts/playtest.mjs <folder> --friends` makes a version that GitHub Pages can host with no server. Everything is unlocked and nothing is for sale. The server code runs in each player's own browser, so scores stay on that device and there's no leaderboard. The answers are in the page, so it's only for a few friends.
+
+## Update 16: pages that move like the road does (28 December 2026)
+
+- One dark glass bar on every page: Daily game, Game modes and Premium, with a yellow road line that fills in as you scroll. On a phone the links tuck away on the way down and come back on the way up. Premium isn't shown while you're playing.
+- `js/ui/travel.js` moves anything marked `data-come` in from the side, from down the road or word by word, and lets big headings fly past at the top. It runs on every page. With reduced motion nothing moves.
+- `css/glass.css` is the panels: dark glass, a lit edge and a pool of street light that follows the scroll or the mouse.
+- `js/ui/deck.js` is the home page's Game modes: the cards come up the road one at a time. The game modes page turns its cards in depth as you swipe.
+- The supporter page is called Premium on screen (`paidPage` in js/site.js) and has the pink car on the real 3D road.
+- The road's first colours are now set straight away. Before, a page that wasn't at the top faded in from white.

@@ -1,4 +1,5 @@
 // Top bar (the logo, Streak, How to play, Settings) and its three dialogs.
+import { lightPanels } from './travel.js';
 import { icons } from './icons.js';
 import { setSoundEnabled, unlockOnFirstGesture, sound } from './sound.js';
 import { openCity } from './city.js';
@@ -44,14 +45,21 @@ export function mountChrome({ store, districts = [], homeHref = './', runNumber,
 
   const bar = document.createElement('header');
   bar.className = 'topbar';
+  const on = document.body.classList; const mode = new URLSearchParams(location.search).has('mode');
+  // Never a link to pay from a game or its results.
+  const pages = [['/', 'Daily game', on.contains('home') || (on.contains('play') && !mode)], ['/roads', 'Game modes', on.contains('roads') || (on.contains('play') && mode)], ...(on.contains('play') ? [] : [['/supporter', SITE.paidPage, on.contains('page--supporter')]])];
   bar.innerHTML = `
-    <a class="wordmark" href="${homeHref}" aria-label="${esc(SITE.name)} home"><img src="${SITE.logo}" alt="" width="1077" height="234"></a>
+    <a class="wordmark" href="${homeHref}" aria-label="${esc(SITE.name)} home"><img src="${SITE.logo}" alt="" width="${SITE.logoWidth}" height="${SITE.logoHeight}"></a>
+    <nav class="topnav" aria-label="Pages">${pages.map(([href, label, here]) => `<a href="${href}"${here ? ' aria-current="page"' : ''}>${label}</a>`).join('')}<i class="topnav__mark" aria-hidden="true"></i></nav>
     <nav class="topbar__nav" aria-label="Game">
       <button class="topbar__btn" type="button" data-open="streak">${icons.streak}<span>Streak <span class="count num" data-streak>0</span></span></button>
       <button class="topbar__btn" type="button" data-open="howto">${icons.help}<span>How to play</span></button>
       <button class="topbar__btn" type="button" data-open="settings">${icons.settings}<span>Settings</span></button>
-    </nav>`;
+    </nav>
+    <span class="topbar__road" aria-hidden="true"></span>`;
   document.body.prepend(bar);
+  wireBar(bar);
+  lightPanels();
 
   const closeBtn = `<button class="sheet__close" type="button" value="close" aria-label="Close">${icons.close}</button>`;
 
@@ -206,3 +214,23 @@ function dialog(id, inner) {
 }
 
 export { esc };
+
+/** The bar's moving parts: the orange mark under the links, the road along its edge, and the links tucking away on phones. */
+function wireBar(bar) {
+  const mark = bar.querySelector('.topnav__mark'); const links = [...bar.querySelectorAll('.topnav a')];
+  const put = (a) => { if (!a) { mark.style.opacity = '0'; return; } mark.style.opacity = ''; mark.style.transform = `translateX(${a.offsetLeft + a.offsetWidth * 0.28}px) scaleX(${a.offsetWidth * 0.44})`; };
+  const home = () => put(bar.querySelector('.topnav [aria-current]'));
+  links.forEach((a) => { a.addEventListener('pointerenter', () => put(a)); a.addEventListener('focus', () => put(a)); a.addEventListener('blur', home); });
+  bar.querySelector('.topnav').addEventListener('pointerleave', home);
+  new ResizeObserver(home).observe(bar); document.fonts?.ready.then(home);
+  let y = scrollY; let queued = false;
+  addEventListener('scroll', () => {
+    if (queued) return; queued = true;
+    requestAnimationFrame(() => {
+      queued = false; const now = scrollY; const max = document.documentElement.scrollHeight - innerHeight;
+      bar.style.setProperty('--read', max > 40 ? Math.min(1, Math.max(0, now / max)).toFixed(4) : '0');
+      if (Math.abs(now - y) > 6) { bar.classList.toggle('is-tucked', now > y && now > 120); y = now; }
+    });
+  }, { passive: true });
+  bar.addEventListener('focusin', () => bar.classList.remove('is-tucked'));
+}

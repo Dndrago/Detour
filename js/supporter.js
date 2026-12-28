@@ -6,11 +6,23 @@ import { createStore } from './game/storage.js';
 import { mountChrome, esc } from './ui/chrome.js';
 import { setupAds } from './ui/ads.js';
 import { mountLegal } from './ui/legal.js';
-import { wait } from './ui/motion.js';
+import { wait, prefersReducedMotion } from './ui/motion.js';
+import { travel } from './ui/travel.js';
+import { loadRoad } from './ui/drive.js';
+import { carColor } from './ui/city.js';
 
 const box = document.getElementById('supporter');
 const params = new URLSearchParams(location.search);
-const chrome = mountChrome({ store: createStore(), districts: DISTRICTS, homeHref: '/' });
+const store = createStore();
+const chrome = mountChrome({ store, districts: DISTRICTS, homeHref: '/' });
+travel();
+
+/* The supporters' pink car, close up. Going down the page lifts the camera over the city. */
+loadRoad(document.getElementById('world'), { reduced: prefersReducedMotion(), store }).then((w) => {
+  w.setHeadColor?.(carColor('supporter'));
+  const look = () => { const max = Math.max(1, document.documentElement.scrollHeight - innerHeight); w.setScroll(0.5 + Math.min(1, scrollY / max) * 0.5); w.stage?.setFrame(0, scrollY < innerHeight * 0.4 ? innerHeight * 0.34 : 0, 500); };
+  look(); addEventListener('scroll', look, { passive: true }); addEventListener('resize', look);
+});
 
 let shop = null;
 let state = null;
@@ -27,6 +39,7 @@ async function load() {
   setupAds(state);
   mountLegal(state);
   if (shop.supporter) owner(); else offer();
+  travel();
 }
 
 /* ---------- Before buying ---------- */
@@ -48,12 +61,12 @@ const donateHTML = () => (shop.tips ? `<div class="donate"><p class="soft">Or gi
 function offer() {
   box.innerHTML = `
     <section class="supporter-grid">
-      <div class="card card--list">
+      <div class="card card--list" data-come="left" data-late="0">
         <h2>What you get</h2>
-        <dl class="gets">${GETS.map(([t, d]) => `<div><dt>${t}</dt><dd>${d}</dd></div>`).join('')}</dl>
+        <dl class="gets">${GETS.map(([t, d]) => `<div data-come><dt>${t}</dt><dd>${d}</dd></div>`).join('')}</dl>
         <p class="soft">None of this changes your daily score.</p>
       </div>
-      <div class="card">
+      <div class="card card--price" data-come="right" data-late="1">
         ${shop.open ? `
         ${shop.test ? '<p class="test-note">Test shop. No real money is taken.</p>' : ''}
         <p class="price"><strong class="num">${esc(shop.price)}</strong> once</p>

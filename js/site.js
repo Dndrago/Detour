@@ -7,11 +7,16 @@ export const SITE = Object.freeze({
   mark: 'S',
   /** The logo, for the top bar, the home page and the opening. It spells the name, so it changes with it. */
   logo: './img/logo.svg',
+  /** Its width and height, so the page doesn't jump while it loads. */
+  logoWidth: 1077,
+  logoHeight: 234,
   /** The first day of the site, as YYYY-MM-DD. Daily game #1, weekly sets and new modes all count from it. */
   launchDate: '2026-12-27',
 
   /** What someone becomes by paying once. */
   paidName: 'Supporter',
+  /** The page about it, and its link in the top bar. */
+  paidPage: 'Premium',
   /** Price in pence, VAT included, and how it is shown. */
   priceMinor: 499,
   currency: 'gbp',

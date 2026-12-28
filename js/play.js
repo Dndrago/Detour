@@ -23,6 +23,7 @@ import { startCountdown } from './ui/countdown.js';
 import { dayOf, roadHTML, roadPicture } from './ui/road.js';
 import { crowdHTML, wireCrowd, boardHTML, wireBoard, questionsOf, historyOf, historyHTML, whenSeen } from './ui/results.js';
 import { mountScores } from './ui/scores.js';
+import { travel } from './ui/travel.js';
 import { icons, roadIcons, ROAD_COPY, sized } from './ui/icons.js';
 import { isBrandNew } from './ui/intro.js';
 import { plateFor, plateShareLine } from './game/plate.js';
@@ -552,8 +553,16 @@ function showStart({ resume = false } = {}) {
     $('start-practice').hidden = true;
   }
   $('start-go').focus({ preventScroll: true });
+  arrive([...$('screen-start').querySelector('.start').children]);
   drive?.idle();
 }
+
+/** Marks blocks to come up the road one after another, headings word by word. */
+function arrive(list) {
+  list.forEach((el, i) => { el.dataset.come = el.matches('h1') ? 'words' : ''; el.dataset.late = String(Math.min(6, i)); });
+  travel();
+}
+const arriveResults = () => { arrive([...el.results.querySelectorAll('.r-head__say > *')]); arrive([...el.results.children].filter((x) => !x.matches('.r-head'))); };
 
 $('start-go').addEventListener('click', () => beginRun());
 $('start-practice').addEventListener('click', startTutorial);
@@ -1165,6 +1174,7 @@ function showResults(view, { justPlayed = false, redemptionView = null, justRede
     <div id="r-ad"></div>
   `;
   show('results');
+  arriveResults();
   scrollTo(0, 0);
   board.wire();
   const passTo = wireCrowd(el.results.querySelector('.crowd'), $('r-pct'), { reduced: reducedMotion });
@@ -1272,6 +1282,7 @@ function showSideResults(view, { justPlayed = false } = {}) {
     <div id="r-ad"></div>
   `;
   show('results');
+  arriveResults();
   scrollTo(0, 0);
   board.wire();
   livenResults();
@@ -1329,6 +1340,7 @@ function showEndlessResults(view) {
     <div id="r-ad"></div>
   `;
   show('results');
+  arriveResults();
   scrollTo(0, 0);
   board.wire();
   livenResults();
@@ -1363,6 +1375,7 @@ function showGameResults(view) {
     <div id="r-ad"></div>
   `;
   show('results');
+  arriveResults();
   scrollTo(0, 0);
   board.wire();
   livenResults();

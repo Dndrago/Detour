@@ -265,7 +265,7 @@ export async function createStage(canvas, { reduced = false, color = '#F5B83D', 
     towers.forEach((t) => { t.visible = i === 1; t.material.uniforms.uRock.value = 1; }); towers[1].visible = false;
     water.visible = !space; water.material.uniforms.uSand.value = i === 1 ? 1 : 0; sky.material.uniforms.uStars.value = space ? 1 : 0; planets.visible = space; other.visible = stream.m.visible = !space && i !== 1;
   }
-  function setNight(i, instant = false) { mixPalette(from, pal, pal, 0); const n = nights[clamp(i, 0, nights.length - 1)]; scenery(i); mixPalette(to, n, n, 0); palT = instant ? 1 : 0; }
+  function setNight(i, instant = false) { mixPalette(from, pal, pal, 0); const n = nights[clamp(i, 0, nights.length - 1)]; scenery(i); mixPalette(to, n, n, 0); palT = instant ? 1 : 0; if (instant) mixPalette(pal, n, n, 0); }
 
   /* ---------- camera ---------- */
   // back, up: where it sits behind the car. ahead, aimY: what it looks at. swing: angle around the car. follow: how much it goes along sideways. pull: how far it looks back to the middle.
