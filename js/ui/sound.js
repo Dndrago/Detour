@@ -121,7 +121,7 @@ export const sound = {
     noise({ dur: 0.12, gain: 0.05, type: 'lowpass', freq: 380, q: 0.8 });
   },
   /** One place up the board. */
-  climbTick(i = 0) { tone({ freq: 1200 + i * 60, dur: 0.035, type: 'square', gain: 0.018 }); },
+  climbTick(i = 0, loud = 1) { tone({ freq: 1200 + i * 60, dur: 0.035, type: 'square', gain: 0.018 * loud }); },
   /** Indicator click, then a whoosh down the side street, pitched up by the streak. */
   safe(streak = 1) {
     tone({ freq: 2300, dur: 0.018, type: 'square', gain: 0.02 });

@@ -6,7 +6,7 @@ import { timersFor, DISTRICTS } from './districts.js';
 export const CARS = [
   { id: 'light', name: 'Gold light', color: '#F5B83D', how: 'Your first car.' },
   { id: 'daredevil', name: 'Daredevil', color: '#FF5A3D', how: 'Give 3 answers just outside the top 3 in one game.' },
-  { id: 'skyrunner', name: 'Skyrunner', color: '#C9B8FF', how: 'Give 3 rare answers in one game.' },
+  { id: 'skyrunner', name: 'Skyrunner', color: '#C9B8FF', how: 'Find 3 secret roads in one game.' },
   { id: 'photofinish', name: 'Photo finish', color: '#4FE0B6', how: 'Answer with less than 2 seconds left.' },
   { id: 'ghost', name: 'Ghost', color: '#DCE6FF', how: 'Get all 10 on a redemption.' },
   { id: 'nightbus', name: 'Night bus', color: '#6FA8FF', how: 'Get 25 in a row in Endless with the timer on.' },

@@ -38,7 +38,7 @@ export const ROAD_COPY = Object.freeze({
   close: { line: 'Just outside the top 3. You get a star.', tag: 'Just outside top 3', say: 'Just outside the top 3. You get a star.' },
   side: { line: 'Safe', tag: 'Safe', say: '' },
   alley: { line: 'Safe. Not many people say that.', tag: 'Uncommon', say: 'Not many people say that.' },
-  secret: { line: 'Rare answer. You get a gold star.', tag: 'Rare answer', say: 'Rare answer. You get a gold star.' },
+  secret: { line: 'Secret road. You get a gold star.', tag: 'Secret road', say: 'Secret road. You get a gold star.' },
 });
 
 /** An icon resized for inline use. */

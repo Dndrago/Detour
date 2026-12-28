@@ -101,6 +101,17 @@ export function makeFace(w, h, px = 72) {
       for (let y = 0; y < H; y += s) ctx.fillRect(0, y, W, s * 0.28);
       tex.needsUpdate = true;
     },
+    /** A lit board with your answer on it and one big number that keeps changing. Without a word, the number has it all. */
+    count(word, text, color) {
+      ctx.clearRect(0, 0, W, H); ctx.fillStyle = '#090a0f'; ctx.beginPath(); ctx.roundRect(0, 0, W, H, px * 0.12); ctx.fill();
+      const m = px * 0.3, split = word ? W * 0.62 : m;
+      if (word) write(ctx, word, m * 1.4, H * 0.18, split - m * 2, H * 0.64, '#f4ead2', { max: 2 });
+      write(ctx, text, split, m * 0.4, W - split - m, H - m * 0.8, color, { max: 1 });
+      const s = Math.max(4, Math.round(px / 9)); ctx.fillStyle = 'rgba(9,10,15,0.42)';
+      for (let x = 0; x < W; x += s) ctx.fillRect(x, 0, s * 0.28, H);
+      for (let y = 0; y < H; y += s) ctx.fillRect(0, y, W, s * 0.28);
+      tex.needsUpdate = true;
+    },
     /** A big word with smaller lines under it, each with a star after it if asked. `dots` makes it a matrix board. */
     board(title, notes, { face = 'exit', dots = false, ink = '#ffb52e' } = {}) {
       let f = { ink };

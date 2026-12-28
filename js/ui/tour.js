@@ -30,7 +30,7 @@ const CARDS = [
   },
   {
     stop: 4, scene: 'secret', act: 'secret',
-    title: 'A few rare answers earn a gold star.',
+    title: 'A few rare answers open a secret road.',
     art: sign('safe tour-secret', 'Haggis', roadNote('secret', 'You get a gold star')),
   },
   {

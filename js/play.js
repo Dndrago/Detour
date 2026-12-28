@@ -1072,7 +1072,7 @@ function boardFor(view, { extra = null, foot = '', first = 0 } = {}) {
   return { html: boardHTML(sets, { banned, foot }), wire: () => wireBoard($('r-board-top'), sets, { total, banned, reduced: reducedMotion, first }) };
 }
 
-/** "Rare answers found: X of N", counting only the pool this screen is about. */
+/** "Secret roads found: X of N", counting only the pool this screen is about. */
 function secretsHTML() {
   const ids = new Set(CATALOG.map((q) => q.id));
   const found = (safeCall(() => store.secretsFound(), []) || []).filter((k) => ids.has(String(k).split(':')[0])).length;
@@ -1083,7 +1083,7 @@ function secretsHTML() {
   return `<section class="r-panel r-secrets" aria-labelledby="r-sec-h">
     <span class="r-secrets__ico road--secret" aria-hidden="true"><span class="road-ico">${roadIcons.secret}</span></span>
     <div class="r-secrets__body">
-      <h2 class="r-h" id="r-sec-h">Rare answers found: <span class="num">${found}</span> of <span class="num">${secretTotal}</span></h2>
+      <h2 class="r-h" id="r-sec-h">Secret roads found: <span class="num">${found}</span> of <span class="num">${secretTotal}</span></h2>
       <div class="r-secrets__meter" aria-hidden="true"><span style="width:${pct.toFixed(1)}%"></span></div>
       <p class="r-sub">${note}</p>
       <button class="link-btn" type="button" data-city="map">See your map</button>
@@ -1395,12 +1395,12 @@ function todayPlayed() {
   return !!savedDaily();
 }
 
-/** Adds the rarest secret road found to share text, e.g. "⭐ Found a rare answer (est. 1 in 210)". */
+/** Adds the rarest secret road found to share text, e.g. "⭐ Found a secret road (est. 1 in 210)". */
 function withOdds(text, summary) {
   const rarest = (summary?.answers || []).filter((a) => a.road === 'secret' && a.odds).sort((a, b) => b.odds - a.odds)[0];
   const best = rarest?.odds || 0;
   const real = rarest?.real;
-  return best && text ? `${text}\n⭐ Found a rare answer (${real ? '' : 'est. '}${formatOdds(best)})` : text;
+  return best && text ? `${text}\n⭐ Found a secret road (${real ? '' : 'est. '}${formatOdds(best)})` : text;
 }
 
 /** The player's plate, from what this browser remembers. */

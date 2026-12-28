@@ -65,7 +65,7 @@ export function mountChrome({ store, districts = [], homeHref = './', runNumber,
       <li><span class="dot dot--dead" aria-hidden="true"></span><span><strong>Not on our list?</strong> Try another answer before the timer runs out.</span></li>
     </ul>
     <ul class="rule-lines rule-lines--more">
-      <li><span class="rule-ico rule-ico--star" aria-hidden="true">${icons.star}</span><span><strong>Win stars.</strong> Answers just outside the top 3 earn a star. A few rare answers earn a gold star.</span></li>
+      <li><span class="rule-ico rule-ico--star" aria-hidden="true">${icons.star}</span><span><strong>Win stars.</strong> Answers just outside the top 3 earn a star. A few rare answers open a secret road and earn a gold star.</span></li>
       <li><span class="rule-ico" aria-hidden="true">${icons.loop}</span><span><strong>Extra try.</strong> If you lose, you can try the same questions again. It won't change your score.</span></li>
     </ul>
     <p style="margin-top:20px;color:var(--white-soft);font-size:var(--t-sm)">10 questions a day, the same for everyone.</p>

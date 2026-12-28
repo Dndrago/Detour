@@ -11,7 +11,7 @@ export function roadSummary(roads) {
   if (c.close) parts.push(plural(c.close, 'answer just outside the top 3', 'answers just outside the top 3'));
   if (c.side) parts.push(plural(c.side, 'safe answer', 'safe answers'));
   if (c.alley) parts.push(plural(c.alley, 'uncommon answer', 'uncommon answers'));
-  if (c.secret) parts.push(plural(c.secret, 'rare answer', 'rare answers'));
+  if (c.secret) parts.push(plural(c.secret, 'secret road', 'secret roads'));
   return { counts: c, text: parts.join(', ') };
 }
 

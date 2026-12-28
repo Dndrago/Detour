@@ -54,7 +54,7 @@ export function mapSVG(map) {
       <rect class="map__ground" x="0" y="${y + 2}" width="${W}" height="${AREA_H - 4}" rx="10"/>
       ${blocks}${roads}
       <text x="14" y="${y + 22}" class="map__name">${esc(a.name)}</text>
-      <text x="14" y="${y + 38}" class="map__count">${a.found} of ${a.roads.length} rare answers</text>
+      <text x="14" y="${y + 38}" class="map__count">${a.found} of ${a.roads.length} secret roads</text>
     </g>`;
   });
   // The main road, winding up through the city.
@@ -64,7 +64,7 @@ export function mapSVG(map) {
     d += ` S${W / 2 + (i % 2 ? 16 : -16)} ${yy + AREA_H / 2} ${W / 2} ${yy}`;
   }
   body += `<path class="map__main" d="${d}"/>`;
-  return `<svg class="map" viewBox="0 0 ${W} ${H}" role="img" aria-label="Your map: ${map.found} of ${map.total} rare answers found">${body}</svg>`;
+  return `<svg class="map" viewBox="0 0 ${W} ${H}" role="img" aria-label="Your map: ${map.found} of ${map.total} secret roads found">${body}</svg>`;
 }
 
 const CAR_PATH = 'M6 30 L10 21 Q13 15 20 14 L34 13 Q40 13 45 18 L52 22 Q60 23 62 27 L62 31 Q62 33 60 33 L56 33 A6 6 0 0 0 44 33 L24 33 A6 6 0 0 0 12 33 L8 33 Q6 33 6 30 Z';
@@ -121,7 +121,7 @@ export function openCity(store, { questions = [], bestIndex = -1, tab = 'map', o
       <div class="sheet__head"><h2 id="city-title">Your collection</h2><button class="sheet__close" type="button" data-close aria-label="Close">×</button></div>
       <div class="city__tabs" role="tablist">${tabs.map(([id, label]) => `<button type="button" role="tab" class="city__tab${which === id ? ' is-on' : ''}" aria-selected="${which === id}" data-tab="${id}">${label} <span class="num">${counts[id]}</span></button>`).join('')}</div>
       <div class="city__panel" role="tabpanel">
-        ${which === 'map' ? `<p class="city__lead">Each rare answer you find lights up a road.</p>${mapSVG(map)}` : which === 'garage' ? garageHTML(unlocks) : shameHTML(unlocks)}
+        ${which === 'map' ? `<p class="city__lead">Rare answers open secret roads. Each one you find lights up here.</p>${mapSVG(map)}` : which === 'garage' ? garageHTML(unlocks) : shameHTML(unlocks)}
       </div>
     </div>`;
   };

@@ -10,7 +10,7 @@ const STONE = new THREE.Color('#3b4056'), DARK = new THREE.Color('#262a3c'), RAI
  * One road. `path(s)` gives { x, y, half } s metres along (z is -s). `left(s)` and `right(s)` give how far out that side's
  * wall stands, or null for no wall there. Build it once at z = 0 and slide the group to where it's needed.
  */
-export function makeRoad(S, { path, length, step = 3, left = () => null, right = () => null, lanes = -1, half = 3.4, pillars = [] }) {
+export function makeRoad(S, { path, length, step = 3, left = () => null, right = () => null, lanes = -1, half = 3.4, pillars = [], rail = RAIL }) {
   const group = new THREE.Group(); const n = Math.ceil(length / step); const across = 4;
   const pos = [], ax = [], idx = [];
   for (let i = 0; i <= n; i++) { const s = (i / n) * length, p = path(s); for (let c = 0; c <= across; c++) { const k = (c / across) * 2 - 1; pos.push(p.x + k * p.half, p.y, -s); ax.push(k * half); } }
@@ -27,7 +27,7 @@ export function makeRoad(S, { path, length, step = 3, left = () => null, right =
     quad(e(w0, y0, s0, 0, 0), e(w1, y1, s1, 0, 0), e(w1, y1, s1, 0, 0.82), e(w0, y0, s0, 0, 0.82), [-side, 0, 0], STONE, 0, 0.08);
     quad(e(w0, y0, s0, 0, 0.82), e(w1, y1, s1, 0, 0.82), e(w1, y1, s1, 0.34, 0.82), e(w0, y0, s0, 0.34, 0.82), [0, 1, 0], STONE, 0, 0.1);
     quad(e(w0, y0, s0, 0.34, 0.82), e(w1, y1, s1, 0.34, 0.82), e(w1, y1, s1, 0.34, -1.3), e(w0, y0, s0, 0.34, -1.3), [side, 0, 0], DARK, 0, 0);
-    quad(e(w0, y0, s0, -0.02, 0.56), e(w1, y1, s1, -0.02, 0.56), e(w1, y1, s1, -0.02, 0.61), e(w0, y0, s0, -0.02, 0.61), [-side, 0, 0], RAIL, 4, 0);
+    quad(e(w0, y0, s0, -0.02, 0.56), e(w1, y1, s1, -0.02, 0.56), e(w1, y1, s1, -0.02, 0.61), e(w0, y0, s0, -0.02, 0.61), [-side, 0, 0], rail, 4, 0);
   }
   if (p2.length) {
     const w = new THREE.BufferGeometry();

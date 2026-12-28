@@ -152,6 +152,18 @@ test('a past run never shares its questions with today or tomorrow', async () =>
   await refuses(startRun(db, DEV, { date: DATE, mode: 'past', run: 16 }, T0), 'run_resting');
 });
 
+test('an answer comes back with its place only when it is in the top 10', async () => {
+  const db = makeDb();
+  const { run } = await startRun(db, DEV, { date: DATE, mode: 'endless' }, T0);
+  const ids = JSON.parse(db.sql.prepare('SELECT question_ids FROM runs WHERE id = ?').get(run.id).question_ids);
+  const qs = questionsFor(ids);
+  const say = async (index, input) => { const at = T0 + index * 20000; await askQuestion(db, DEV, run.id, at); return (await answer(db, DEV, run.id, { input, index }, at + 500)).reveal; };
+  assert.equal((await say(0, qs[0].used[0].answer)).rank, 4);
+  assert.equal((await say(1, qs[1].used[6].answer)).rank, 10);
+  assert.equal((await say(2, qs[2].used[7].answer)).rank, null);
+  assert.equal((await say(3, qs[3].top3[1].answer)).rank, 2);
+});
+
 test('Rush Hour bans the top five', async () => {
   const db = makeDb();
   await makeSupporter(db);

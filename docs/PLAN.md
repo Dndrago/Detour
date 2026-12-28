@@ -414,3 +414,12 @@ Asked for on 28 December 2026. Divine didn't like the look from Update 11 and pr
 - The road, car, skies and lighting are back as they were: blue night city, boxy yellow car, blue question signs, and answers typed in a box, not painted on the road. The verdict is the green or red sign over the traffic.
 - Kept, because they were asked for separately: the opening, a colour for each part, the small paid accent and the results page. Section colours are now an edge, a heading sign and a button on dark blue, not whole panels.
 - The old tour is back as the tutorial (`js/ui/tour.js`). It follows the opening on a first visit, has a Skip button, and can be replayed from How to play (`/?tour=1`). It drives through its own city in `js/world/`, which only loads when the tutorial plays. With reduced motion the opening is skipped and the tutorial still plays.
+
+## Update 14: the slow climb and the odds climb
+
+Approved on 28 December 2026. `js/drive/moments.js`. Every other answer stays quick, so these two feel special.
+
+- Top 10 answers: a board with your answer on it counts up from #10, slower and louder each time. It stops at its place. At #4 the traffic is solid, and it could still go either way: the cars shuffle over and leave a gap, or it ticks once more to #3 and you crash.
+- Rare answers: the road lifts off the bridge while the odds run up ("1 in 10" to, say, "1 in 370"), then puts you down past the traffic. They're called secret roads again everywhere on screen.
+- Places 4 to 10 are our best guess, from the order each list is written in. The server sends a place only for the top 10. The sign says "est." except for the top 3 and "Just outside top 3".
+- Only sounds already in the game are used. With reduced motion the sign just says the place or the odds.

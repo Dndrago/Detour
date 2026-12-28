@@ -2,9 +2,10 @@
 //   side    a lane is open, and you pull across into it
 //   close   you squeeze between two rows, mirrors sparking
 //   alley   the hard shoulder, scraping along the wall
-//   secret  up a ramp and over the lot of them
+//   secret  the road lifts, and carries you over the lot of them (a ramp, in the opening)
 //   banned  every lane is shut, and you find that out late
 import { LANES } from './stage.js';
+import { makeMoments } from './moments.js';
 
 const LEAD = 1650; // ms between answering and reaching the traffic: long enough to dread
 const VIOLET = '#c9b8ff', GOLD = '#ffd257';
@@ -30,7 +31,7 @@ function makeRamp(S) {
 }
 
 export function makeTraffic(S, { sound, scares = () => false } = {}) {
-  const { car, cam, ask, verdict } = S; let ramp = null; let side = 1;
+  const { car, cam, ask, verdict } = S; let ramp = null; let side = 1; const moments = makeMoments(S, { sound });
   const home = { back: 8.6, up: 2.7, ahead: 14, aimY: 2.3, swing: 0, zoom: 1, roll: 0, follow: 0.72 };
 
   /** The question comes up on an overhead sign and stays ahead of you until you answer. */
@@ -43,37 +44,45 @@ export function makeTraffic(S, { sound, scares = () => false } = {}) {
   function whoosh(until) { let last = null; const fn = () => { const n = Math.floor(car.z / 6.2); if (last !== null && n !== last) { S.jolt(0.1); } last = n; }; S.each.add(fn); until.then(() => S.each.delete(fn)); }
 
   /**
-   * res: { result: 'safe'|'banned', answer, rank, road }. Resolves once you're through, or once the wreck has settled.
+   * res: { result: 'safe'|'banned', answer, rank, road, odds, reveal: { rank, top } }. reveal.rank is its place, if it's in the top 10. Resolves once you're through, or once the wreck has settled.
    * onFate runs the instant it's clear which way it went.
    */
   async function meet(res, { cruise = 26, onFate = () => {}, onRoute = () => {} } = {}) {
     const banned = res.result === 'banned'; const kind = banned ? 'banned' : res.road || 'side';
     if (S.reduced) return still(res, kind, onFate);
+    const place = kind !== 'secret' && res.reveal?.rank <= 10 ? res.reveal.rank : 0, cut = res.reveal?.top.length || 3;
+    const odds = kind === 'secret' ? Number(String(res.odds || '').replace(/^1 in |\D/g, '')) : 0;
     // floor it, under the sign
-    ask.hold = null; car.want = Math.max(cruise, 30); car.speed = Math.max(car.speed, car.want * 0.8);
+    if (!place && !odds) ask.hold = null; car.want = Math.max(cruise, 30); car.speed = Math.max(car.speed, car.want * 0.8);
     sound.thud(); S.move(cam, { back: 7.4, zoom: 1.1, ahead: 18 }, 900, S.ease.out);
+    if (odds) return rise(res, odds, { cruise, onFate, onRoute });
+    if (place) await moments.climb(res.answer || '', place, cut);
+    const tense = place && place <= cut + 1; // it's stopped just short of the top answers, and could still go either way
     const at = car.z - car.want * (LEAD / 1000) - 8; // where the traffic starts
     side = -side;
     const lanes = kind === 'side' ? (side > 0 ? [LANES[1], LANES[2], LANES[3]] : [LANES[0], LANES[1], LANES[3]])
       : kind === 'close' ? [-5.75, -2.4, 2.4, 5.75]
         : kind === 'alley' ? [-4.75, -1.5, 1.9, 5.4] : LANES;
-    const rows = kind === 'banned' ? 14 : 9;
-    S.setJam(at, { lanes, rows, lorryAt: kind === 'secret' ? null : [lanes.length - 1, 2] });
+    const rows = tense ? 11 : kind === 'banned' ? 14 : 9;
+    S.setJam(at, { lanes: tense ? LANES : lanes, rows, lorryAt: kind === 'secret' ? null : [lanes.length - 1, 2] });
     if (kind === 'secret') {
       ramp ||= makeRamp(S); ramp.g.position.set(LANES[1], 0, at + 1.5); ramp.g.visible = true;
       for (let i = S.jamCars.length - 1; i >= 0; i--) if (S.jamCars[i].lane === 1 && S.jamCars[i].row === 0) S.jamCars.splice(i, 1);
       S.writeJam();
     }
-    verdict.face.matrix('?', { color: '#ffb52e', lines: 1 }); verdict.place(at - 12);
+    if (!place) { verdict.face.matrix('?', { color: '#ffb52e', lines: 1 }); verdict.place(at - 12); }
     setTimeout(() => sound.thud(), 520); setTimeout(() => sound.thud(true), 1080);
     onRoute({ kind, at, x: { side: side > 0 ? LANES[0] : LANES[2], close: 0, alley: -7.25 }[kind] ?? LANES[1] });
     // hold your nerve until the last moment
     const turnAt = at + (kind === 'secret' ? 15 : kind === 'banned' ? 17 : 21);
     await S.until(() => car.z <= turnAt);
-    onFate();
+    onFate(); verdict.hold = null;
     const word = res.answer || '';
+    if (banned && place) { moments.showPlace(word, cut, cut); sound.climbTick(8, 3.2); S.wait(170).then(() => verdict.face.sign(word, { face: S.cb ? 'badcb' : 'bad', note: `#${res.rank} answer`, lines: 1 })); return smash(at); }
     if (banned) { verdict.face.sign(word, { face: S.cb ? 'badcb' : 'bad', note: `#${res.rank} answer`, lines: 1 }); return smash(at); }
-    verdict.face.sign(word, { face: 'safe', note: { close: res.rank ? `#${res.rank}, just outside top 3` : 'Just outside top 3', secret: res.odds ? `${res.odds}, est.` : 'Rare answer' }[kind] || 'Safe', lines: 1, star: kind === 'close' || kind === 'secret' });
+    verdict.face.sign(word, { face: 'safe', note: { close: `Just outside top ${cut}`, secret: 'Secret road' }[kind] || (place ? `#${place}, est.` : 'Safe'), lines: 1, star: kind === 'close' || kind === 'secret' });
+    // The queue was solid until now. The two middle lanes shuffle over and leave you a gap.
+    if (tense) { const was = S.jamCars.map((c) => c.x); S.tween(340, (k) => { S.jamCars.forEach((c, i) => { c.x = was[i] + (lanes[c.lane] - LANES[c.lane]) * k; }); S.writeJam(); }, S.ease.out); }
     const end = at - rows * 6.1 - 4;
     const through = S.until(() => car.z <= end); whoosh(through);
     if (kind === 'secret') await leap(at, end); else {
@@ -95,8 +104,16 @@ export function makeTraffic(S, { sound, scares = () => false } = {}) {
     car.want = cruise;
     S.move(cam, home, 1000, S.ease.both);
     await S.wait(420);
-    verdict.hide(); ask.hide(); S.clearJam(); if (ramp) ramp.g.visible = false;
+    moments.clear(); ask.hide(); S.clearJam(); if (ramp) ramp.g.visible = false;
     return undefined;
+  }
+
+  /** A secret road: the odds run up as it climbs, and it puts you down past the traffic. */
+  async function rise(res, odds, { cruise, onFate, onRoute }) {
+    onRoute({ kind: 'secret', at: car.z - 60, x: LANES[1] });
+    await moments.oddsClimb(odds, { label: (n) => `1 in ${n.toLocaleString('en-GB')}`, onTop: () => { onFate(); verdict.face.sign(res.answer || '', { face: 'safe', note: `Secret road, ${res.odds}${res.oddsReal ? '' : ' (est.)'}`, lines: 1, star: true }); } });
+    car.want = cruise; S.move(cam, home, 1000, S.ease.both); await S.wait(520);
+    moments.clear(); ask.hide(); S.clearJam();
   }
 
   /** Up the ramp and over. */
@@ -148,7 +165,7 @@ export function makeTraffic(S, { sound, scares = () => false } = {}) {
   async function still(res, kind, onFate) {
     ask.hide(); onFate(); const bad = kind === 'banned';
     S.setJam(car.z - (bad ? 6 : 30), { lanes: bad ? LANES : [LANES[0], LANES[2], LANES[3]] }); car.want = car.speed = 0; car.hazard = bad;
-    verdict.hold = 30; verdict.face.sign(res.answer || '', { face: bad ? (S.cb ? 'badcb' : 'bad') : 'safe', note: bad ? `#${res.rank} answer` : 'Safe', lines: 1 });
+    verdict.hold = 30; verdict.face.sign(res.answer || '', { face: bad ? (S.cb ? 'badcb' : 'bad') : 'safe', note: bad ? `#${res.rank} answer` : kind === 'secret' && res.odds ? `Secret road, ${res.odds}${res.oddsReal ? '' : ' (est.)'}` : res.reveal?.rank > res.reveal?.top.length ? `#${res.reveal.rank}, est.` : 'Safe', lines: 1 });
     await S.wait(1500); if (bad) return; verdict.hide(); S.clearJam();
   }
 

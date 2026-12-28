@@ -293,7 +293,9 @@ function logEnd(row, run) {
 function revealFor(q, res) {
   const top = q.top3.map((e) => e.answer);
   const names = [...top, ...q.used.map((e) => e.answer)];
-  const rank = res.result === 'banned' ? res.rank : res.road === 'close' ? 1 + names.indexOf(res.answer) : null;
+  // Places below the banned ones are our best guess, from the order the list is written in.
+  const place = 1 + names.indexOf(res.answer);
+  const rank = res.result === 'banned' ? res.rank : place > 0 && place <= 10 ? place : null;
   return { top, rank, rows: rank ? names.slice(0, Math.max(rank + 1, 8)) : top };
 }
 

@@ -84,7 +84,7 @@ export function questionsOf(view) {
 }
 
 const isOut = (kind) => ['banned', 'trapped', 'time', 'missed'].includes(kind);
-const SAY = { banned: 'top 3 answer', trapped: 'the trapped word', time: 'ran out of time', missed: 'no match', side: 'safe', close: 'just outside the top 3', alley: 'safe', secret: 'rare answer' };
+const SAY = { banned: 'top 3 answer', trapped: 'the trapped word', time: 'ran out of time', missed: 'no match', side: 'safe', close: 'just outside the top 3', alley: 'safe', secret: 'secret road' };
 const mark = (kind) => (isOut(kind) ? sized(icons.cross, 13) : kind === 'close' ? sized(icons.star, 14) : kind === 'secret' ? sized(icons.goldStar, 14) : '');
 
 /** Words broken into lines short enough to read as tiles. */
@@ -144,7 +144,7 @@ export function wireBoard(host, sets, { total = 10, banned = 3, reduced = false,
     const not = q.tries.length ? `<p class="r-q__not">Not on our list: ${q.tries.map(esc).join(', ')}</p>` : '';
     if (q.kind === 'time') return `<p class="r-q__time">You ran out of time.</p>${not}`;
     if (q.kind === 'banned' && q.top) return not;
-    const note = q.kind === 'banned' ? `Number ${q.rank || 1} answer` : q.kind === 'trapped' ? 'The trapped word' : q.kind === 'missed' ? 'No match' : q.kind === 'secret' && q.odds ? `Rare answer, ${q.real ? '' : 'est. '}${formatOdds(q.odds)}` : ROAD_COPY[q.kind].tag;
+    const note = q.kind === 'banned' ? `Number ${q.rank || 1} answer` : q.kind === 'trapped' ? 'The trapped word' : q.kind === 'missed' ? 'No match' : q.kind === 'secret' && q.odds ? `Secret road, ${q.real ? '' : 'est. '}${formatOdds(q.odds)}` : ROAD_COPY[q.kind].tag;
     return `<div class="r-said r-said--${isOut(q.kind) ? 'bad' : q.kind}"><p class="r-said__label">${words(q).length > 1 ? 'You each said' : 'You said'}</p>${words(q).map((w, i) => tilesHTML(w, d + i * 300, size(q))).join('')}<p class="r-said__note" style="--d:${d + 300}ms">${mark(q.kind)}${esc(note)}</p></div>${not}`;
   }
 
