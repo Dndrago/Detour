@@ -53,7 +53,7 @@ for (const [name, file] of Object.entries(pages)) {
   await writeFile(join(dest, `${name}.html`), html.replace(/<script type="importmap">.*\n/, '').replace(/<link rel="(icon|preload)".*\n/g, '')
     .replace(/((?:src|srcset)=")\/(?=img|js|css)/g, '$1./').replace(/(<link[^>]*href=")\//g, '$1./').replace('<body', `<body data-page="/${name}"`));
 }
-await build({ entryPoints: { ...entries, pay: join(out, 'test/pay.js') }, outdir: join(dest, 'js'), bundle: true, splitting: true, minify: true, format: 'esm', target: 'es2022', alias: { three: join(out, 'vendor/three.module.min.js') }, logLevel: 'warning' });
+await build({ entryPoints: { ...entries, pay: join(out, 'test/pay.js') }, outdir: join(dest, 'js'), bundle: true, minify: true, format: 'esm', target: 'es2022', alias: { three: join(out, 'vendor/three.module.min.js') }, logLevel: 'warning' });
 await build({ entryPoints: { shell: join(out, 'test/shell.js') }, outdir: dest, bundle: true, minify: true, format: 'esm', target: 'es2022', nodePaths: [join(root, 'node_modules')], external: ['fs', 'path', 'crypto', 'node:fs', 'node:crypto'], logLevel: 'warning' });
 await cp(join(out, 'test/pay.html'), join(dest, 'pay.html'));
 await writeFile(join(dest, 'index.html'), (await readFile(join(out, 'test/index.html'), 'utf8')).replaceAll('{{name}}', SITE.name));
