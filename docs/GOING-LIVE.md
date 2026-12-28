@@ -14,12 +14,14 @@ Runs the site and the database.
 
 1. Open an account and add the domain.
 2. `npx wrangler login`
-3. `npx wrangler d1 create road-game`, then copy the `database_id` it prints into `wrangler.jsonc` (this one isn't secret).
+3. `npx wrangler d1 create road-game --jurisdiction eu`, then copy the `database_id` it prints into `wrangler.jsonc` (this one isn't secret).
+   The `eu` part keeps players' data in the EU. It can only be set now, not later.
 4. `npx wrangler d1 migrations apply road-game --remote`
 5. `npx wrangler deploy`
 6. In the dashboard, connect the domain: Workers, road-game, Settings, Domains & Routes.
 
-The free plan has a daily limit on requests and database writes. Move to the paid plan ($5 a month) before telling lots of people.
+The free plan has a daily limit on requests and database writes. At the limit the game stops until midnight UTC, at roughly
+1,500 players a day. Move to the paid plan ($5 a month) before telling lots of people.
 
 ## 3. Make this repository private
 
@@ -86,6 +88,22 @@ Google wants to see a finished site with real visitors.
 - Check the Beyond the City questions in `js/data/beyond.js`. There are three weekly drives, so more must be written
   before the third week is out, or "a new drive every week" stops being true.
 - Write more daily questions. The same ones come round every nine days.
+
+## Looking after the leaderboard
+
+A name is hidden once 3 players report it. Look at the hidden ones now and then:
+`npx wrangler d1 execute road-game --remote --command "SELECT plate FROM plates WHERE status = 'hidden'"`
+
+Put a fine one back for good (reports no longer count):
+`npx wrangler d1 execute road-game --remote --command "UPDATE plates SET status = 'checked' WHERE plate_key = 'the name in lower case'"`
+
+Hide one yourself: the same line with `'hidden'`.
+
+## Setting the real top three
+
+After a game, players get one quick question about a set they haven't met. This lists what they say, most popular first.
+Use it when writing the weekly questions, once a question has about 100 answers:
+`npx wrangler d1 execute road-game --remote --command "SELECT question_id, answer, players FROM first_thoughts ORDER BY question_id, players DESC"`
 
 ## If a buyer loses their code
 

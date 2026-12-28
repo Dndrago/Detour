@@ -7,6 +7,7 @@ import { secretOdds, formatOdds } from '../js/game/odds.js';
 import { ApiError, randomHex, log } from './http.js';
 import { GAMES } from './modes.js';
 import { learnedFor } from './learned.js';
+import { scoreOf, realOdds, addRealOdds } from './scores.js';
 import { runNumberFor, dailyIds, pastRuns, spoilsDaily, endlessIds, rushQuestion, questionsFor, beyondIds, beyondOut } from './content.js';
 
 export const FREE_REDEMPTIONS = 1;
@@ -64,17 +65,18 @@ const learnedNow = (db, row, before) => learnedFor(db, questionsFor([JSON.parse(
 async function save(db, row, patch) {
   const next = { ...row, ...patch };
   const res = await db.prepare(
-    `UPDATE runs SET state = ?, status = ?, asked_at = ?, pause_used = ?, revealed = ?, ended_at = ?, extra = ?, version = version + 1
+    `UPDATE runs SET state = ?, status = ?, asked_at = ?, pause_used = ?, revealed = ?, ended_at = ?, extra = ?, score = ?, version = version + 1
      WHERE id = ? AND version = ?`,
-  ).bind(next.state, next.status, next.asked_at, next.pause_used, next.revealed, next.ended_at, next.extra, row.id, row.version).run();
-  if (res.meta.changes !== 1) throw new ApiError(409, 'run_moved_on', 'That game moved on in another tab.');
+  ).bind(next.state, next.status, next.asked_at, next.pause_used, next.revealed, next.ended_at, next.extra, next.score ?? null, row.id, row.version).run();
+  // More than one is fine: D1 also counts the row a trigger writes when a daily run ends.
+  if (!res.meta.changes) throw new ApiError(409, 'run_moved_on', 'That game moved on in another tab.');
   return { ...next, version: row.version + 1 };
 }
 
 function finishedPatch(run, now) {
   const s = run.state;
   const ended = s.status !== 'playing';
-  return { state: JSON.stringify(s), status: s.status, asked_at: null, pause_used: 0, ended_at: ended ? now : null };
+  return { state: JSON.stringify(s), status: s.status, asked_at: null, pause_used: 0, ended_at: ended ? now : null, score: scoreOf(run) };
 }
 
 const extraOf = (row) => JSON.parse(row.extra);
@@ -151,7 +153,7 @@ async function mustHide(db, row, tank) {
 
 async function present(db, row, tank, now) {
   const { run, questions } = revive(row, { now });
-  return view(row, run, questions, { hide: await mustHide(db, row, tank) });
+  return addRealOdds(db, view(row, run, questions, { hide: await mustHide(db, row, tank) }));
 }
 
 /* ---------- Commands ---------- */
@@ -362,10 +364,11 @@ export async function answer(db, device, id, body, now, { onNew = () => {} } = {
   if (game?.after) row = { ...row, extra: JSON.stringify({ ...extra, ...game.after({ res, extra, index: run.state.index, spent: now - row.asked_at - (row.pause_used ? PAUSE_MS : 0) }) }) };
   row = await save(db, row, finishedPatch(run, now));
   logEnd(row, run);
-  const odds = res.road === 'secret' ? formatOdds(secretOdds(q, res.answer)) : null;
+  const real = res.road === 'secret' ? await realOdds(db, q.id, res.answer) : null;
+  const odds = res.road === 'secret' ? formatOdds(real?.odds ?? secretOdds(q, res.answer)) : null;
   return {
-    result: res.result, answer: res.answer, rank: res.rank, road: res.road, odds,
-    reveal: revealFor(q, res), run: view(row, run, questions, { hide: await mustHide(db, row, tank) }),
+    result: res.result, answer: res.answer, rank: res.rank, road: res.road, odds, oddsReal: !!real,
+    reveal: revealFor(q, res), run: await addRealOdds(db, view(row, run, questions, { hide: await mustHide(db, row, tank) })),
   };
 }
 
@@ -458,7 +461,7 @@ export async function tidy(db, now) {
   const DAY = 24 * 60 * 60 * 1000;
   const res = await db.batch([
     db.prepare("DELETE FROM runs WHERE mode NOT IN ('daily', 'redemption', 'past', 'beyond') AND created_at < ?").bind(now - 7 * DAY),
-    db.prepare('DELETE FROM runs WHERE created_at < ?').bind(now - 395 * DAY),
+    db.prepare('DELETE FROM runs WHERE created_at < ?').bind(now - 30 * DAY),
     db.prepare("DELETE FROM purchases WHERE status = 'pending' AND created_at < ?").bind(now - 7 * DAY),
   ]);
   log('tidied', { endless: res[0].meta.changes, runs: res[1].meta.changes, checkouts: res[2].meta.changes });

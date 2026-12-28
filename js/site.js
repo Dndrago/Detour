@@ -18,5 +18,5 @@ export const SITE = Object.freeze({
   contactEmail: '',
 
   /** Shown at the top of the privacy and terms pages. */
-  policyDate: '27 December 2026',
+  policyDate: '28 December 2026',
 });

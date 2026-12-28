@@ -2,7 +2,7 @@
 // The server asks the questions and judges the answers (js/net.js); this page draws them.
 import { CATALOG } from './data/catalog.js';
 import { SITE } from './site.js';
-import { startRun, askQuestion, sendAnswer, timeUp, revealAnswers, getState } from './net.js';
+import { startRun, askQuestion, sendAnswer, timeUp, revealAnswers, getState, showPlate, sendThought } from './net.js';
 import { msUntilNextRun, dateKey } from './game/daily.js';
 import { formatOdds } from './game/odds.js';
 import { DISTRICTS, districtFor, ENDLESS_DISTRICT, BEYOND, beyondFor } from './game/districts.js';
@@ -20,7 +20,7 @@ import { splitRoads, climb, crashFx, jumpscare } from './ui/reveal.js';
 import { endReason, shouldScare } from './game/taunts.js';
 import { startCountdown } from './ui/countdown.js';
 import { routeMapSVG, roadLegendHTML, roadStripHTML } from './ui/route.js';
-import { compareChartHTML, leaderboardHTML } from './ui/placeholders.js';
+import { mountScores } from './ui/scores.js';
 import { icons, roadIcons, ROAD_COPY, sized } from './ui/icons.js';
 import { isBrandNew } from './ui/tour.js';
 import { plateFor, plateShareLine } from './game/plate.js';
@@ -722,8 +722,8 @@ async function runSubmit(value, as) {
     sound.secret();
     renderStars(starState.stars, starState.gold + 1, { bump: 'gold' });
     const { odds } = res;
-    if (odds) announce(`Only ${odds} players say that, estimated.`);
-    secretMoment(odds);
+    if (odds) announce(`Only ${odds} players say that${res.oddsReal ? '' : ', estimated'}.`);
+    secretMoment(odds, res.oddsReal);
   } else if (road === 'close') {
     sound.star(sc);
     renderStars(starState.stars + 1, starState.gold, { bump: 'star' });
@@ -823,7 +823,7 @@ function askDidYouMean(value, candidates, pausing) {
 }
 
 /** A short beat for a secret road: the sign lifts and glints, the header gold star pops. */
-function secretMoment(odds) {
+function secretMoment(odds, real) {
   document.body.classList.add('is-secret');
   const sign = el.feedback.querySelector('.sign');
   if (sign) {
@@ -836,7 +836,7 @@ function secretMoment(odds) {
       const est = document.createElement('small');
       est.className = 'sign__est';
       est.textContent = ' (estimated)';
-      line.append(big, est);
+      line.append(big, ...(real ? [] : [est]));
     } else line.textContent = SECRET_TAGLINE;
     sign.appendChild(line);
   }
@@ -1035,7 +1035,7 @@ function answerRows(summary) {
     const result = a.result || 'safe';
     const road = ROAD_COPY[a.road] ? a.road : 'side';
     const tag = result === 'safe'
-      ? `<span class="tag tag--safe tag--road-${road}"><span class="road-ico">${roadIcons[road]}</span>${ROAD_COPY[road].tag}${road === 'secret' && a.odds ? `, est. ${formatOdds(a.odds)}` : ''}</span>`
+      ? `<span class="tag tag--safe tag--road-${road}"><span class="road-ico">${roadIcons[road]}</span>${ROAD_COPY[road].tag}${road === 'secret' && a.odds ? `, ${a.real ? '' : 'est. '}${formatOdds(a.odds)}` : ''}</span>`
       : result === 'banned'
         ? `<span class="tag tag--banned">${sized(icons.cross, 12)} ${a.rank ? `#${a.rank} answer` : 'Top 3'}</span>`
         : result === 'trapped' || result === 'missed'
@@ -1137,7 +1137,7 @@ function showResults(view, { justPlayed = false, redemptionSummary = null, justR
   const dObj = summary.district ? districtObj(summary.district) : districtObj(districtFor(safeCount));
   const status = summary.status || 'gridlocked';
   const roads = summaryRoads(summary);
-  const pct = safeCall(() => estimatePercentile(summary), 1);
+  let pct = safeCall(() => estimatePercentile(summary), 1);
   const stars = starTotal(summary);
   W((w) => w.setDim(false));
   W((w) => w.goToDistrict(districtIndex(dObj), { instant: !justPlayed }));
@@ -1147,7 +1147,7 @@ function showResults(view, { justPlayed = false, redemptionSummary = null, justR
     <section class="r-panel r-head" aria-labelledby="r-title">
       <p class="r-run">Game <strong class="num">#${runNumber}</strong>${justPlayed || justRedeemed ? '' : ', already played today'}</p>
       <h1 class="r-title" id="r-title" tabindex="-1">${esc(headline(summary))}</h1>${takeReason()}
-      <p class="r-rank"><span class="r-rank__stars num" aria-label="${starsSay(summary)}">${stars}★</span> · You beat <strong class="num">${pct}%</strong> of players <span class="r-rank__est">(estimated)</span></p>
+      <p class="r-rank"><span class="r-rank__stars num" aria-label="${starsSay(summary)}">${stars}★</span> · You beat <strong class="num" id="r-pct">${pct}%</strong> of players <span class="r-rank__est" id="r-pct-note">(estimated)</span></p>
       ${redSummary ? redemptionResultHTML(redSummary, { isNew: justRedeemed }) : ''}
       ${offer ? '<p class="r-redeem-jump"><a href="#r-redeem">You can try again below.</a></p>' : ''}
       ${plateBlockHTML()}
@@ -1159,7 +1159,7 @@ function showResults(view, { justPlayed = false, redemptionSummary = null, justR
         <div class="r-route__ends" aria-hidden="true"><span>Question 1</span><span>Question 10</span></div>
         ${roadLegendHTML(roads)}
       </div>
-      <p class="r-est-note">The percentage is a guess until more people have played.</p>
+      <p class="r-est-note" id="r-est-note">The percentage is a guess until more people have played.</p>
       <div class="r-actions">
         <button class="btn" type="button" id="r-share">${sized(icons.share, 20)}<span>Share</span></button>
         <span class="r-copied" id="r-copied" role="status" aria-live="polite"></span>
@@ -1179,6 +1179,8 @@ function showResults(view, { justPlayed = false, redemptionSummary = null, justR
       ${redSummary ? `<details class="r-more"${justRedeemed ? ' open' : ''}><summary>Your redemption answers</summary>${answerRows(redSummary)}</details>` : ''}
     </section>
 
+    <div id="r-thought"></div>
+
     <section class="r-panel r-next" aria-label="Next game">
       <div>
         <p class="r-sub">New questions in</p>
@@ -1192,8 +1194,8 @@ function showResults(view, { justPlayed = false, redemptionSummary = null, justR
     </section>
 
     <div class="r-grid">
-      ${compareChartHTML(DISTRICTS, { youId: dObj.id, title: 'How you compare' })}
-      ${leaderboardHTML()}
+      <div id="r-compare"></div>
+      <div id="r-board"></div>
     </div>
 
     <div id="r-ad"></div>
@@ -1204,6 +1206,21 @@ function showResults(view, { justPlayed = false, redemptionSummary = null, justR
   startCountdown($('r-countdown'), (now) => msUntilNextRun(now), () => {
     const t = $('r-countdown');
     if (t) t.textContent = 'Your new game is ready. Refresh to play.';
+  });
+  scoresOnPage = mountScores({
+    compare: $('r-compare'), board: $('r-board'), districts: DISTRICTS, youId: dObj.id, title: 'How you compare',
+    name: () => safeCall(() => store.getUsername(), null),
+    pickName: () => editPlate({ sync: false }),
+    onScores: ({ you, thought }) => {
+      if (!$('r-pct')) return;
+      if (you.beat !== null) {
+        pct = you.beat;
+        $('r-pct').textContent = `${pct}%`;
+        $('r-pct-note').textContent = `today. You're ${ordinal(you.rank)} out of ${you.players.toLocaleString('en-GB')}.`;
+        $('r-est-note').hidden = true;
+      }
+      mountThought($('r-thought'), thought);
+    },
   });
   $('r-share').addEventListener('click', () => share(withOdds(shareText({ runNumber, summary, streak: streakNow, percentile: pct }), summary), `${SITE.name} #${runNumber}`));
   if (redSummary) {
@@ -1405,8 +1422,10 @@ function todayPlayed() {
 
 /** Adds the rarest secret road found to share text, e.g. "⭐ Found a rare answer (est. 1 in 210)". */
 function withOdds(text, summary) {
-  const best = Math.max(0, ...(summary?.answers || []).filter((a) => a.road === 'secret').map((a) => a.odds || 0));
-  return best && text ? `${text}\n⭐ Found a rare answer (est. ${formatOdds(best)})` : text;
+  const rarest = (summary?.answers || []).filter((a) => a.road === 'secret' && a.odds).sort((a, b) => b.odds - a.odds)[0];
+  const best = rarest?.odds || 0;
+  const real = rarest?.real;
+  return best && text ? `${text}\n⭐ Found a rare answer (${real ? '' : 'est. '}${formatOdds(best)})` : text;
 }
 
 /** The player's plate, from what this browser remembers. */
@@ -1424,11 +1443,54 @@ function plateBlockHTML() {
   </div>`;
 }
 
-async function editPlate({ first = false } = {}) {
+/** 1st, 2nd, 3rd, 11th, 1,204th. */
+function ordinal(n) {
+  const end = { one: 'st', two: 'nd', few: 'rd' }[new Intl.PluralRules('en-GB', { type: 'ordinal' }).select(n)] || 'th';
+  return `${n.toLocaleString('en-GB')}${end}`;
+}
+
+/** One quick question after today's game. The answers tell us what the real top three are. */
+function mountThought(host, thought) {
+  if (!host || host.dataset.done || !thought) return;
+  if (host.dataset.id === thought.id) return; // leave a half-typed word alone
+  host.dataset.id = thought.id;
+  host.innerHTML = `<form class="r-panel r-thought">
+      <h2 class="r-h"><label for="r-thought-in">Quick question: ${esc(thought.prompt)}</label></h2>
+      <p class="r-sub">Type the first thing you think of. It helps us pick the top 3 answers and doesn't change your score.</p>
+      <div class="r-thought__row">
+        <input class="name-sheet__input" id="r-thought-in" type="text" maxlength="80" autocomplete="off" spellcheck="false" required>
+        <button class="btn btn--quiet" type="submit"><span>Send</span></button>
+      </div>
+      <p class="name-sheet__msg is-bad" role="alert"></p>
+    </form>`;
+  host.querySelector('form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const input = host.querySelector('input').value.trim();
+    if (!input) return;
+    const send = host.querySelector('button');
+    send.disabled = true;
+    try { await sendThought(thought.id, input); } catch (err) { send.disabled = false; host.querySelector('.is-bad').textContent = err.message; return; }
+    host.dataset.done = '1';
+    host.innerHTML = '<p class="r-panel r-thought" tabindex="-1">Thanks! That helps.</p>';
+    host.firstElementChild.focus({ preventScroll: true });
+    announce('Thanks! That helps.');
+  });
+}
+
+/** The leaderboard on the results, once there is one. */
+let scoresOnPage = null;
+
+async function editPlate({ first = false, sync = true } = {}) {
   const name = await openNameSheet(store, { current: safeCall(() => store.getUsername(), '') || '', first });
   const block = el.results.querySelector('.r-plate');
   if (block) block.outerHTML = plateBlockHTML();
   if (name) announce(`Name saved: ${name}.`);
+  // A name that's on the leaderboard changes there too. One that can't be used there leaves the old one up.
+  if (name && sync && scoresOnPage) {
+    if (scoresOnPage.current()?.you.plate) { try { await showPlate(name); } catch (e) { announce(e.message); } }
+    await scoresOnPage.reload();
+  }
+  return name;
 }
 el.results.addEventListener('click', (e) => {
   if (e.target.closest('[data-plate-edit]')) editPlate();
