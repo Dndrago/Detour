@@ -1,15 +1,15 @@
 /* Previews of each way to play. Sizes are in cqw, so one drawing works on a sign and in the big preview. */
 .scene {
   container-type: size; position: relative; overflow: hidden; aspect-ratio: 4 / 3; min-height: 0;
-  border-radius: 12px; background: linear-gradient(to bottom, #1B2150, #262D68);
+  border-radius: 20px; background: linear-gradient(to bottom, #0F1130, #232656);
   font-family: var(--font-display); font-weight: 800; line-height: 1.05; color: var(--white); --t: 220ms;
 }
 .scene p, .scene ol { margin: 0; }
 .scene > * { position: absolute; }
 .sc-ask { left: 6cqw; right: 6cqw; top: 6cqh; font-size: 7.4cqw; letter-spacing: -0.02em; }
-.sc-sign { display: grid; place-items: center; padding-top: 0.12em; border-radius: 2.4cqw; background: #39418A; font-size: 6.2cqw; box-shadow: inset 0 0 0 0.6cqw #39418A, inset 0 0 0 1.1cqw rgba(255, 255, 255, 0.85); transition: background var(--t), opacity var(--t), transform var(--t) var(--ease-out); }
+.sc-sign { display: grid; place-items: center; border-radius: 2.4cqw; background: #39418A; font-size: 6.2cqw; transition: background var(--t), opacity var(--t), transform var(--t) var(--ease-out); }
 .sc-stars { display: inline-flex; align-items: center; gap: 0.15em; color: var(--amber); }
-.sc-stars svg { width: 0.95em; height: 0.95em; margin-top: -0.15em; }
+.sc-stars svg { width: 0.95em; height: 0.95em; }
 .sc-small { color: var(--white-soft); font-family: var(--font-text); font-weight: 500; }
 
 /* A truck, seen from the front */
@@ -25,10 +25,10 @@
 .scene--exit[data-step="3"] .is-bad { background: var(--red); transform: scale(1.12); }
 .sc-choice { inset: 0; padding: 6cqw; display: grid; grid-template-rows: 1.7fr 1fr; gap: 3cqw; background: #1B2150; opacity: 0; transition: opacity var(--t); }
 .scene--exit[data-step="2"] .sc-choice { opacity: 1; }
-.sc-exit { border-radius: 3cqw; background: #1E5FB0; box-shadow: inset 0 0 0 0.6cqw #1E5FB0, inset 0 0 0 1.2cqw #fff; display: grid; place-content: center; justify-items: center; gap: 1cqw; font-size: 11cqw; letter-spacing: -0.03em; padding-top: 0.1em; }
+.sc-exit { border-radius: 3cqw; background: #1E5FB0;  display: grid; place-content: center; justify-items: center; gap: 1cqw; font-size: 11cqw; letter-spacing: -0.03em; }
 .sc-exit b { display: inline-flex; gap: 0.3em; font-size: 7cqw; }
-.sc-on { border-radius: 3cqw; display: grid; place-items: center; background: var(--asphalt); font-size: 8cqw; padding-top: 0.1em; }
-.sc-gone { inset: 0; display: grid; place-items: center; font-size: 26cqw; letter-spacing: -0.05em; padding-top: 0.12em; background: rgba(139, 20, 32, 0.9); opacity: 0; }
+.sc-on { border-radius: 3cqw; display: grid; place-items: center; background: var(--asphalt); font-size: 8cqw; }
+.sc-gone { inset: 0; display: grid; place-items: center; font-size: 26cqw; letter-spacing: -0.05em; background: rgba(139, 20, 32, 0.9); opacity: 0; }
 .scene--exit[data-step="3"] .sc-gone { opacity: 1; transition: opacity 120ms 750ms; }
 
 /* Endless */
@@ -68,11 +68,11 @@
 
 /* Flat Tyre */
 .sc-lost { left: 6cqw; top: 25cqh; display: flex; gap: 3cqw; }
-.sc-lost span { width: 17cqw; height: 17cqw; display: grid; place-items: center; border-radius: 2.4cqw; background: var(--asphalt); font-size: 11cqw; padding-top: 0.12em; color: #7a80a6; text-decoration: line-through; text-decoration-color: var(--red); text-decoration-thickness: 1.4cqw; }
+.sc-lost span { width: 17cqw; height: 17cqw; display: grid; place-items: center; border-radius: 2.4cqw; background: var(--asphalt); font-size: 11cqw; color: #7a80a6; text-decoration: line-through; text-decoration-color: var(--red); text-decoration-thickness: 1.4cqw; }
 .scene--flat[data-step="0"] .sc-lost span { animation: sc-burst 300ms var(--ease-out) backwards; }
 .scene--flat[data-step="0"] .sc-lost span:nth-child(2) { animation-delay: 420ms; } .scene--flat[data-step="0"] .sc-lost span:nth-child(3) { animation-delay: 840ms; }
 @keyframes sc-burst { 0% { transform: scale(1.5) rotate(9deg); opacity: 0; } }
-.sc-word { left: 6cqw; right: 6cqw; bottom: 7cqh; height: 34cqh; display: flex; align-items: center; justify-content: center; gap: 0.04em; border-radius: 3cqw; background: var(--asphalt); font-size: 24cqw; letter-spacing: -0.02em; opacity: 0; padding-top: 0.05em; }
+.sc-word { left: 6cqw; right: 6cqw; bottom: 7cqh; height: 34cqh; display: flex; align-items: center; justify-content: center; gap: 0.04em; border-radius: 3cqw; background: var(--asphalt); font-size: 24cqw; letter-spacing: -0.02em; opacity: 0; }
 .sc-word i { font-style: normal; } .sc-word .x { color: var(--red); }
 .scene--flat[data-step="0"] .sc-word--a { opacity: 1; } .scene--flat[data-step="0"] .sc-word--a i { opacity: 0; }
 .scene--flat[data-step="1"] .sc-word--a { opacity: 1; animation: sc-shake 260ms 300ms; }
@@ -104,7 +104,7 @@
 
 /* Past runs */
 .sc-days { inset: 0; }
-.sc-days span { position: absolute; left: 50%; bottom: 14cqh; width: 78cqw; height: 34cqh; margin-left: -39cqw; display: grid; place-items: center; border-radius: 3cqw; background: #2A6E74; box-shadow: inset 0 0 0 0.6cqw #2A6E74, inset 0 0 0 1.2cqw #fff; font-size: 10cqw; letter-spacing: -0.03em; padding-top: 0.12em; transition: transform 420ms var(--ease-out), opacity 300ms; }
+.sc-days span { position: absolute; left: 50%; bottom: 14cqh; width: 78cqw; height: 34cqh; margin-left: -39cqw; display: grid; place-items: center; border-radius: 3cqw; background: #2A6E74;  font-size: 10cqw; letter-spacing: -0.03em; transition: transform 420ms var(--ease-out), opacity 300ms; }
 .sc-days span:nth-child(2) { transform: translateY(-20cqh) scale(0.76); opacity: 0.65; }
 .sc-days span:nth-child(3) { transform: translateY(-36cqh) scale(0.56); opacity: 0.35; }
 .scene--past[data-step="1"] span:nth-child(1), .scene--past[data-step="2"] span:nth-child(-n + 2) { transform: translateY(60cqh) scale(1.3); opacity: 0; }

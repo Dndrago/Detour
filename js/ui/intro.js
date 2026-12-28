@@ -24,7 +24,7 @@ export async function showIntro(stage, { hold = false } = {}) {
   root.setAttribute('role', 'dialog');
   root.setAttribute('aria-modal', 'true');
   root.setAttribute('aria-label', 'Intro');
-  root.innerHTML = `<div class="intro__title" aria-hidden="true"><span>${SITE.name}</span></div><button class="intro__skip" type="button">Skip</button>`;
+  root.innerHTML = `<div class="intro__title" aria-hidden="true"><img src="${SITE.logo}" alt=""></div><button class="intro__skip" type="button">Skip</button>`;
   document.body.append(root);
   document.body.classList.add('is-intro');
   const { playIntro } = await import('../drive/intro.js');

@@ -1,4 +1,4 @@
-// Top bar (wordmark, Streak, How to play, Settings) and its three dialogs.
+// Top bar (the logo, Streak, How to play, Settings) and its three dialogs.
 import { icons } from './icons.js';
 import { setSoundEnabled, unlockOnFirstGesture, sound } from './sound.js';
 import { openCity } from './city.js';
@@ -45,12 +45,10 @@ export function mountChrome({ store, districts = [], homeHref = './', runNumber,
   const bar = document.createElement('header');
   bar.className = 'topbar';
   bar.innerHTML = `
-    <a class="wordmark" href="${homeHref}" aria-label="${esc(SITE.name)} home"><span class="wordmark__dot" aria-hidden="true"></span>${esc(SITE.name)}</a>
+    <a class="wordmark" href="${homeHref}" aria-label="${esc(SITE.name)} home"><img src="${SITE.logo}" alt="" width="1077" height="234"></a>
     <nav class="topbar__nav" aria-label="Game">
       <button class="topbar__btn" type="button" data-open="streak">${icons.streak}<span>Streak <span class="count num" data-streak>0</span></span></button>
-      <button class="topbar__btn" type="button" data-city>${icons.map}<span>Your collection</span></button>
       <button class="topbar__btn" type="button" data-open="howto">${icons.help}<span>How to play</span></button>
-      <button class="topbar__btn" type="button" data-mute aria-pressed="false"></button>
       <button class="topbar__btn" type="button" data-open="settings">${icons.settings}<span>Settings</span></button>
     </nav>`;
   document.body.prepend(bar);
@@ -94,7 +92,8 @@ export function mountChrome({ store, districts = [], homeHref = './', runNumber,
 
   const streak = dialog('streak', `
     <div class="sheet__head"><h2 id="streak-title">Your stats</h2>${closeBtn}</div>
-    <div data-s-games></div>`);
+    <div data-s-games></div>
+    <button class="btn btn--quiet sheet__more" type="button" data-city><span>Your collection</span></button>`);
 
   const dialogs = { howto, settings, streak };
 
@@ -125,7 +124,7 @@ export function mountChrome({ store, districts = [], homeHref = './', runNumber,
     });
   });
 
-  // Mute: a button in the top bar and one in the question screen, for anyone playing in class.
+  // Mute: a button on the question screen, for anyone playing in class, and the switch in Settings.
   function syncMute() {
     const on = (safeCall(() => store.getSettings(), {}) || {}).sound !== false;
     document.querySelectorAll('[data-mute]').forEach((b) => {

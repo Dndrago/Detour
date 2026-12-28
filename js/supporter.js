@@ -48,7 +48,7 @@ const donateHTML = () => (shop.tips ? `<div class="donate"><p class="soft">Or gi
 function offer() {
   box.innerHTML = `
     <section class="supporter-grid">
-      <div>
+      <div class="card card--list">
         <h2>What you get</h2>
         <dl class="gets">${GETS.map(([t, d]) => `<div><dt>${t}</dt><dd>${d}</dd></div>`).join('')}</dl>
         <p class="soft">None of this changes your daily score.</p>

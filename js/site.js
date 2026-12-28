@@ -5,6 +5,8 @@ export const SITE = Object.freeze({
   name: 'Swerved',
   /** The single letter on the licence plate's band. */
   mark: 'S',
+  /** The logo, for the top bar, the home page and the opening. It spells the name, so it changes with it. */
+  logo: './img/logo.svg',
   /** The first day of the site, as YYYY-MM-DD. Daily game #1, weekly sets and new modes all count from it. */
   launchDate: '2026-12-27',
 

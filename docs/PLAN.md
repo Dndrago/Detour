@@ -423,3 +423,12 @@ Approved on 28 December 2026. `js/drive/moments.js`. Every other answer stays qu
 - Rare answers: the road lifts off the bridge while the odds run up ("1 in 10" to, say, "1 in 370"), then puts you down past the traffic. They're called secret roads again everywhere on screen.
 - Places 4 to 10 are our best guess, from the order each list is written in. The server sends a place only for the top 10. The sign says "est." except for the top 3 and "Just outside top 3".
 - Only sounds already in the game are used. With reduced motion the sign just says the place or the odds.
+
+## Update 15: the website theme (2026-12-28)
+
+- The dark night city is behind every page. No flat colour backgrounds. Soft colour is only a small accent: a mode's name or a small heading.
+- The logo's shapes set the rest: Rubik for headings and buttons, rounded panels, orange pill buttons, yellow for you, stars and the timer. Colours and shapes are in `css/tokens.css`.
+- Fewer things on screen. The top bar has the logo, Streak, How to play and Settings. A question shows its number, your stars and mute.
+- `js/ui/typing.js`: letters drop in as you type. The logo's eyes sit on the box only in Lying Sat Nav and Set the Trap. They follow the typing and never react to whether an answer is good.
+- `js/ui/road.js`: a finished game draws its road. Closer to the top 3 bends harder, a secret road is white, and a top 3 answer is the red sign at the end. Each weekday has its own soft colour. "Share your road" sends a picture with no answers in it.
+- `/roads` is "Game modes": one card per mode over the road.

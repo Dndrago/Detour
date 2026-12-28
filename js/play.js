@@ -12,6 +12,7 @@ import { createStore } from './game/storage.js';
 import { shareText } from './game/share.js';
 import { estimatePercentile } from './game/percentile.js';
 import { mountChrome, safeCall, esc, playedRuns } from './ui/chrome.js';
+import { mountTyping } from './ui/typing.js';
 import { createFallbackWorld } from './ui/fallback.js';
 import { prefersReducedMotion, wait } from './ui/motion.js';
 import { announce } from './ui/announce.js';
@@ -19,15 +20,15 @@ import { sound, bonk, startHum, stopHum, scareQuiet, scareHit } from './ui/sound
 import { splitRoads, climb, crashFx, jumpscare } from './ui/reveal.js';
 import { endReason, shouldScare } from './game/taunts.js';
 import { startCountdown } from './ui/countdown.js';
-import { roadLegendHTML } from './ui/route.js';
-import { crowdHTML, wireCrowd, boardHTML, wireBoard, historyOf, historyHTML, whenSeen } from './ui/results.js';
+import { dayOf, roadHTML, roadPicture } from './ui/road.js';
+import { crowdHTML, wireCrowd, boardHTML, wireBoard, questionsOf, historyOf, historyHTML, whenSeen } from './ui/results.js';
 import { mountScores } from './ui/scores.js';
 import { icons, roadIcons, ROAD_COPY, sized } from './ui/icons.js';
 import { isBrandNew } from './ui/intro.js';
 import { plateFor, plateShareLine } from './game/plate.js';
 import { plateHTML, openNameSheet } from './ui/plate.js';
 import { carColor } from './ui/city.js';
-import { modeById, modeState, signFor } from './game/modes.js';
+import { modeById, modeState, softFor } from './game/modes.js';
 import { earnedBy, CARS, BADGES } from './game/unlocks.js';
 import { setupAds, mountResultsAd, gameBreak } from './ui/ads.js';
 import { mountLegal } from './ui/legal.js';
@@ -63,7 +64,6 @@ const ENDLESS_KINDS = {
   rush: { name: 'Rush Hour', line: 'The top 5 answers are banned and you get less time.' },
 };
 let kind = ENDLESS_KINDS[params.get('kind')] ? params.get('kind') : 'normal';
-const secretTotal = CATALOG.reduce((n, q) => n + q.roads, 0);
 const pastName = () => (warmUp ? 'Warm-up' : playNumber === runNumber - 1 ? "Yesterday's game" : `Game #${playNumber}`);
 const modeTitle = () => (isGame ? game.title : endless ? 'Endless' : redemption ? 'Extra try' : beyond ? `Beyond the City #${playNumber}` : past ? pastName() : "Today's game");
 
@@ -72,8 +72,8 @@ let chrome = { refresh() {} };
 const savedDaily = () => state?.daily?.summary || null;
 const redemptionOpen = () => !!state?.redemption?.open;
 
-/* The page wears its game's sign colours. */
-{ const t = signFor(MODE, params.get('kind')); document.documentElement.style.setProperty('--th', t.sign); document.documentElement.style.setProperty('--th-ink', t.ink); }
+/* The page wears its game's soft colour. */
+document.documentElement.style.setProperty('--th', softFor(MODE, params.get('kind')));
 
 /* ---------- Elements ---------- */
 const $ = (id) => document.getElementById(id);
@@ -94,6 +94,8 @@ const el = {
   escape: $('escape'), escapeRun: $('escape-run'), escapeGo: $('escape-go'),
   results: $('results'),
 };
+
+mountTyping({ input: el.input, well: el.well, eyes: ['satnav', 'trap'].includes(MODE), reduced: reducedMotion });
 
 let world = null;
 /** The 3D road. Without it, the questions are played on a plain screen. */
@@ -584,7 +586,6 @@ async function beginRun() {
   }
   stopRunUI();
   runCtx = { maxCrashes: 0, blockedTries: 0 };
-  newSecrets = 0;
   newBest = false;
   try {
     run = (await startRun(runRequest())).run;
@@ -937,18 +938,17 @@ async function escapeCity(summary) {
 }
 
 /* ---------- Save and results ---------- */
-let newSecrets = 0;
 let newBest = false;
 let newUnlocks = { cars: [], badges: [] };
 function saveSummary(summary) {
   if (game) {
-    newSecrets = safeCall(() => store.addSecrets(summary.secrets || []), 0) || 0;
+    safeCall(() => store.addSecrets(summary.secrets || []));
     memory.saveBest(MODE, game.score(run));
     return;
   }
   newUnlocks = safeCall(() => store.addUnlocks(earnedBy(summary, runCtx)), null) || { cars: [], badges: [] };
   // Secret roads count in every mode, even practice days; the daily result and streak only for today's real run.
-  newSecrets = safeCall(() => store.addSecrets(summary.secrets || []), 0) || 0;
+  safeCall(() => store.addSecrets(summary.secrets || []));
   if (endless) {
     const before = endlessBest;
     endlessBest = safeCall(() => store.saveEndlessBest(summary.safeCount, kind), Math.max(before, summary.safeCount)) || 0;
@@ -1058,8 +1058,6 @@ const starsSay = (s) => {
   const g = Number(s.goldStars) || 0;
   return `${n} ${n === 1 ? 'star' : 'stars'}${g ? `, ${g} of them gold` : ''}`;
 };
-// Saved summaries from before roads existed have no road list: treat every safe answer as a side street.
-const summaryRoads = (s) => (Array.isArray(s.roads) && s.roads.length === (s.safeCount || 0) ? s.roads : Array(s.safeCount || 0).fill('side'));
 
 /** The score, as big as the screen allows. */
 const bigScore = (summary) => `<h1 class="r-big" id="r-title" tabindex="-1" aria-label="${esc(headline(summary))}"><span class="r-big__n num" aria-hidden="true">${summary.safeCount ?? 0}</span><span class="r-big__of" aria-hidden="true">out of ${TOTAL}</span></h1>`;
@@ -1072,27 +1070,8 @@ function boardFor(view, { extra = null, foot = '', first = 0 } = {}) {
   return { html: boardHTML(sets, { banned, foot }), wire: () => wireBoard($('r-board-top'), sets, { total, banned, reduced: reducedMotion, first }) };
 }
 
-/** "Secret roads found: X of N", counting only the pool this screen is about. */
-function secretsHTML() {
-  const ids = new Set(CATALOG.map((q) => q.id));
-  const found = (safeCall(() => store.secretsFound(), []) || []).filter((k) => ids.has(String(k).split(':')[0])).length;
-  const pct = secretTotal ? Math.min(100, (found / secretTotal) * 100) : 0;
-  const note = newSecrets
-    ? `${newSecrets === 1 ? 'You found a new one!' : `You found ${newSecrets} new ones!`}`
-    : 'Every question has one or two.';
-  return `<section class="r-panel r-secrets" aria-labelledby="r-sec-h">
-    <span class="r-secrets__ico road--secret" aria-hidden="true"><span class="road-ico">${roadIcons.secret}</span></span>
-    <div class="r-secrets__body">
-      <h2 class="r-h" id="r-sec-h">Secret roads found: <span class="num">${found}</span> of <span class="num">${secretTotal}</span></h2>
-      <div class="r-secrets__meter" aria-hidden="true"><span style="width:${pct.toFixed(1)}%"></span></div>
-      <p class="r-sub">${note}</p>
-      <button class="link-btn" type="button" data-city="map">See your map</button>
-    </div>
-  </section>`;
-}
-
 /** Every other way to play lives behind this one link. */
-const moreLink = (id = 'r-more') => `<a class="btn btn--quiet" id="${id}" href="/roads"><span>More game modes</span></a>`;
+const moreLink = (id = 'r-more') => `<a class="btn btn--quiet" id="${id}" href="/roads"><span>All game modes</span></a>`;
 
 /** "Redemption: 6 out of 10, 3★" */
 function redemptionLine(r) {
@@ -1133,7 +1112,8 @@ function showResults(view, { justPlayed = false, redemptionView = null, justRede
   const safeCount = summary.safeCount ?? 0;
   const dObj = summary.district ? districtObj(summary.district) : districtObj(districtFor(safeCount));
   const status = summary.status || 'gridlocked';
-  const roads = summaryRoads(summary);
+  const day = dayOf(runNumber);
+  const list = questionsOf(view);
   const board = boardFor(view, { extra: red?.summary && !red.caught?.hidden ? red : null, foot: offer ? redemptionOfferHTML() : '', first: justRedeemed && red?.summary && !red.caught?.hidden ? 1 : 0 });
   const history = historyOf(safeCall(() => store.getProfile(), null), safeCall(() => store.streak(runNumber), 0) || 0);
   let pct = safeCall(() => estimatePercentile(summary), 1);
@@ -1142,33 +1122,32 @@ function showResults(view, { justPlayed = false, redemptionView = null, justRede
 
   const streakNow = safeCall(() => store.streak(runNumber), 0) || 0;
   el.results.innerHTML = `
-    <section class="r-panel r-head" aria-labelledby="r-title">
-      <p class="r-run">Game <strong class="num">#${runNumber}</strong>${justPlayed || justRedeemed ? '' : ', already played today'}</p>
-      ${bigScore(summary)}${takeReason()}
-      ${roadLegendHTML(roads)}
-      ${redSummary ? redemptionResultHTML(redSummary, { isNew: justRedeemed }) : ''}
-      <div class="r-beat">
-        <p class="r-beat__line">You beat <strong class="num" id="r-pct">0%</strong> of players <span class="r-beat__note" id="r-pct-note">(estimated)</span></p>
-        ${crowdHTML()}
-        <p class="r-beat__key">Each car is 1% of players.<span id="r-est-note"> It's a guess until more people have played.</span></p>
+    <section class="r-panel r-head" aria-labelledby="r-title" style="--th:${day.colour}">
+      <div class="r-head__say">
+        <p class="r-run">${day.name}'s game</p>
+        ${bigScore(summary)}${takeReason()}
+        ${redSummary ? redemptionResultHTML(redSummary, { isNew: justRedeemed }) : ''}
+        <div class="r-actions">
+          <button class="btn" type="button" id="r-share">${sized(icons.share, 20)}<span>Share your road</span></button>
+          <span class="r-copied" id="r-copied" role="status" aria-live="polite"></span>
+        </div>
       </div>
-      <div class="r-actions">
-        <button class="btn" type="button" id="r-share">${sized(icons.share, 20)}<span>Share</span></button>
-        <span class="r-copied" id="r-copied" role="status" aria-live="polite"></span>
-      </div>
+      ${roadHTML(list, { colour: day.colour, label: `Your road. ${starsSay(summary)}` })}
     </section>
 
     ${board.html}
 
+    <section class="r-panel r-beat" aria-label="How you compare">
+        <p class="r-beat__line">You beat <strong class="num" id="r-pct">0%</strong> of players <span class="r-beat__note" id="r-pct-note">(estimated)</span></p>
+        ${crowdHTML()}
+        <p class="r-beat__key">Each car is 1% of players.<span id="r-est-note"> It's a guess until more people have played.</span></p>
+    </section>
+
     ${history ? historyHTML(history, safeCount) : ''}
 
-    <div class="r-grid">
-      <div id="r-compare"></div>
-      <div class="r-side"><div id="r-board"></div>${plateBlockHTML()}</div>
-    </div>
+    <div class="r-side"><div id="r-board"></div>${plateBlockHTML()}</div>
 
     ${unlocksHTML()}
-    ${secretsHTML()}
 
     <div id="r-thought"></div>
 
@@ -1198,7 +1177,7 @@ function showResults(view, { justPlayed = false, redemptionView = null, justRede
     if (t) t.textContent = 'Your new game is ready. Refresh to play.';
   });
   scoresOnPage = mountScores({
-    compare: $('r-compare'), board: $('r-board'), districts: DISTRICTS, youId: dObj.id, title: "Everyone's scores",
+    board: $('r-board'), districts: DISTRICTS, youId: dObj.id, title: "Everyone's scores",
     name: () => safeCall(() => store.getUsername(), null),
     pickName: () => editPlate({ sync: false }),
     onScores: ({ you, thought }) => {
@@ -1212,7 +1191,10 @@ function showResults(view, { justPlayed = false, redemptionView = null, justRede
       mountThought($('r-thought'), thought);
     },
   });
-  $('r-share').addEventListener('click', () => share(withOdds(shareText({ runNumber, summary, streak: streakNow, percentile: pct }), summary), `${SITE.name} #${runNumber}`));
+  // Made ready now, because a phone only opens its share box straight after a tap.
+  let picture = null;
+  roadPicture(list, { colour: day.colour, title: `${day.name}'s game`, score: `${safeCount} of ${TOTAL}` }).then((p) => { picture = p; }, () => { /* the words are shared without it */ });
+  $('r-share').addEventListener('click', () => share(withOdds(shareText({ runNumber, summary, streak: streakNow, percentile: pct }), summary), `${SITE.name} #${runNumber}`, 'r-copied', picture));
   if (redSummary) {
     $('r-red-share').addEventListener('click', () => share(withOdds(shareText({ runNumber, summary: { ...redSummary, mode: 'redemption' } }), redSummary), `${SITE.name} #${runNumber}, extra try`, 'r-red-copied'));
   }
@@ -1246,7 +1228,7 @@ function showResults(view, { justPlayed = false, redemptionView = null, justRede
 /** Things further down the page wait to move until they're on screen. */
 function livenResults() {
   if (reducedMotion) return;
-  el.results.querySelectorAll('.r-you, .r-secrets, .r-unlocks').forEach((x) => { x.classList.add('will-move'); whenSeen(x, () => x.classList.add('is-moving'), 0.3); });
+  el.results.querySelectorAll('.r-you, .r-unlocks').forEach((x) => { x.classList.add('will-move'); whenSeen(x, () => x.classList.add('is-moving'), 0.3); });
 }
 
 /** Results for runs that don't count: earlier days, the warm-up, and Beyond the City. */
@@ -1257,7 +1239,6 @@ function showSideResults(view, { justPlayed = false } = {}) {
   const { status } = summary;
   const safeCount = summary.safeCount ?? 0;
   const dObj = districtObj(districtOf(safeCount));
-  const roads = summaryRoads(summary);
   W((w) => w.setDim(false));
   W((w) => w.goToDistrict(districtIndex(dObj), { instant: !justPlayed }));
   const board = boardFor(view);
@@ -1270,21 +1251,22 @@ function showSideResults(view, { justPlayed = false } = {}) {
   const shareTitle = warmUp ? `${SITE.name} warm-up` : `${SITE.name} #${playNumber}`;
   el.results.innerHTML = `
     <section class="r-panel r-head" aria-labelledby="r-title">
+      <div class="r-head__say">
       <p class="r-run">${name}</p>
       ${bigScore(summary)}${takeReason()}
-      ${roadLegendHTML(roads)}
       <div class="r-actions">
         ${left ? '<button class="btn" type="button" id="r-again"><span>Try again</span></button>' : ''}
         <button class="btn btn--quiet" type="button" id="r-share">${sized(icons.share, 20)}<span>Share</span></button>
         <span class="r-copied" id="r-copied" role="status" aria-live="polite"></span>
       </div>
       <p class="r-est-note">${note}</p>
+      </div>
+      ${roadHTML(questionsOf(view), { colour: 'var(--th)', label: `Your road. ${starsSay(summary)}` })}
     </section>
 
     ${board.html}
 
     ${unlocksHTML()}
-    ${beyond ? '' : secretsHTML()}
 
     ${nextPanelHTML()}
     <div id="r-ad"></div>
@@ -1321,27 +1303,27 @@ function showEndlessResults(view) {
   stopRunUI();
   document.body.classList.remove('is-gridlock');
   const { summary } = view;
-  const roads = summaryRoads(summary);
     const board = boardFor(view);
   W((w) => w.setDim(false));
   el.results.innerHTML = `
     <section class="r-panel r-head" aria-labelledby="r-title">
+      <div class="r-head__say">
       <p class="r-run">${kind === 'normal' ? 'Endless' : `Endless, ${ENDLESS_KINDS[kind].name.toLowerCase()}`}${newBest ? ' <span class="r-best-badge">New best</span>' : ''}</p>
       <h1 class="r-big" id="r-title" tabindex="-1" aria-label="${esc(endlessHeadline(summary))}"><span class="r-big__n num" aria-hidden="true">${summary.safeCount || 0}</span><span class="r-big__of" aria-hidden="true">in a row</span></h1>${takeReason()}
       <p class="r-rank">Your best: <strong class="num">${endlessBest}</strong> in a row</p>
-      ${roadLegendHTML(roads)}
       <div class="r-actions">
         <button class="btn" type="button" id="r-again"><span>Play again</span></button>
         <button class="btn btn--quiet" type="button" id="r-share">${sized(icons.share, 20)}<span>Share</span></button>
         <span class="r-copied" id="r-copied" role="status" aria-live="polite"></span>
       </div>
       <p class="r-est-note">This doesn't count for your streak or today's score.</p>
+      </div>
+      ${roadHTML(questionsOf(view).slice(-10), { colour: 'var(--th)', label: `Your road. ${starsSay(summary)}` })}
     </section>
 
     ${board.html}
 
     ${unlocksHTML()}
-    ${secretsHTML()}
 
     ${nextPanelHTML()}
     <div id="r-ad"></div>
@@ -1471,7 +1453,7 @@ el.results.addEventListener('click', (e) => {
   if (e.target.closest('[data-plate-edit]')) editPlate();
 });
 
-async function share(text, fallbackText, msgId = 'r-copied') {
+async function share(text, fallbackText, msgId = 'r-copied', picture = null) {
   text = text || fallbackText;
   const plateLine = plateShareLine(currentPlate());
   if (plateLine && text) text = `${text}\n${plateLine}`;
@@ -1479,7 +1461,8 @@ async function share(text, fallbackText, msgId = 'r-copied') {
   const url = new URL('./', location.href).href;
   try {
     if (navigator.share && matchMedia('(pointer: coarse)').matches) {
-      await navigator.share({ text: `${text}\n${url}` });
+      const files = picture ? [new File([picture], 'my-road.png', { type: 'image/png' })] : [];
+      await navigator.share({ text: `${text}\n${url}`, ...(files.length && navigator.canShare?.({ files }) ? { files } : {}) });
       return;
     }
   } catch (e) {

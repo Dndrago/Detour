@@ -1,12 +1,12 @@
 // Every road on the "More roads" page, in the order you drive past them.
 // `supporters` modes are for supporters only. The six in releases.js come out one at a time.
-// `sign` and `ink` are the colours of its road sign: its page, its card and the sign over the road all use them.
+// `soft` is its colour: only ever its name and small marks, never a whole background.
 // `steps` are the beats of its preview: how long each lasts (ms) and the caption in the full-size version.
 import { RELEASES, SUPPORTER_MODE, accessTo } from './releases.js';
 
 export const MODES = Object.freeze([
   {
-    id: 'exit', name: 'Take the Exit', who: 'solo', neon: '#6FC3FF', sign: '#1D5FB8', ink: '#FFFFFF',
+    id: 'exit', name: 'Take the Exit', who: 'solo', soft: '#6FC3FF',
     rule: "Pick one of 4 answers. If it's one of the 3 most popular, you lose all your stars.",
     href: '/play?mode=exit',
     steps: [
@@ -17,13 +17,13 @@ export const MODES = Object.freeze([
     ],
   },
   {
-    id: 'endless', name: 'Endless', who: 'solo', neon: '#FFC654', sign: '#F2811D', ink: '#1B1005',
+    id: 'endless', name: 'Endless', who: 'solo', soft: '#FFC654',
     rule: 'The questions keep coming until you\'re out.',
     href: '/play?mode=endless',
     steps: [{ ms: 800 }, { ms: 800 }, { ms: 800 }, { ms: 1300 }],
   },
   {
-    id: 'satnav', name: 'Lying Sat Nav', who: 'solo', neon: '#FF86CB', sign: '#B3287C', ink: '#FFFFFF',
+    id: 'satnav', name: 'Lying Sat Nav', who: 'solo', soft: '#FF86CB',
     rule: 'The sat nav gives you the answers, but one of them is a top 3 answer.',
     lose: 'You lose if you say a top 3 answer or run out of time.',
     href: '/play?mode=satnav',
@@ -35,7 +35,7 @@ export const MODES = Object.freeze([
     ],
   },
   {
-    id: 'mirror', name: "Don't Look Back", who: 'solo', neon: '#FF6464', sign: '#14151D', ink: '#FFFFFF',
+    id: 'mirror', name: "Don't Look Back", who: 'solo', soft: '#FF8F8F',
     rule: 'As the timer goes down, the truck gets closer. The timer never resets.',
     lose: 'You lose if it reaches you or you say a top 3 answer.',
     href: '/play?mode=mirror',
@@ -47,7 +47,7 @@ export const MODES = Object.freeze([
     ],
   },
   {
-    id: 'flat', name: 'Flat Tyre', who: 'solo', neon: '#FF9F57', sign: '#F1F2F6', ink: '#14161F',
+    id: 'flat', name: 'Flat Tyre', who: 'solo', soft: '#FF9F57',
     rule: "Every question, there's one more letter you can't use.",
     lose: 'You lose if you say a top 3 answer or run out of time.',
     href: '/play?mode=flat',
@@ -58,7 +58,7 @@ export const MODES = Object.freeze([
     ],
   },
   {
-    id: 'rush', name: 'Rush Hour', who: 'solo', supporters: true, neon: '#F6E267', sign: '#E4D436', ink: '#1B1A05',
+    id: 'rush', name: 'Rush Hour', who: 'solo', supporters: true, soft: '#F6E267',
     rule: 'The top 5 answers are banned and you get less time.',
     href: '/play?mode=endless&kind=rush',
     steps: [
@@ -68,7 +68,7 @@ export const MODES = Object.freeze([
     ],
   },
   {
-    id: 'beyond', name: 'Beyond the City', who: 'solo', supporters: true, neon: '#C9B8FF', sign: '#4A39AE', ink: '#FFFFFF',
+    id: 'beyond', name: 'Beyond the City', who: 'solo', supporters: true, soft: '#C9B8FF',
     rule: '10 harder questions, with a new set every week.',
     href: null, // opens a list of drives
     steps: [
@@ -78,13 +78,13 @@ export const MODES = Object.freeze([
     ],
   },
   {
-    id: 'past', name: 'Past games', who: 'solo', neon: '#7FE3DA', sign: '#80491B', ink: '#FFFFFF',
+    id: 'past', name: 'Past games', who: 'solo', soft: '#7FE3DA',
     rule: "Play the questions from days you missed.",
     href: null, // opens a list of runs
     steps: [{ ms: 1300 }, { ms: 1300 }, { ms: 1500 }],
   },
   {
-    id: 'same', name: 'Same Road', who: 'friend', neon: '#8FF0A8', sign: '#0B7F86', ink: '#FFFFFF',
+    id: 'same', name: 'Same Road', who: 'friend', soft: '#8FF0A8',
     rule: 'You both have to pick the same answer without talking.',
     lose: 'You lose after 3 wrong goes.',
     href: '/play?mode=same',
@@ -96,7 +96,7 @@ export const MODES = Object.freeze([
     ],
   },
   {
-    id: 'trap', name: 'Set the Trap', who: 'friend', neon: '#FF7FA6', sign: '#6B2DB3', ink: '#FFFFFF',
+    id: 'trap', name: 'Set the Trap', who: 'friend', soft: '#FF7FA6',
     rule: "Your friend guesses what you'll say. If they're right, you lose.",
     lose: 'You also lose if you say a top 3 answer or run out of time.',
     href: '/play?mode=trap',
@@ -108,10 +108,8 @@ export const MODES = Object.freeze([
   },
 ]);
 
-/** Today's game: a yellow diversion sign. Extra tries are the same game again. */
-export const DAILY_SIGN = Object.freeze({ sign: '#F5B83D', ink: '#17130A' });
-/** The sign colours for a page's game. */
-export const signFor = (id, kind) => { const m = MODES.find((x) => x.id === (kind === 'rush' ? 'rush' : id === 'yesterday' ? 'past' : id)); return m ? { sign: m.sign, ink: m.ink } : DAILY_SIGN; };
+/** The soft colour for a page's game. Today's game is the logo's orange. */
+export const softFor = (id, kind) => MODES.find((x) => x.id === (kind === 'rush' ? 'rush' : id === 'yesterday' ? 'past' : id))?.soft || '#FFC48F';
 
 export const modeById = (id) => MODES.find((m) => m.id === id) || null;
 

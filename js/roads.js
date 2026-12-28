@@ -1,4 +1,4 @@
-// "More game modes": a night road you swipe along, one big sign per way to play.
+// "Game modes": one card at a time over the night road. Swiping changes the car's lane.
 import { getState } from './net.js';
 import { LAUNCH_DATE } from './data/catalog.js';
 import { runNumberOn } from './game/daily.js';
@@ -7,6 +7,7 @@ import { modesFor, modeById, modeState } from './game/modes.js';
 import { DISTRICTS } from './game/districts.js';
 import { createStore } from './game/storage.js';
 import { mountChrome, safeCall, esc } from './ui/chrome.js';
+import { loadRoad } from './ui/drive.js';
 import { sceneHTML, playScene } from './ui/scenes.js';
 import { carColor } from './ui/city.js';
 import { icons } from './ui/icons.js';
@@ -28,21 +29,21 @@ let shown = [];
 let at = -1;
 let stopScene = () => {};
 
-/* ---------- Signs ---------- */
+/* ---------- Cards ---------- */
 
-/** The one button on a sign. */
+/** The one button on a card. */
 function actionHTML(m, st) {
-  if (st === 'locked' || st === 'next') return `<button class="btn btn--sign" type="button" data-watch="${m.id}"><span>See how it plays</span></button>`;
-  if (st === 'free-set') return `<a class="btn btn--sign" href="${m.href}"><span>Play 10 free questions</span></a>`;
-  if (!m.href) return `<button class="btn btn--sign" type="button" data-pick="${m.id}"><span>${m.id === 'beyond' ? 'Pick a set' : 'Pick a game'}</span></button>`;
-  return `<a class="btn btn--sign" href="${m.href}"><span>Play</span></a>`;
+  if (st === 'locked' || st === 'next') return `<button class="btn" type="button" data-watch="${m.id}"><span>See how it plays</span></button>`;
+  if (st === 'free-set') return `<a class="btn" href="${m.href}"><span>Play 10 free questions</span></a>`;
+  if (!m.href) return `<button class="btn" type="button" data-pick="${m.id}"><span>${m.id === 'beyond' ? 'Pick a set' : 'Pick a game'}</span></button>`;
+  return `<a class="btn" href="${m.href}"><span>Play</span></a>`;
 }
 
 function signHTML(m) {
   const { state: st, days, early } = modeState(m, player());
   const locked = st === 'locked';
   const when = st === 'next' ? `Free ${inDays(days)}.` : st === 'free-set' ? 'Supporters get new questions every game.' : early && days ? `Free for everyone ${inDays(days)}.` : early ? 'For supporters.' : '';
-  return `<article class="nsign" data-mode="${m.id}" style="--neon:${m.neon};--th:${m.sign};--th-ink:${m.ink}" aria-labelledby="n-${m.id}">
+  return `<article class="nsign" data-mode="${m.id}" style="--th:${m.soft}" aria-labelledby="n-${m.id}">
     <div class="nsign__board">
       <h2 class="nsign__name" id="n-${m.id}">${m.name}${locked ? `<span class="nsign__lock">${LOCK}<span class="sr-only">, for supporters</span></span>` : ''}</h2>
       ${sceneHTML(m.id)}
@@ -55,7 +56,7 @@ function signHTML(m) {
 
 const step = () => { const a = row.querySelectorAll('.nsign'); return a.length > 1 ? a[1].offsetLeft - a[0].offsetLeft : row.clientWidth; };
 
-/** Lights one sign and leaves the rest dark. Only the lit one can be tabbed to. */
+/** Picks out one card and dims the rest. Only that one can be tabbed to. */
 function light(i, { quiet = false } = {}) {
   if (i === at) return;
   at = i;
@@ -66,7 +67,7 @@ function light(i, { quiet = false } = {}) {
   document.querySelector('[data-go="-1"]').disabled = i === 0;
   document.querySelector('[data-go="1"]').disabled = i === shown.length - 1;
   const m = shown[i];
-  document.documentElement.style.setProperty('--glow', m.id === 'flat' ? '#8C93B8' : m.id === 'mirror' ? '#7E1420' : m.sign);
+  steer();
   history.replaceState(null, '', `#${m.id}`);
   stopScene = playScene(signs[i].querySelector('.scene'), m, { reduced });
   if (!quiet) announce(`${m.name}. ${m.rule}`);
@@ -92,22 +93,21 @@ function draw(who, id = null) {
   go(index, false);
   light(index, { quiet: true });
   drive();
-  car.classList.remove('is-back'); // jumping here isn't reversing
 }
 
-/* ---------- Driving: the scenery follows the swipe ---------- */
+/* ---------- The road behind ---------- */
 
-const root = document.documentElement;
-const car = document.getElementById('car');
-let lastX = 0;
+let world = null;
+/** Each card along moves the car over a little. */
+function steer() { world?.setPointer?.(shown.length > 1 ? (at / (shown.length - 1)) * 1.4 - 0.7 : null); }
+loadRoad(document.getElementById('world'), { reduced, store, still: 2 }).then((w) => {
+  world = w;
+  w.setHeadColor?.(carColor((safeCall(() => store.getUnlocks(), null) || {}).car || 'light'));
+  steer();
+});
+
 let queued = false;
-function drive() {
-  const x = row.scrollLeft;
-  root.style.setProperty('--x', `${-x}px`);
-  if (Math.abs(x - lastX) > 3) { car.classList.toggle('is-back', x < lastX); lastX = x; }
-  const i = Math.max(0, Math.min(shown.length - 1, Math.round(x / step())));
-  light(i);
-}
+function drive() { light(Math.max(0, Math.min(shown.length - 1, Math.round(row.scrollLeft / step())))); }
 row.addEventListener('scroll', () => {
   if (queued) return;
   queued = true;
@@ -129,7 +129,7 @@ document.addEventListener('click', (e) => {
   else if (b.dataset.watch) watch(modeById(b.dataset.watch));
   else if (b.dataset.pick) pick(b.dataset.pick);
 });
-// A dark sign peeking in at the side is inert, so a tap on it lands on the row: drive that way.
+// A dim card peeking in at the side is inert, so a tap on it lands on the row: go that way.
 row.addEventListener('click', (e) => {
   if (e.target.closest('.is-lit')) return;
   const lit = row.querySelector('.is-lit')?.getBoundingClientRect();
@@ -169,7 +169,7 @@ function watch(m) {
       <p>${endLine(m)}</p>
       <div class="watch__acts"><a class="btn btn--quiet" href="/supporter"><span>What supporters get</span></a><button class="link-btn" type="button" data-again>Watch again</button></div>
     </div>`);
-  d.style.setProperty('--neon', m.neon);
+  d.style.setProperty('--th', m.soft);
   const say = d.querySelector('.watch__say');
   const end = d.querySelector('.watch__end');
   let stop = () => {};
@@ -210,7 +210,6 @@ function pick(id) {
 
 /* ---------- Start ---------- */
 
-car.style.setProperty('--beam', carColor((safeCall(() => store.getUnlocks(), null) || {}).car || 'light'));
 const wanted = modeById(location.hash.slice(1));
 const first = modesFor(player()).find((m) => m.id === wanted?.id) || modesFor(player()).find((m) => m.who === 'solo') || modesFor(player())[0];
 draw(first.who, first.id);

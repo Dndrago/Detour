@@ -1,39 +1,7 @@
-/* More roads: one big road sign at a time, beside a road you drive along by swiping. */
-:root { --glow: #1D5FB8; }
-.roads { --road-h: clamp(64px, 11svh, 104px); overflow: hidden; background: #10142F; }
+/* Game modes: one card at a time, over the same night road as the rest of the site. */
+.roads { overflow: hidden; }
 .roads .topbar { display: none; }
-
-/* ---------- The night ---------- */
-.night { position: fixed; inset: 0; overflow: hidden; background: linear-gradient(to bottom, #0E1230 0%, #1B2150 58%, #333A7C 86%); }
-/* The lit sign colours the air around it. */
-.night::after {
-  content: ""; position: absolute; inset: 0;
-  background: radial-gradient(70% 46% at 50% 46%, var(--glow), transparent 72%);
-  opacity: 0.55; transition: background 300ms linear;
-}
-.night span { position: absolute; }
-.night__far, .night__near { left: 0; right: 0; background-repeat: repeat-x; background-position-y: bottom; }
-.night__far {
-  bottom: calc(var(--road-h) - 2px); height: 150px; opacity: 0.9;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='620' height='150'%3E%3Cpath fill='%23232A5C' d='M0 150V92h34V60h40v44h26V38h36v70h30V74h52v40h22V52h30v-14h22v78h40V84h46v34h28V46h42v62h36V80h40v32h30V62h36v48h30v40z'/%3E%3C/svg%3E");
-  background-position-x: calc(var(--x, 0px) * 0.12);
-}
-.night__near {
-  bottom: calc(var(--road-h) - 2px); height: 78px;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='540' height='78'%3E%3Cpath fill='%23161A3E' d='M0 78V52c30-16 62-18 96-6 26-22 62-24 90-2 34-20 78-18 104 4 30-14 58-14 84 0 26-20 58-22 88-2 24-12 50-10 78 4v28z'/%3E%3C/svg%3E");
-  background-position-x: calc(var(--x, 0px) * 0.4);
-}
-.night__road { left: 0; right: 0; bottom: 0; height: var(--road-h); background: var(--asphalt); box-shadow: inset 0 3px 0 #2d3040; }
-.night__road::after {
-  content: ""; position: absolute; left: 0; right: 0; top: 52%; height: 4px;
-  background: repeating-linear-gradient(to right, rgba(238, 240, 246, 0.6) 0 34px, transparent 34px 70px);
-  background-size: 70px 100%; background-repeat: repeat-x; background-position-x: var(--x, 0px);
-}
-.night__car { left: 50%; bottom: calc(var(--road-h) * 0.56); width: 92px; margin-left: -46px; z-index: 1; }
-.night__car svg { overflow: visible; transition: transform 160ms var(--ease-out); }
-.night__car.is-back svg { transform: scaleX(-1); }
-.night__car .lamp { fill: var(--beam, #fff); }
-.night__car .beam { fill: var(--beam, #fff); opacity: 0.16; }
+.roads .world-host::after { content: ""; position: absolute; inset: 0; background: rgba(10, 11, 26, 0.5); }
 
 /* ---------- Page ---------- */
 .roads__main {
@@ -41,18 +9,17 @@
   display: grid; grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr);
   padding: var(--safe-top) 0 var(--safe-bottom);
 }
-.roads__top { display: grid; grid-template-columns: 48px 1fr 48px; align-items: center; padding: var(--s-3) var(--s-4) var(--s-2); }
+.roads__top { display: grid; grid-template-columns: 48px 1fr 48px; align-items: center; row-gap: var(--s-3); padding: var(--s-3) var(--s-4) 0; }
 .roads__back { width: 48px; height: 48px; display: grid; place-items: center; margin-left: -8px; }
 .roads__back svg { width: 26px; height: 26px; }
-/* Two lanes with a dashed line between them. */
-.lanes { justify-self: center; display: flex; }
+.roads__title { text-align: center; font-size: 1.4rem; }
+.lanes { grid-column: 1 / -1; justify-self: center; display: flex; padding: 4px; border-radius: 999px; background: rgba(var(--ground), 0.86); }
 .lanes[hidden] { display: none; }
 .lanes__tab {
-  min-height: 48px; padding: 0 var(--s-5); border: 0; background: none; cursor: pointer;
-  color: var(--white-soft); font-family: var(--font-display); font-weight: 700; font-size: var(--t-md); line-height: 1;
+  min-height: 44px; padding: 0 var(--s-5); border: 0; border-radius: 999px; background: none; cursor: pointer;
+  color: var(--white-soft); font-weight: 700; font-size: var(--t-sm); line-height: 1;
 }
-.lanes__tab + .lanes__tab { background: repeating-linear-gradient(to bottom, var(--line-strong) 0 6px, transparent 6px 12px) left center / 2px 30px no-repeat; }
-.lanes__tab[aria-selected="true"] { color: var(--white); text-decoration: underline; text-decoration-color: var(--amber); text-decoration-thickness: 3px; text-underline-offset: 8px; }
+.lanes__tab[aria-selected="true"] { background: var(--white); color: var(--orange-ink); }
 
 .row {
   --w: min(82vw, 400px);
@@ -64,46 +31,34 @@
 .row::-webkit-scrollbar { display: none; }
 .row:focus-visible { outline-offset: -4px; }
 
-/* ---------- A sign ---------- */
-.nsign { flex: none; width: var(--w); scroll-snap-align: center; scroll-snap-stop: always; display: flex; flex-direction: column; justify-content: flex-end; }
-/* Posts run down to the verge. */
-.nsign::after {
-  content: ""; flex: 1 1 26px; min-height: 18px; max-height: 90px; margin: 0 21%;
-  border: solid #2B3166; border-width: 0 9px;
-}
-.nsign__board {
-  display: flex; flex-direction: column; min-height: 0;
-  padding: var(--s-5) var(--s-5) var(--s-5);
-  border-radius: 26px; background: color-mix(in srgb, var(--th) 13%, #12173A); color: var(--white);
-  box-shadow: inset 0 0 0 3px color-mix(in srgb, var(--th) 78%, #fff), var(--e3);
-  transition: filter 220ms linear;
-}
+/* ---------- A card ---------- */
+.nsign { flex: none; width: var(--w); scroll-snap-align: center; scroll-snap-stop: always; display: flex; flex-direction: column; justify-content: center; }
+.nsign__board { display: flex; flex-direction: column; min-height: 0; padding: var(--s-5); border-radius: 32px; background: #191B38; transition: opacity 220ms linear; }
 .nsign__name {
   display: flex; align-items: center; justify-content: space-between; gap: var(--s-3);
-  font-size: clamp(2.2rem, 1.5rem + 3.2vw, 2.8rem); letter-spacing: var(--track-display); line-height: 0.96; padding-top: 0.12em;
+  font-size: clamp(1.9rem, 1.3rem + 2.8vw, 2.4rem); letter-spacing: var(--track-display); line-height: 1; color: var(--th);
 }
-.nsign__lock { flex: none; width: 20px; color: var(--heart); margin-top: -0.2em; }
+.nsign__lock { flex: none; width: 20px; color: var(--heart); }
 .nsign__lock svg, .pick__lock svg { width: 100%; }
 .nsign .scene { margin-top: var(--s-4); flex: 0 1 auto; }
 .nsign__rule { margin-top: var(--s-4); line-height: 1.4; min-height: 2.8em; }
-.nsign__when { margin-top: var(--s-2); opacity: 0.85; font-size: var(--t-sm); }
+.nsign__when { margin-top: var(--s-2); color: var(--white-soft); font-size: var(--t-sm); }
 .nsign__act { margin-top: var(--s-4); min-height: 56px; display: grid; align-content: center; }
 .nsign__act .btn { width: 100%; }
 .nsign__soon { text-align: center; font-size: var(--t-sm); }
 .is-waiting .nsign__act { visibility: hidden; }
-/* Only the sign you've stopped at has its lights on. */
-.nsign:not(.is-lit) .nsign__board { filter: brightness(0.42) saturate(0.8); }
+.nsign:not(.is-lit) .nsign__board { opacity: 0.4; }
 
-/* ---------- Lamps: where you are along the road ---------- */
-.lamps { height: var(--road-h); display: flex; align-items: flex-end; justify-content: center; gap: var(--s-3); padding-bottom: 2px; }
+/* ---------- Dots: which card you're on ---------- */
+.lamps { display: flex; align-items: center; justify-content: center; gap: var(--s-3); padding: var(--s-2) 0 var(--s-3); }
 .lamps__list { display: flex; }
-.lamps__list button { width: 26px; height: 32px; display: grid; place-items: center; border: 0; background: none; cursor: pointer; padding: 0; }
-.lamps__list button::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: #596093; transition: transform 160ms var(--ease-out); }
-.lamps__list button[aria-current]::before { background: #fff; transform: scale(1.5); }
+.lamps__list button { width: 26px; height: 44px; display: grid; place-items: center; border: 0; background: none; cursor: pointer; padding: 0; }
+.lamps__list button::before { content: ""; width: 8px; height: 8px; border-radius: 999px; background: rgba(238, 240, 246, 0.4); transition: width 160ms var(--ease-out); }
+.lamps__list button[aria-current]::before { width: 22px; background: var(--amber); }
 .lamps__go { width: 48px; height: 48px; display: none; place-items: center; border: 0; background: none; cursor: pointer; }
 .lamps__go svg { width: 24px; height: 24px; }
 .lamps__go:disabled { opacity: 0.3; cursor: default; }
-@media (hover: hover) and (pointer: fine) { .lamps { align-items: center; padding-top: 34px; } .lamps__go { display: grid; } .lamps__list button { height: 48px; } }
+@media (hover: hover) and (pointer: fine) { .lamps__go { display: grid; } }
 
 /* Short phones: the picture gives way before the words do. */
 @media (max-height: 700px) {

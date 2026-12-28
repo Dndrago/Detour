@@ -5,7 +5,6 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>{{name}}: the daily word game. Don't say what everyone says.</title>
   <meta name="description" content="Answer 10 questions a day. Say a top 3 answer and you're out.">
-  <link rel="stylesheet" href="./css/scenes.css">
   <link rel="stylesheet" href="./css/home.css">
   <script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
   <script type="module" src="./js/home.js"></script>
@@ -16,118 +15,42 @@
   </div>
 
   <main id="main">
-    <!-- Stop 0: two halves. Today's game over the 3D city, and the newest game mode. js/home.js fills the second. -->
-    <section class="stop stop--arrival" data-stop="0" aria-labelledby="hero-title">
-      <div class="today">
-        <h1 class="today__mark roadsign" id="hero-title">{{name}}</h1>
-        <p class="today__pitch">Answer the question, but don't say one of the 3 most popular answers.</p>
-        <p class="today__line" id="today-line">10 questions a day. Hardly anyone gets all 10.</p>
-        <a class="btn btn--block" href="./play.html" data-cta><span data-cta-label>Play today's game</span></a>
+    <!-- The road, the question on its sign, and one button. -->
+    <section class="hero" data-stop aria-labelledby="hero-title">
+      <h1 class="hero__logo" id="hero-title"><img src="{{logo}}" alt="{{name}}" width="1077" height="234"></h1>
+      <div class="hero__foot">
+        <div class="hero__today">
+          <p class="hero__rule">Don't be too obvious</p>
+          <p class="hero__line" id="today-line">10 questions a day. Say a top 3 answer and you're out.</p>
+          <a class="btn hero__play" href="./play.html" data-cta><span data-cta-label>Play today's game</span></a>
+        </div>
+        <a class="newest" id="newest" href="/roads"></a>
       </div>
-      <section class="newest" id="newest" aria-label="Newest game mode"></section>
     </section>
 
-    <!-- Stop 1: Back Streets with a billboard. The rule, shown. -->
-    <section class="stop stop--rule theme-blue" data-stop="1" aria-labelledby="rule-title">
-      <div class="rule">
-        <div class="rule__copy">
-          <h2 class="rule__title roadsign" id="rule-title">How it works</h2>
-          <p class="rule__lede">Everyone gets the same question. Say one of the 3 most popular answers and you're out.</p>
-          <p class="rule__star"><span class="star-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 2.8l2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 16.6l-5.4 2.9 1.1-6.1-4.5-4.2 6.1-.8z" fill="currentColor"/></svg></span>Answers just outside the top 3 earn a star.</p>
+    <section class="stop" data-stop aria-labelledby="modes-title">
+      <div class="stop__in">
+        <h2 class="stop__title" id="modes-title">Game modes</h2>
+        <ul class="modes" id="modes"></ul>
+        <p class="modes__more"><a class="btn btn--quiet" href="/roads"><span>All game modes</span></a><span id="next-mode"></span></p>
+      </div>
+    </section>
+
+    <section class="stop stop--last" data-stop aria-labelledby="pass-title">
+      <div class="stop__in">
+        <h2 class="stop__title" id="pass-title">How you compare</h2>
+        <div class="pass">
+          <div id="board"></div>
+          <div id="compare"></div>
         </div>
-        <div class="billboard" id="billboard">
-          <div class="billboard__board">
-            <p class="billboard__q">Name a pizza topping</p>
-            <div class="billboard__well" aria-hidden="true">
-              <span class="billboard__typed" id="demo-typed"></span><span class="billboard__caret"></span>
-            </div>
-            <div class="billboard__result" id="demo-result" aria-live="polite"></div>
+        <section class="supporter-note" aria-labelledby="supporter-h">
+          <h2 class="supporter-note__title" id="supporter-h">Become a supporter</h2>
+          <p id="supporter-line">Play new modes a week early, with no ads. {{priceLabel}} once.</p>
+          <div class="supporter-note__acts">
+            <a class="btn btn--quiet btn--small" id="supporter-link" href="/supporter"><span>What supporters get</span></a>
           </div>
-          <div class="billboard__try" role="group" aria-label="Try an answer">
-            <span class="billboard__try-label">Try one:</span>
-            <button class="chip" type="button" data-try="Pepperoni">Pepperoni</button>
-            <button class="chip" type="button" data-try="Ham">Ham</button>
-            <button class="chip" type="button" data-try="Pineapple">Pineapple</button>
-            <button class="chip" type="button" data-try="Truffle honey">Truffle honey</button>
-          </div>
-          <div class="billboard__posts" aria-hidden="true"><span></span><span></span></div>
-        </div>
+        </section>
       </div>
-    </section>
-
-    <!-- Stop 2: The Overpass, high above the city. How a run works. -->
-    <section class="stop stop--how theme-orange" data-stop="2" aria-labelledby="how-title">
-      <div class="how__head">
-        <h2 class="how__title roadsign" id="how-title">The daily game</h2>
-        <div class="rail-nav" aria-hidden="false">
-          <button class="rail-nav__btn" type="button" data-rail="-1" aria-label="Previous"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-          <button class="rail-nav__btn" type="button" data-rail="1" aria-label="Next"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-        </div>
-      </div>
-      <ul class="rail" id="rail" tabindex="0" aria-label="How the daily game works. Use arrow keys to move.">
-        <li class="plate">
-          <div class="plate__art plate__art--ten" aria-hidden="true"><span>10</span></div>
-          <h3 class="plate__title">10 questions a day</h3>
-          <p class="plate__text">Everyone gets the same ones. They get harder as you go.</p>
-        </li>
-        <li class="plate">
-          <div class="plate__art plate__art--fuel" aria-hidden="true">
-            <div class="mini-gauge"><span></span></div>
-            <div class="mini-gauge__labels"><span>15s</span><span>10s</span></div>
-          </div>
-          <h3 class="plate__title">There's a timer</h3>
-          <p class="plate__text">You get 15 seconds a question at the start, and 10 by the end.</p>
-        </li>
-        <li class="plate">
-          <div class="plate__art plate__art--stuck" aria-hidden="true">
-            <span class="sign sign--banned"><span class="sign__word">Pepperoni</span><span class="sign__note">#1 answer</span></span>
-          </div>
-          <h3 class="plate__title">Say a top 3 answer and you're out</h3>
-          <p class="plate__text">If your answer isn't on our list, you can try another.</p>
-        </li>
-      </ul>
-    </section>
-
-    <!-- Stop 3: The Tunnels. The peak. Almost no text. -->
-    <section class="stop stop--tunnels" data-stop="3" aria-labelledby="tunnels-title">
-      <div class="tunnels">
-        <h2 class="tunnels__line" id="tunnels-title">
-          <span class="tunnels__a">Everyone says the same thing.</span>
-          <span class="tunnels__b">Say something else.</span>
-        </h2>
-      </div>
-    </section>
-
-    <!-- Stop 4: The Pass, above the clouds. How you compare. -->
-    <section class="stop stop--pass theme-teal" data-stop="4" aria-labelledby="pass-title">
-      <div class="pass">
-        <div class="pass__copy">
-          <h2 class="pass__title roadsign" id="pass-title">How you compare</h2>
-          <p class="pass__lede">After each game, see how your score compares.</p>
-        </div>
-        <div class="pass__chart" id="compare"></div>
-        <div class="pass__board" id="board"></div>
-      </div>
-    </section>
-
-    <!-- Stop 5: Open Road at sunrise. Today's game. -->
-    <section class="stop stop--open" data-stop="5" aria-labelledby="open-title">
-      <div class="open">
-        <h2 class="open__title" id="open-title">Today's game</h2>
-        <p class="open__run"><span class="num" id="run-number">Game #1</span></p>
-        <p class="open__next">New questions in <time class="num" id="countdown">0:00:00</time></p>
-        <a class="btn btn--sign btn--block open__cta" href="./play.html" data-cta><span data-cta-label>Play today's game</span></a>
-        <a class="link-btn open__more" href="/roads">More game modes</a>
-        <div class="open__route" id="route-line" aria-label="The six areas you drive through"></div>
-      </div>
-      <section class="supporter-note has-heart" aria-labelledby="supporter-h">
-        <h2 class="supporter-note__title" id="supporter-h">Become a supporter</h2>
-        <p id="supporter-line">Play new modes a week early, with no ads. {{priceLabel}} once.</p>
-        <div class="supporter-note__acts">
-          <a class="btn btn--quiet btn--small" id="supporter-link" href="/supporter"><span>What supporters get</span></a>
-          <a class="btn btn--quiet btn--small" data-tips href="#" rel="noopener" target="_blank" hidden><span>Support the game</span></a>
-        </div>
-      </section>
       <!-- foot -->
     </section>
   </main>

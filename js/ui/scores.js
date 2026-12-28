@@ -132,11 +132,11 @@ export function mountScores({ compare, board, districts, youId = null, title, na
   let scores = null;
   const drawBoard = () => { board.innerHTML = leaderboardHTML(scores, { mine: name(), joinable: !!pickName }); };
   // The queues grow the first time they're seen, and not again when the real numbers land.
-  if (!prefersReducedMotion()) { compare.classList.add('will-move'); whenSeen(compare, () => compare.classList.add('is-moving'), 0.35); }
+  if (compare && !prefersReducedMotion()) { compare.classList.add('will-move'); whenSeen(compare, () => compare.classList.add('is-moving'), 0.35); }
   const load = async () => {
     try { scores = await getScores(); } catch { scores = false; }
     drawBoard();
-    if (scores) { compare.innerHTML = compareChartHTML(districts, { youId, title, spread: scores.spread }); onScores(scores); }
+    if (scores) { if (compare) compare.innerHTML = compareChartHTML(districts, { youId, title, spread: scores.spread }); onScores(scores); }
   };
   const say = (text) => {
     announce(text);
@@ -174,7 +174,7 @@ export function mountScores({ compare, board, districts, youId = null, title, na
       if (again && (err.code === 'name_taken' || err.code === 'bad_name')) { again.dataset.join = 'new'; again.querySelector('span').textContent = 'Pick another name'; }
     } finally { b.disabled = false; }
   });
-  compare.innerHTML = compareChartHTML(districts, { youId, title });
+  if (compare) compare.innerHTML = compareChartHTML(districts, { youId, title });
   drawBoard();
   load();
   return { reload: load, current: () => scores };

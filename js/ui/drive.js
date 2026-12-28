@@ -94,14 +94,14 @@ export async function loadDrive(mode, canvas, { reduced, store, sound, scares, s
   };
 }
 
-/** The road behind the home page. Falls back to a drawn city where there's no 3D. */
-export async function loadRoad(canvas, { reduced, store }) {
+/** The road behind the home page and the game modes page. Falls back to a drawn city where there's no 3D. */
+export async function loadRoad(canvas, { reduced, store, still = null }) {
   try {
     const [{ createStage }, { createHome }] = await Promise.all([import('../drive/stage.js'), import('../drive/home.js')]);
     const settings = safeCall(() => store.getSettings(), {}) || {};
     const stage = await createStage(canvas, { reduced, colourblind: !!settings.colorblind, name: safeCall(() => store.getUsername(), '') || '' });
     if (stage) {
-      const home = createHome(stage); home.start();
+      const home = createHome(stage, { still }); home.start();
       return { stage, start: home.start, setScroll: home.setScroll, setPointer: home.setPointer, setHeadColor: stage.setPaint };
     }
   } catch (e) { console.warn('[detour] the 3D road could not load', e); }
