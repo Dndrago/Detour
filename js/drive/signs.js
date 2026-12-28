@@ -57,7 +57,7 @@ export function makeFace(w, h, px = 72) {
   tex.anisotropy = 8; tex.generateMipmaps = true; tex.minFilter = THREE.LinearMipmapLinearFilter;
   const W = cv.width, H = cv.height;
   const plate = (face) => {
-    const f = typeof face === 'object' ? face : FACES[face] || FACES.plain; const r = H * 0.09;
+    const f = FACES[face] || FACES.plain; const r = H * 0.09;
     ctx.clearRect(0, 0, W, H);
     ctx.fillStyle = f.back; ctx.beginPath(); ctx.roundRect(1, 1, W - 2, H - 2, r); ctx.fill();
     ctx.strokeStyle = f.edge; ctx.lineWidth = Math.max(3, px * 0.075); const g = px * 0.14;
@@ -152,34 +152,4 @@ export function letterCells(ch, rows = 22) {
     if (on >= 3) cells.push([x - rows / 2 + 0.5, rows - y - 0.5]);
   }
   return cells;
-}
-
-/** The letters for the word on the road. Draws up to two lines, and says where the last letter landed. */
-export function makeWord(w = 1024, h = 512) {
-  const cv = document.createElement('canvas'); cv.width = w; cv.height = h; const ctx = cv.getContext('2d');
-  const tex = new THREE.CanvasTexture(cv); tex.anisotropy = 16; tex.generateMipmaps = true; tex.minFilter = THREE.LinearMipmapLinearFilter;
-  return {
-    tex,
-    /** Returns { from, to } of the last letter across the texture, 0 to 1, and how much of the height is used. */
-    write(text, { hint = '' } = {}) {
-      ctx.clearRect(0, 0, w, h); const t = String(text).trim(); const m = w * 0.02;
-      if (!t) {
-        if (hint) { // a caret, and a faint word to show where yours goes
-          const { size } = fit(ctx, hint, w * 0.66, h * 0.5, { max: 1 }); ctx.font = `800 ${size}px ${FONT}`; const wide = ctx.measureText(hint).width, x = (w - wide) / 2, y = h / 2 + size * 0.33;
-          ctx.fillStyle = 'rgba(255,255,255,0.5)'; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; ctx.fillText(hint, x, y); ctx.fillStyle = '#fff'; ctx.fillRect(x - size * 0.3, y - size * 0.86, size * 0.09, size * 1.02);
-        }
-        tex.needsUpdate = true; return { from: 0, to: 0, lines: 1 };
-      }
-      const long = t.length > 11 && /\s/.test(t);
-      const { size, lines } = fit(ctx, t, w - m * 2, h * 0.94, { max: t.length > 26 ? 3 : long ? 2 : 1, biggest: h * 0.98, lead: 0.9 });
-      ctx.font = `800 ${size}px ${FONT}`; ctx.fillStyle = '#fff'; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
-      const lead = size * 0.9, top = (h - lead * lines.length) / 2; let at = { from: 0, to: 0, lines: lines.length };
-      lines.forEach((l, i) => {
-        const wide = ctx.measureText(l).width, x = (w - wide) / 2; ctx.fillText(l, x, top + lead * i + size * 0.79);
-        if (i === lines.length - 1) at = { from: (x + ctx.measureText(l.slice(0, -1)).width) / w, to: (x + wide) / w, lines: lines.length };
-      });
-      tex.needsUpdate = true; return at;
-    },
-    dispose() { tex.dispose(); },
-  };
 }

@@ -102,7 +102,7 @@ const worldReady = (async () => {
   {
     drive = await loadDrive(MODE, $('world'), {
       reduced: reducedMotion, store, sound, scares: () => !reducedMotion && (safeCall(() => store.getSettings(), {}) || {}).scares !== false,
-      scare: { quiet: scareQuiet, hit: scareHit }, sign: signFor(MODE, params.get('kind')),
+      scare: { quiet: scareQuiet, hit: scareHit },
     });
     if (drive) { drive.attach(el); return drive.stage; }
   }
@@ -174,7 +174,7 @@ function renderStars(stars, gold, { bump = null } = {}) {
 }
 
 function hudCount(s) {
-  const n = drive ? `${s.index + 1} of ${s.total || TOTAL}` : `Question ${s.index + 1} of ${s.total || TOTAL}`;
+  const n = `Question ${s.index + 1} of ${s.total || TOTAL}`;
   if (game) return game.count ? game.count(s) : n;
   if (redemption) return `<span class="q__mode">Extra try</span> ${n}`;
   if (beyond) return `<span class="q__mode">Beyond the City</span> ${n}`;
@@ -199,9 +199,6 @@ function lockInput(locked) {
   el.input.disabled = locked;
   el.go.disabled = locked;
 }
-
-/** Empties the box, and the word on the road with it. */
-function clearBox() { el.input.value = ''; drive?.clear(); }
 
 function focusInput() {
   el.input.focus({ preventScroll: true });
@@ -358,7 +355,7 @@ async function startTutorial() {
   stopRunUI();
   tut = { step: 0, busy: false };
   show('question');
-  if (drive) { drive.begin(0); drive.question(PRACTICE.prompt, 0); drive.write(true); }
+  if (drive) { drive.begin(0); drive.question(PRACTICE.prompt, 0); }
   el.district.textContent = 'Practice';
   el.count.textContent = '';
   renderStars(0, 0);
@@ -405,7 +402,7 @@ async function tutorialSubmit(value) {
     announce('Not on our list. Try another answer.');
     crash();
   }
-  clearBox();
+  el.input.value = '';
   if (res.result !== want) {
     focusInput();
     return;
@@ -418,7 +415,7 @@ async function tutorialSubmit(value) {
     return;
   }
   // Done: dead end seen.
-  if (drive) { drive.write(false); el.form.hidden = true; } else lockInput(true);
+  if (drive) el.form.hidden = true; else lockInput(true);
   el.skip.hidden = true;
   el.callout.classList.add('is-final');
   el.calloutText.innerHTML = endless
@@ -439,8 +436,6 @@ async function tutorialDrive(res) {
   tut.busy = true;
   lockInput(true);
   await drive.answer({ ...res, road }, () => {
-    const sign = slam(titleCase(res.answer), safe ? SLAM_NOTE[road] : `The number ${res.rank} answer`, safe ? 'safe' : 'bad', road === 'close' ? icons.star : '');
-    setTimeout(() => sign.remove(), safe ? 1700 : 3800);
     if (!safe) { announce(`${res.answer} is the number ${res.rank} answer.`); return; }
     announce(`Safe. ${res.answer}. ${ROAD_COPY[road].say}`);
     if (road === 'close') { sound.star(1); renderStars(starState.stars + 1, 0, { bump: 'star' }); } else if (road === 'secret') sound.secret(); else sound.safe(1);
@@ -451,7 +446,6 @@ async function tutorialDrive(res) {
   if (!safe) drive.begin(0);
   drive.question(PRACTICE.prompt, 0);
   el.input.value = '';
-  drive.write(true);
 }
 
 function finishTutorial() {
@@ -625,7 +619,7 @@ async function nextQuestion() {
     el.feedback.innerHTML = '';
     el.input.value = '';
     clock(false);
-    if (drive) { lockInput(false); drive.write(false); }
+    if (drive) lockInput(false);
     if (data.offer) game.offer(run); else game.trapFor(data.trapFor, run);
     return;
   }
@@ -642,7 +636,6 @@ async function nextQuestion() {
   lockInput(false);
   renderProgress(run.safeCount, run.index, run.roads);
   if (drive && !game) drive.question(prompt, run.index);
-  drive?.write(!game?.tapped);
   if (game) {
     typing(!game.tapped);
     clock(limit !== null);
@@ -698,7 +691,7 @@ async function runSubmit(value, as) {
     sound.deadend();
     shake();
     W((w) => w.deadEnd());
-    clearBox();
+    el.input.value = '';
     if (!dryNow()) focusInput();
     return;
   }
@@ -708,7 +701,7 @@ async function runSubmit(value, as) {
     el.feedback.innerHTML = signHTML('deadend', line);
     announce(line);
     shake();
-    clearBox();
+    el.input.value = '';
     if (!dryNow()) focusInput();
     return;
   }
@@ -720,7 +713,7 @@ async function runSubmit(value, as) {
     el.feedback.innerHTML = signHTML('deadend', 'Not on our list', 'Try another answer.');
     announce('Not on our list. Try another answer.');
     crash();
-    clearBox();
+    el.input.value = '';
     if (!dryNow()) focusInput();
     return;
   }
@@ -774,28 +767,11 @@ async function runSubmit(value, as) {
   await moveOn();
 }
 
-/** The answer again, as big as the screen allows, green or red. */
-function slam(word, note, kind, star = '') {
-  document.querySelector('.slam')?.remove();
-  const d = document.createElement('div');
-  d.className = `slam slam--${kind}`;
-  d.setAttribute('aria-hidden', 'true');
-  d.style.setProperty('--n', Math.max(4, ...String(word).split(/\s+/).map((w) => w.length)));
-  d.innerHTML = `<p class="slam__word">${esc(word)}</p><p class="slam__note">${star}${esc(note)}</p>`;
-  screens.question.append(d);
-  return d;
-}
-const SLAM_NOTE = { side: 'Safe', close: 'Just outside the top 3', alley: 'Safe', secret: 'Hardly anyone says this' };
-
 /** On the close-up road the traffic gives the verdict: you get through it, or you don't. */
 async function driveOn(res) {
   const banned = res.result === 'banned';
   const road = ROAD_COPY[res.road] ? res.road : 'side';
-  let sign = null;
   await drive.answer({ ...res, answer: titleCase(res.answer), road }, () => {
-    if (!game?.tapped) sign = slam(titleCase(res.answer), banned ? `The number ${res.rank} answer. You're out.` : road === 'secret' && res.odds ? `Only ${res.odds} players say this${res.oddsReal ? '' : ' (estimated)'}` : SLAM_NOTE[road], banned ? 'bad' : road === 'secret' ? 'secret' : 'safe', road === 'secret' ? icons.goldStar : road === 'close' ? icons.star : '');
-    // The crash and the truck need the whole screen, so the sign goes once it's been read.
-    if (banned && (MODE === 'mirror' || MODE === 'flat')) setTimeout(() => { sign?.classList.add('is-out'); }, 1400);
     if (banned) { announce(`${res.answer} is the number ${res.rank} answer. You're out.`); return; }
     announce(`Safe. ${res.answer}. ${ROAD_COPY[road].say} ${run.safeCount} so far.`);
     if (road === 'secret') sound.secret(); else if (road === 'close') sound.star(run.safeCount); else sound.safe(run.safeCount);
@@ -803,9 +779,7 @@ async function driveOn(res) {
     if (endless) el.count.innerHTML = hudCount(run);
     renderProgress(run.safeCount, -1, run.roads);
   }, game?.fate?.(res, run));
-  if (banned) { await wait(reducedMotion ? 600 : 900); sign?.remove(); finishRun(run); return; }
-  sign?.classList.add('is-out');
-  setTimeout(() => sign?.remove(), 260);
+  if (banned) { finishRun(run); return; }
   await moveOn();
 }
 
@@ -870,7 +844,7 @@ function askDidYouMean(value, candidates, pausing) {
     lockInput(false);
     // They meant what they typed. Tell the server in the background, in case it's a word we're missing.
     sendAnswer(run.id, { input: value, index: run.index, none: true }).catch(() => {});
-    clearBox();
+    el.input.value = '';
     focusInput();
   }, { once: true });
   // On the road the box stays open, so a phone's keyboard doesn't drop and move everything.
@@ -1651,11 +1625,11 @@ applyCar();
 addEventListener('detour:car', (e) => applyCar(e.detail));
 
 worldReady.finally(() => {});
-const firstVisit = isBrandNew() && !reducedMotion;
+const firstVisit = isBrandNew();
 chrome = mountChrome({ store, districts: DISTRICTS, runNumber });
 if (!firstVisit) reload();
 
-// Brand-new visitors see the opening first, on the home page's road, then come straight back here.
+// Brand-new visitors see the opening and the tutorial first, on the home page, then come straight back here.
 // It carries the kind of drive along, so someone who asked for Endless still gets Endless.
 if (firstVisit) {
   const to = new URLSearchParams({ intro: '1', from: 'play' });

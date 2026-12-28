@@ -69,7 +69,7 @@ css/base.css          reset, buttons, signs, focus, top bar (shared)
 css/home.css, css/play.css
 js/data/questions.js  questions and day schedule (content)
 js/game/*.js          pure game logic, no DOM (tested with node --test)
-js/drive/             the 3D road (see Updates 7 and 11); js/world/ keeps its shared palettes and layout
+js/drive/             the 3D road (see Updates 7, 11 and 13); js/world/ is the older city, which only the tutorial uses, and the shared palettes
 js/ui/*.js            shared UI helpers (top bar, settings, fallback scene)
 js/home.js, js/play.js page controllers
 tests/*.test.js       node:test unit tests for js/game and js/data
@@ -406,3 +406,11 @@ Asked for on 28 December 2026: the top answers and stats after a game "really no
 - Everyone's scores is a chart of queues of cars, here and on the home page.
 - With reduced motion everything is simply there. Only sounds already approved are used.
 - The colours come from the answers, so the page works with any theme.
+
+## Update 13: back to the blue night look, and the tour returns
+
+Asked for on 28 December 2026. Divine didn't like the look from Update 11 and prefers the one in the V2 videos, so that is the look to keep.
+
+- The road, car, skies and lighting are back as they were: blue night city, boxy yellow car, blue question signs, and answers typed in a box, not painted on the road. The verdict is the green or red sign over the traffic.
+- Kept, because they were asked for separately: the opening, a colour for each part, the small paid accent and the results page. Section colours are now an edge, a heading sign and a button on dark blue, not whole panels.
+- The old tour is back as the tutorial (`js/ui/tour.js`). It follows the opening on a first visit, has a Skip button, and can be replayed from How to play (`/?tour=1`). It drives through its own city in `js/world/`, which only loads when the tutorial plays. With reduced motion the opening is skipped and the tutorial still plays.

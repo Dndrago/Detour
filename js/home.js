@@ -19,12 +19,13 @@ import { roadIcons } from './ui/icons.js';
 import { setupAds } from './ui/ads.js';
 import { mountLegal } from './ui/legal.js';
 import { isBrandNew, markIntroSeen, showIntro } from './ui/intro.js';
+import { playTour } from './ui/tour.js';
 
 const reducedMotion = prefersReducedMotion();
 const store = safeCall(() => createStore(), null) || memoryStore();
 const runNumber = runNumberOn(new Date(), LAUNCH_DATE);
 
-const chrome = mountChrome({ store, districts: DISTRICTS, runNumber, onIntro: () => playOpening() });
+const chrome = mountChrome({ store, districts: DISTRICTS, runNumber, onIntro: () => playOpening({ tour: false }), onTour: () => playOpening({ film: false }) });
 
 /* ---------- The two halves: today's game, and the newest mode ---------- */
 const streak = safeCall(() => store.streak(runNumber), 0) || 0;
@@ -216,33 +217,40 @@ function applyCar(id) {
 applyCar();
 addEventListener('detour:car', (e) => applyCar(e.detail));
 
-/* ---------- The opening ---------- */
-// Plays by itself the first time someone opens the game in this browser. Skip is always on screen.
-async function playOpening({ next = null } = {}) {
+/* ---------- The opening: a short film, then the tutorial ---------- */
+// Both play by themselves the first time someone opens the game in this browser. Skip is always on screen.
+// `next` is the page they were on their way to, if they came here from one.
+async function playOpening({ film = true, tour = true, next = null } = {}) {
   if (playing) return;
   playing = true;
   markIntroSeen();
   scrollTo(0, 0);
   const w = await worldReady;
-  if (w.stage) await showIntro(w.stage);
+  if (film && w.stage) await showIntro(w.stage, { hold: tour });
+  if (tour) {
+    w.stage?.setPaused(true);
+    await playTour({ playHref: next || './play.html', skipHref: next });
+    w.stage?.setPaused(false);
+  }
   playing = false;
-  if (next) { location.href = next; return; }
+  if (next && !tour) { location.href = next; return; }
   document.body.classList.remove('is-waiting');
   w.start?.();
   world.setScroll(progressFor(scrollY));
   frameRoad();
 }
 const introParams = new URLSearchParams(location.search);
-if (introParams.get('intro') === '1') {
+const asked = ['intro', 'tour'].find((k) => introParams.get(k) === '1');
+if (asked) {
   const fromPlay = introParams.get('from') === 'play';
   history.replaceState(null, '', location.pathname);
   const to = new URLSearchParams();
   for (const k of ['mode', 'run', 'kind']) if (introParams.has(k)) to.set(k, introParams.get(k));
   document.body.classList.add('is-waiting');
-  playOpening({ next: fromPlay ? `./play.html${to.size ? `?${to}` : ''}` : null });
-} else if (isBrandNew() && !reducedMotion) {
+  playOpening({ film: asked === 'intro' && !reducedMotion, tour: asked === 'tour' || fromPlay, next: fromPlay ? `./play.html${to.size ? `?${to}` : ''}` : null });
+} else if (isBrandNew()) {
   document.body.classList.add('is-waiting');
-  playOpening();
+  playOpening({ film: !reducedMotion });
 }
 
 /* ---------- The rule, shown on the billboard ---------- */

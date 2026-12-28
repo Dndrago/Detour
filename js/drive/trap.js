@@ -46,7 +46,7 @@ export function createTrap(S, { sound, scares, scare }) {
     idle() { face2face(12); mode = 'idle'; S.cycle([[2.2, () => truck.say(quote('mushroom'))], [1.8, () => truck.say("Don't say it")]]); },
     begin() { start(); },
     /** Whoever has the phone is choosing the word. */
-    set(prompt) { const lay2 = () => { face2face(); hang.visible = true; face.sign(prompt, { face: S.look, lines: 2 }); truck.say('?', '#ffb52e'); }; if (S.reduced) { lay2(); return Promise.resolve(); } return S.cut(lay2); },
+    set(prompt) { const lay2 = () => { face2face(); hang.visible = true; face.sign(prompt, { lines: 2 }); truck.say('?', '#ffb52e'); }; if (S.reduced) { lay2(); return Promise.resolve(); } return S.cut(lay2); },
     /** Each letter goes up on the truck as it's typed. */
     spell(text) { if (mode === 'set') truck.say(text.trim() || '?', text.trim() ? '#ff3a2a' : '#ffb52e'); },
     /** The word's in. It goes dark, and you drive off none the wiser. */

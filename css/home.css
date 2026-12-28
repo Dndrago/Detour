@@ -19,18 +19,18 @@ main { position: relative; z-index: 1; }
 .today {
   display: flex; flex-direction: column; min-height: min(70svh, 640px);
   padding: calc(var(--topbar-h) + var(--safe-top) + var(--s-3)) calc(var(--gutter) + var(--safe-right)) var(--s-5) calc(var(--gutter) + var(--safe-left));
-  background: linear-gradient(to top, rgba(9, 9, 32, 0.94), rgba(9, 9, 32, 0.8) 26%, rgba(9, 9, 32, 0) 46%);
+  background: linear-gradient(to top, rgba(12, 15, 42, 0.94), rgba(12, 15, 42, 0.8) 26%, rgba(9, 9, 32, 0) 46%);
 }
 .today__mark { align-self: flex-start; font-size: clamp(3.9rem, 2rem + 9.6vw, 8.2rem); letter-spacing: -0.05em; line-height: 0.84; padding: 0.26em 0.24em 0.12em; border-radius: 0.14em; }
 .today__pitch { margin-top: auto; padding-top: var(--s-4); font-family: var(--font-display); font-weight: 700; font-size: var(--t-md); line-height: 1.3; max-width: 30ch; }
 .today__line { margin-top: var(--s-2); color: var(--white-soft); font-size: var(--t-sm); }
 .today__line strong { color: var(--white); }
 .today .btn { margin-top: var(--s-5); max-width: 520px; }
-/* The newest mode's half is painted in its sign's colours. */
+/* The newest mode's half is as dark as the road, with its sign's colour along the edge between them. */
 .newest {
   display: grid; align-content: center; gap: var(--s-4);
   padding: var(--s-5) calc(var(--gutter) + var(--safe-right)) calc(var(--s-5) + var(--safe-bottom)) calc(var(--gutter) + var(--safe-left));
-  background: var(--th); color: var(--th-ink);
+  background: color-mix(in srgb, var(--th) 9%, #0C0F2A); color: var(--white); box-shadow: inset 0 4px 0 color-mix(in srgb, var(--th) 78%, #fff);
 }
 @media (max-width: 999px) { .newest .scene { order: 2; } }
 .newest .scene { width: 100%; max-width: 520px; aspect-ratio: 8 / 5; }
@@ -47,7 +47,7 @@ main { position: relative; z-index: 1; }
   .today__mark { margin-top: auto; }
   .today__pitch { margin-top: 0; }
   .today__pitch { font-size: var(--t-lg); }
-  .newest { padding: calc(var(--topbar-h) + var(--s-6)) clamp(var(--s-6), 5vw, var(--s-10)) var(--s-8); gap: var(--s-6); }
+  .newest { box-shadow: inset 4px 0 0 color-mix(in srgb, var(--th) 78%, #fff); padding: calc(var(--topbar-h) + var(--s-6)) clamp(var(--s-6), 5vw, var(--s-10)) var(--s-8); gap: var(--s-6); }
   .newest__name { font-size: var(--t-2xl); }
 }
 
@@ -159,19 +159,19 @@ main { position: relative; z-index: 1; }
   padding: var(--s-6);
   min-height: 330px;
   border-radius: var(--radius-sign);
-  background: var(--th); color: var(--th-ink);
-  box-shadow: inset 0 0 0 5px var(--th), inset 0 0 0 8px var(--th-ink), var(--e2);
+  background: color-mix(in srgb, var(--th) 13%, #12173A); color: var(--white);
+  box-shadow: inset 0 0 0 3px color-mix(in srgb, var(--th) 78%, #fff), var(--e3);
   border-radius: 18px;
 }
 .plate__art { height: 128px; display: flex; align-items: center; margin-bottom: var(--s-5); }
 .plate__art--ten span {
   font-family: var(--font-display); font-weight: 800; font-size: 7rem; line-height: 1;
-  letter-spacing: -0.06em; padding-top: 0.12em;
+  letter-spacing: -0.06em; padding-top: 0.12em; color: var(--th);
 }
 .plate__art--fuel { flex-direction: column; align-items: stretch; justify-content: center; gap: var(--s-2); }
-.mini-gauge { height: 20px; border-radius: 10px; background: rgba(27, 16, 5, 0.22); overflow: hidden; }
-.mini-gauge span { display: block; height: 100%; width: 100%; background: var(--th-ink); border-radius: 10px; transform-origin: left; animation: drain 6s linear infinite; }
-@keyframes drain { 0% { transform: scaleX(1); } 80% { transform: scaleX(0.12); background: #A30F1B; } 100% { transform: scaleX(0.12); background: #A30F1B; } }
+.mini-gauge { height: 20px; border-radius: 10px; background: rgba(238, 240, 246, 0.16); overflow: hidden; }
+.mini-gauge span { display: block; height: 100%; width: 100%; background: var(--th); border-radius: 10px; transform-origin: left; animation: drain 6s linear infinite; }
+@keyframes drain { 0% { transform: scaleX(1); } 80% { transform: scaleX(0.12); background: var(--red); } 100% { transform: scaleX(0.12); background: var(--red); } }
 .mini-gauge__labels { display: flex; justify-content: space-between; font-size: 1.5rem; font-family: var(--font-display); font-weight: 800; }
 .plate__art--stuck .sign { transform: rotate(-3deg); }
 .plate__title { font-size: var(--t-lg); line-height: 1.1; }
@@ -222,8 +222,8 @@ main { position: relative; z-index: 1; }
   width: 100%; max-width: 620px;
   padding: var(--s-7) var(--s-6);
   border-radius: 26px;
-  background: var(--th); color: var(--th-ink);
-  box-shadow: var(--e3), inset 0 0 0 6px var(--th), inset 0 0 0 11px var(--th-ink);
+  background: color-mix(in srgb, var(--th) 13%, #12173A); color: var(--white);
+  box-shadow: inset 0 0 0 3px color-mix(in srgb, var(--th) 78%, #fff), var(--e3);
   text-align: center;
 }
 .open__title { font-size: clamp(2.7rem, 11vw, 4.6rem); letter-spacing: var(--track-display); line-height: 0.95; padding-top: 0.12em; }

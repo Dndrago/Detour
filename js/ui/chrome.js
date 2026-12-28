@@ -33,7 +33,7 @@ export function applySettings(settings) {
  * mountChrome({ store, districts, home: bool })
  * Returns { refresh(), openHowTo() }.
  */
-export function mountChrome({ store, districts = [], homeHref = './', runNumber, onIntro = null } = {}) {
+export function mountChrome({ store, districts = [], homeHref = './', runNumber, onIntro = null, onTour = null } = {}) {
   applySettings(safeCall(() => store.getSettings(), {}));
   unlockOnFirstGesture();
   // A chunky press sound on every button (the answer button has its own thunk).
@@ -69,7 +69,10 @@ export function mountChrome({ store, districts = [], homeHref = './', runNumber,
       <li><span class="rule-ico" aria-hidden="true">${icons.loop}</span><span><strong>Extra try.</strong> If you lose, you can try the same questions again. It won't change your score.</span></li>
     </ul>
     <p style="margin-top:20px;color:var(--white-soft);font-size:var(--t-sm)">10 questions a day, the same for everyone.</p>
-    <a class="btn btn--quiet howto-intro" href="/?intro=1" data-intro-again><span>Watch the intro</span></a>`);
+    <div class="howto-again">
+      <a class="btn btn--quiet" href="/?tour=1" data-again="tour"><span>Watch the tutorial</span></a>
+      <a class="btn btn--quiet" href="/?intro=1" data-again="intro"><span>Watch the intro</span></a>
+    </div>`);
 
   const settings = dialog('settings', `
     <div class="sheet__head"><h2 id="settings-title">Settings</h2>${closeBtn}</div>
@@ -95,13 +98,14 @@ export function mountChrome({ store, districts = [], homeHref = './', runNumber,
 
   const dialogs = { howto, settings, streak };
 
-  // On the home page the opening plays in place; elsewhere the link opens it on the home page.
-  howto.querySelector('[data-intro-again]').addEventListener('click', (e) => {
-    if (!onIntro) return;
+  // On the home page these play in place; elsewhere the links open them on the home page.
+  howto.querySelectorAll('[data-again]').forEach((a) => a.addEventListener('click', (e) => {
+    const play = a.dataset.again === 'tour' ? onTour : onIntro;
+    if (!play) return;
     e.preventDefault();
     howto.close();
-    onIntro();
-  });
+    play();
+  }));
 
   // "Your collection": the map, cars and badges. Any [data-city] button opens it (optionally at a tab).
   document.addEventListener('click', (e) => {

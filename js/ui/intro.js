@@ -15,8 +15,8 @@ const brandNew = read(PROFILE_KEY) === null && read(SEEN_KEY) === null;
 export const isBrandNew = () => brandNew && read(SEEN_KEY) === null;
 export const markIntroSeen = () => write(SEEN_KEY, 'watched');
 
-/** Plays the opening on a stage. Resolves when it ends or is skipped. */
-export async function showIntro(stage) {
+/** Plays the opening on a stage. Resolves when it ends or is skipped. `hold` keeps the page hidden for whatever plays next. */
+export async function showIntro(stage, { hold = false } = {}) {
   markIntroSeen();
   const before = document.activeElement;
   const root = document.createElement('section');
@@ -43,7 +43,8 @@ export async function showIntro(stage) {
     film.done.then(end, end);
   });
   root.classList.add('is-out');
-  document.body.classList.remove('is-intro', 'is-waiting');
+  document.body.classList.remove('is-intro');
+  if (!hold) document.body.classList.remove('is-waiting');
   setTimeout(() => root.remove(), 420);
   before?.focus?.({ preventScroll: true });
 }

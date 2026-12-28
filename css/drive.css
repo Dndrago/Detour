@@ -82,47 +82,7 @@
 .dock .floor { max-width: 420px; margin: 0 auto; }
 .dock .floor:disabled { background: rgba(14, 16, 34, 0.7); color: var(--white-soft); box-shadow: none; opacity: 1; }
 .is-game--exit .dock .q__form { margin-top: 0; }
-/* What you type is written across the road, so the box itself is out of sight. It covers the road, so a click there still lands in it. */
-.has-word .q__form { display: grid; grid-template-columns: minmax(0, 1fr); align-items: center; gap: 0 var(--s-4); margin-top: 0; }
-.has-word .dock > :is(.callout, .q__feedback, .q__extra) { position: relative; z-index: 2; }
-.has-word .well, .has-word .well:is(:focus-within, .is-crash) { position: static; display: block; min-height: 0; height: auto; padding: 0; border: 0; background: none; box-shadow: none; outline: 0; }
-.has-word .well::after, .has-word .well::before { display: none; }
-.has-word .well__input { position: absolute; left: 0; right: 0; bottom: 100%; width: 100%; height: 38vh; opacity: 0; cursor: text; }
-.has-word:not(.has-keys) .q__form:has(.well:not([hidden])) { grid-template-columns: minmax(0, 1fr) auto; }
-.has-word:not(.has-keys) .well { order: 2; }
-.has-word .well__go { position: static; width: 56px; height: 48px; }
-.has-word .gauge { margin-top: 0; }
-.has-word .q__form { padding: var(--s-3) 0 var(--s-1); }
-.has-word .callout { max-width: none; margin: 0 0 var(--s-3); }
-/* What happened to your answer, across the empty half of the screen. */
-.slam {
-  position: absolute; left: calc(var(--gutter) * 0.7); right: calc(var(--gutter) * 0.7); bottom: calc(12vh + var(--safe-bottom)); max-width: 760px; margin: 0 auto; z-index: 3; container-type: inline-size;
-  padding: 18px 20px 14px; border-radius: 18px; text-align: center; color: #fff; pointer-events: none; background: var(--c); box-shadow: inset 0 0 0 5px var(--c), inset 0 0 0 9px #fff, 0 24px 60px rgba(4, 4, 20, 0.6);
-  animation: slam 420ms cubic-bezier(0.2, 1.4, 0.4, 1) both;
-}
-.slam--safe { --c: #14794a; } .slam--bad { --c: #d3202f; } .slam--secret { --c: #5b3fc4; }
-.cb .slam--safe { --c: #1f5fae; } .cb .slam--bad { --c: #b85a0c; }
-.slam__word { font-family: var(--font-display); font-weight: 800; letter-spacing: -0.03em; line-height: 0.98; padding-top: 0.14em; font-size: min(150cqw / var(--n), 104px); overflow-wrap: anywhere; }
-.slam__note { display: flex; justify-content: center; align-items: center; gap: 8px; margin-top: 2px; font-weight: 600; font-size: clamp(1.05rem, 4.6cqw, 1.4rem); }
-.slam__note svg { width: 1.2em; height: 1.2em; color: #ffc93f; }
-.slam.is-out { animation: slam-out 240ms ease-in both; }
-@keyframes slam { from { opacity: 0; transform: scale(1.7) rotate(-3deg); } 60% { opacity: 1; } }
-@keyframes slam-out { to { opacity: 0; transform: translateY(30px) scale(0.94); } }
-@media (prefers-reduced-motion: reduce) { .slam, .slam.is-out { animation: none; } .slam.is-out { opacity: 0; } }
-@media (max-height: 480px) { .slam { bottom: 14px; padding: 10px 14px 6px; } .slam__word { font-size: min(110cqw / var(--n), 52px); } }
-/* One line of facts along the top. */
-.is-drive .q__hud { align-items: center; }
-.is-drive .q__meta { flex-direction: row; align-items: center; gap: var(--s-3); }
-.is-drive .q__district { font-size: 1.15rem; }
-.is-drive .q__district::before { background: var(--th); box-shadow: 0 0 0 2px var(--th-ink), 0 0 0 4px var(--th); width: 8px; height: 8px; margin-right: 4px; }
-.is-drive .q__count { font-weight: 600; color: var(--white); }
-.is-drive .q__stars { order: -1; }
-.has-keys .dock { background: linear-gradient(to bottom, rgba(9, 10, 26, 0), rgba(9, 10, 26, 0.92) 46px, #090a1a); }
-.is-rolling.has-keys .dock { background: none; }
-.is-drive .gauge__track { height: 10px; border-radius: 5px; }
-.is-drive .gauge__fill { border-radius: 5px; background: var(--amber); }
-.is-drive .gauge__secs { font-size: 1.7rem; line-height: 1; min-width: 1.5em; }
-.is-drive :is(.q__district, .q__count, .q__stars) { white-space: nowrap; }
+/* The first game after a new area: its name, large, with nothing behind it. */
 .is-drive .moment__name { font-size: clamp(3.2rem, 15vw, 7rem); line-height: 0.92; }
 .is-drive .moment__small { font-size: 1.3rem; color: #fff; }
 .is-drive .moment__name::after { display: none; }

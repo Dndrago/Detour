@@ -19,7 +19,7 @@ const directorFor = (mode) => (DIRECTORS[mode] ? mode : 'daily');
 const TYPED = ['daily', 'flat', 'satnav', 'mirror', 'trap'];
 
 /** Loads the 3D road for a mode. Null if this device can't show it. */
-export async function loadDrive(mode, canvas, { reduced, store, sound, scares, scare, sign }) {
+export async function loadDrive(mode, canvas, { reduced, store, sound, scares, scare }) {
   const type = directorFor(mode);
   let stage = null; let make;
   try {
@@ -27,12 +27,12 @@ export async function loadDrive(mode, canvas, { reduced, store, sound, scares, s
     make = director;
     const settings = safeCall(() => store.getSettings(), {}) || {};
     stage = await createStage(canvas, {
-      reduced, colourblind: !!settings.colorblind, name: safeCall(() => store.getUsername(), '') || '', sign, place: mode === 'beyond' ? 'beyond' : 'city',
+      reduced, colourblind: !!settings.colorblind, name: safeCall(() => store.getUsername(), '') || '', place: mode === 'beyond' ? 'beyond' : 'city',
     });
   } catch (e) { console.warn('[detour] the 3D road could not load', e); }
   if (!stage) return null;
   const act = make(stage, { sound, scares, scare });
-  let el = null; let screen = ''; let keys = null; let spots = null; let writing = false;
+  let el = null; let screen = ''; let keys = null; let spots = null;
   const vv = window.visualViewport;
 
   function layout() {
@@ -64,12 +64,8 @@ export async function loadDrive(mode, canvas, { reduced, store, sound, scares, s
       const dock = document.createElement('div'); dock.className = 'dock';
       els.prompt.after(dock); dock.append(els.callout, els.feedback, document.getElementById('q-extra'), els.form);
       if (TYPED.includes(type) && wantsKeys()) { keys = mountKeys({ input: els.input, form: els.form, reduced }); dock.append(keys.el); document.body.classList.add('has-keys'); }
-      if (TYPED.includes(type)) { document.body.classList.add('has-word'); els.input.addEventListener('input', () => { if (writing) stage.word.type(els.input.value); }); }
       new ResizeObserver(layout).observe(dock); vv?.addEventListener('resize', layout); vv?.addEventListener('scroll', layout); addEventListener('resize', layout);
     },
-    /** The word on the road follows the box while there's a question to answer. */
-    write(on) { writing = on && TYPED.includes(type); if (writing) stage.word.type(el.input.value); else if (!on) stage.word.hide(); },
-    clear() { if (writing) stage.word.type(''); },
     /** What the director can do beyond the usual (steer, commit, offer...). */
     act,
     /**
@@ -92,18 +88,18 @@ export async function loadDrive(mode, canvas, { reduced, store, sound, scares, s
     crash: () => act.crash(),
     cough: () => act.cough?.(),
     night: (i, instant) => stage.setNight(i, instant),
-    answer: (res, onFate, more) => { writing = false; return act.answer(res, { onFate, ...more }); },
-    empty: () => { writing = false; stage.word.hide(); return act.empty(); },
+    answer: (res, onFate, more) => act.answer(res, { onFate, ...more }),
+    empty: () => act.empty(),
     home: () => act.home(),
   };
 }
 
 /** The road behind the home page. Falls back to a drawn city where there's no 3D. */
-export async function loadRoad(canvas, { reduced, store, sign }) {
+export async function loadRoad(canvas, { reduced, store }) {
   try {
     const [{ createStage }, { createHome }] = await Promise.all([import('../drive/stage.js'), import('../drive/home.js')]);
     const settings = safeCall(() => store.getSettings(), {}) || {};
-    const stage = await createStage(canvas, { reduced, colourblind: !!settings.colorblind, name: safeCall(() => store.getUsername(), '') || '', sign });
+    const stage = await createStage(canvas, { reduced, colourblind: !!settings.colorblind, name: safeCall(() => store.getUsername(), '') || '' });
     if (stage) {
       const home = createHome(stage); home.start();
       return { stage, start: home.start, setScroll: home.setScroll, setPointer: home.setPointer, setHeadColor: stage.setPaint };
