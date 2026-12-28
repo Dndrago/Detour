@@ -64,7 +64,7 @@ const ENDLESS_KINDS = {
 let kind = ENDLESS_KINDS[params.get('kind')] ? params.get('kind') : 'normal';
 const secretTotal = CATALOG.reduce((n, q) => n + q.roads, 0);
 const pastName = () => (warmUp ? 'Warm-up' : playNumber === runNumber - 1 ? "Yesterday's game" : `Game #${playNumber}`);
-const modeTitle = () => (isGame ? game.title : endless ? 'Endless' : redemption ? 'Redemption' : beyond ? `Beyond the City #${playNumber}` : past ? pastName() : "Today's game");
+const modeTitle = () => (isGame ? game.title : endless ? 'Endless' : redemption ? 'Extra try' : beyond ? `Beyond the City #${playNumber}` : past ? pastName() : "Today's game");
 
 let chrome = { refresh() {} };
 
@@ -171,7 +171,7 @@ function renderStars(stars, gold, { bump = null } = {}) {
 function hudCount(s) {
   const n = `Question ${s.index + 1} of ${s.total || TOTAL}`;
   if (game) return game.count ? game.count(s) : n;
-  if (redemption) return `<span class="q__mode">Redemption</span> ${n}`;
+  if (redemption) return `<span class="q__mode">Extra try</span> ${n}`;
   if (beyond) return `<span class="q__mode">Beyond the City</span> ${n}`;
   if (past) return `<span class="q__mode">${warmUp ? 'Warm-up' : playNumber === runNumber - 1 ? 'Yesterday' : `Game #${playNumber}`}</span> ${n}`;
   if (!endless) return n;
@@ -493,7 +493,7 @@ function showStart({ resume = false } = {}) {
     }));
   } else if (redemption) {
     const n = state.redemption.left;
-    $('start-title').textContent = 'Redemption';
+    $('start-title').textContent = 'Extra try';
     $('start-line').textContent = "The same 10 questions again. You can't reuse your old answers.";
     go.textContent = 'Start';
     $('start-date').textContent = `${n > 1 ? `${n} tries left` : 'One try'}. Today's score won't change.`;
@@ -888,7 +888,7 @@ async function escapeCity(summary) {
   W((w) => w.setDim(false));
   stopHum();
   sound.escape();
-  el.escapeRun.textContent = redemption ? `Game #${runNumber} redemption` : beyond || past || game ? modeTitle() : `Game #${runNumber}`;
+  el.escapeRun.textContent = redemption ? `Game #${runNumber}, extra try` : beyond || past || game ? modeTitle() : `Game #${runNumber}`;
   if (beyond) {
     el.escape.classList.add('escape--space');
   }
@@ -1064,7 +1064,7 @@ function caughtHTML(view) {
     ? `<div class="r-caught__you"><p class="r-sub">You said</p><div class="sign-row">${signHTML('banned', `#${endedOn.rank} ${titleCase(yourAnswer)}`)}</div></div>`
     : '';
   const answers = caught.hidden
-    ? `<p class="r-hidden-note">You'll see the answers once you've used your redemption.</p>`
+    ? `<p class="r-hidden-note">You'll see the answers after your last try.</p>`
     : `<p class="r-label">The ${topWord} answers</p>
     <div class="sign-row">${caught.top.map((t, i) => signHTML('banned', `#${i + 1} ${t}`)).join('')}</div>
     <p class="r-label">Safe answers</p><div class="sign-row">${caught.safe.slice(0, 4).map((a) => signHTML('safe', a)).join('')}</div>`;
@@ -1102,12 +1102,12 @@ const moreLink = (id = 'r-more') => `<a class="btn btn--quiet" id="${id}" href="
 function redemptionLine(r) {
   const n = starTotal(r);
   const where = `${r.safeCount || 0} out of ${TOTAL}`;
-  return { text: `${where}, ${n}★`, say: `Redemption: ${where}, ${starsSay(r)}.` };
+  return { text: `${where}, ${n}★`, say: `Extra try: ${where}, ${starsSay(r)}.` };
 }
 
 function redemptionOfferHTML() {
   const { left, used, playing } = state.redemption;
-  const head = playing ? 'Finish your redemption' : left === 1 ? `You can try again once${used ? ' more' : ''}` : `You can try again ${left}${used ? ' more' : ''} times`;
+  const head = playing ? 'Finish your extra try' : left === 1 ? `You can try again once${used ? ' more' : ''}` : `You can try again ${left}${used ? ' more' : ''} times`;
   return `<section class="r-panel r-redeem" id="r-redeem" aria-labelledby="r-redeem-h">
     <div class="r-redeem__lane" aria-hidden="true"></div>
     <div class="r-redeem__body">
@@ -1124,8 +1124,8 @@ function redemptionOfferHTML() {
 function redemptionResultHTML(r, { isNew = false } = {}) {
   const line = redemptionLine(r);
   return `<div class="r-redeemed${isNew ? ' is-new' : ''}" id="r-redeemed" tabindex="-1">
-      <p class="r-redeemed__line"><span class="r-redeemed__label">Redemption:</span> <span aria-label="${esc(line.say)}">${esc(line.text)}</span></p>
-      <button class="link-btn" type="button" id="r-red-share">Share redemption</button>
+      <p class="r-redeemed__line"><span class="r-redeemed__label">Extra try:</span> <span aria-label="${esc(line.say)}">${esc(line.text)}</span></p>
+      <button class="link-btn" type="button" id="r-red-share">Share extra try</button>
       <span class="r-copied" id="r-red-copied" role="status" aria-live="polite"></span>
     </div>`;
 }
@@ -1179,7 +1179,7 @@ function showResults(view, { justPlayed = false, redemptionSummary = null, justR
     <section class="r-panel" aria-labelledby="r-ans-h">
       <h2 class="r-h" id="r-ans-h">Your answers</h2>
       ${answerRows(summary)}
-      ${redSummary ? `<details class="r-more"${justRedeemed ? ' open' : ''}><summary>Your redemption answers</summary>${answerRows(redSummary)}</details>` : ''}
+      ${redSummary ? `<details class="r-more"${justRedeemed ? ' open' : ''}><summary>Your extra try's answers</summary>${answerRows(redSummary)}</details>` : ''}
     </section>
 
     <div id="r-thought"></div>
@@ -1227,7 +1227,7 @@ function showResults(view, { justPlayed = false, redemptionSummary = null, justR
   });
   $('r-share').addEventListener('click', () => share(withOdds(shareText({ runNumber, summary, streak: streakNow, percentile: pct }), summary), `${SITE.name} #${runNumber}`));
   if (redSummary) {
-    $('r-red-share').addEventListener('click', () => share(withOdds(shareText({ runNumber, summary: { ...redSummary, mode: 'redemption' } }), redSummary), `${SITE.name} #${runNumber} redemption`, 'r-red-copied'));
+    $('r-red-share').addEventListener('click', () => share(withOdds(shareText({ runNumber, summary: { ...redSummary, mode: 'redemption' } }), redSummary), `${SITE.name} #${runNumber}, extra try`, 'r-red-copied'));
   }
   if (offer) {
     $('r-redeem-skip')?.addEventListener('click', async (e) => {

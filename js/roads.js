@@ -212,7 +212,7 @@ function pick(id) {
 
 car.style.setProperty('--beam', carColor((safeCall(() => store.getUnlocks(), null) || {}).car || 'light'));
 const wanted = modeById(location.hash.slice(1));
-const first = modesFor(player()).find((m) => m.id === wanted?.id) || modesFor(player())[0];
+const first = modesFor(player()).find((m) => m.id === wanted?.id) || modesFor(player()).find((m) => m.who === 'solo') || modesFor(player())[0];
 draw(first.who, first.id);
 
 /** Redraws the signs once the server has said what this player owns, without moving them. */

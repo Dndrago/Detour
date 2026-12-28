@@ -71,7 +71,7 @@ function joinHTML(you, mine) {
 
 /* ---------- Asking first ---------- */
 
-const YOUNG_KEY = 'swerve:ask-parent';
+const YOUNG_KEY = 'swerved:ask-parent';
 const read = () => { try { return localStorage.getItem(YOUNG_KEY) === '1'; } catch { return false; } };
 const remember = () => { try { localStorage.setItem(YOUNG_KEY, '1'); } catch { /* ask again next time */ } };
 

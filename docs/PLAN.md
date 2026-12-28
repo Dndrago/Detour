@@ -343,8 +343,8 @@ are the only things laid over it.
 - Signs in the world are real buttons (`tapSigns`), so they work with a keyboard and a screen reader. Reduced motion shows
   what happened without the driving, and never plays the jumpscare.
 - Phones get the game's own keys (`js/ui/keys.js`), because the phone's keyboard hides the road.
-- `node scripts/playtest.mjs <folder> flat exit satnav same mirror trap` makes a page of the modes that plays without a
-  server. Its answers can be read by anyone who has the page, so keep it private.
+- `node scripts/playtest.mjs <folder>` makes the test version: the whole game and its server in one page, with a free/supporter switch and no
+  accounts needed. The AI word check is off in it. Its answers can be read by anyone who has the page, so keep it private.
 
 ## Update 8: a crash can add an answer (2026-12-27)
 

@@ -14,9 +14,6 @@ export const RELEASES = Object.freeze([
 /** The supporters' mode at launch. Everyone gets its free questions. To free it for everyone, give it a week from launch. */
 export const SUPPORTER_MODE = Object.freeze({ id: 'mirror', freeWeek: null });
 
-/** Only the private test page turns this on. */
-const ALL_OUT = false;
-
 /** Supporters play new modes this many weeks early. In the launch week they have SUPPORTER_MODE instead. */
 const EARLY_WEEKS = 1;
 const FIRST_EARLY = 2;
@@ -32,7 +29,6 @@ const weekOf = (id) => (id === SUPPORTER_MODE.id ? SUPPORTER_MODE.freeWeek : REL
  *   'hidden'     further off than that, or not a released mode at all
  */
 export function accessTo(id, today, supporter = false) {
-  if (ALL_OUT) return { state: 'open', days: 0, early: false };
   const week = weekOf(id);
   const days = week === null ? null : Math.max(0, dayOf(week) - today);
   if (days === 0) return { state: 'open', days, early: false };

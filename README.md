@@ -1,4 +1,4 @@
-# Swerve
+# Swerved
 
 A free daily word game. Say something other people have said, just not what everyone said.
 Most drivers never leave the city.

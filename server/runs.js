@@ -194,7 +194,7 @@ export async function startRun(db, device, body, now) {
     const state = redemptionState(daily, tries, supporter);
     row = tries.find((r) => r.status === 'playing');
     if (!row) {
-      if (!state.open) throw new ApiError(409, 'no_redemption', 'No redemptions left today.');
+      if (!state.open) throw new ApiError(409, 'no_redemption', 'No extra tries left today.');
       row = await insertRun(db, { device, mode, runNumber: today, attempt: tries.length + 1, ids: dailyIds(today), now });
     }
   } else if (mode === 'past') {
@@ -411,7 +411,7 @@ export async function revealAnswers(db, device, id, now) {
   let row = await ownRun(db, device, id);
   if (row.mode !== 'daily' || !CAUGHT.has(row.status)) throw new ApiError(409, 'nothing_to_show', 'There is nothing to show yet.');
   const playing = (await runsOf(db, device, 'redemption', row.run_number)).some((r) => r.status === 'playing');
-  if (playing) throw new ApiError(409, 'redemption_going', 'Finish your redemption first.');
+  if (playing) throw new ApiError(409, 'redemption_going', 'Finish your extra try first.');
   if (!row.revealed) row = await save(db, row, { revealed: 1 });
   return { run: await present(db, row, await isSupporter(db, device), now) };
 }

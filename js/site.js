@@ -2,7 +2,7 @@
 // Change `name` here and rebuild: pages, share text, the shop and Stripe all follow.
 // Everything in this file is public. Secret keys never go here.
 export const SITE = Object.freeze({
-  name: 'Swerve',
+  name: 'Swerved',
   /** The single letter on the licence plate's band. */
   mark: 'S',
   /** The first day of the site, as YYYY-MM-DD. Daily game #1, weekly sets and new modes all count from it. */
