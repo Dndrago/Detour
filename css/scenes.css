@@ -59,6 +59,11 @@
 .scene--mirror[data-step="1"] .sc-truck { transform: scale(0.8); }
 .scene--mirror[data-step="2"] .sc-truck { transform: scale(0.42); transition: transform 420ms var(--ease-out); }
 .scene--mirror[data-step="3"] .sc-truck { transform: scale(5); transition: transform 240ms cubic-bezier(0.7, 0, 1, 0.6); }
+.sc-timer { left: 6cqw; bottom: 13.5cqh; font-size: 4.6cqw; }
+.scene--mirror .sc-fuel i { transition: transform 1300ms linear, background 200ms; transform: scaleX(0.8); }
+.scene--mirror[data-step="1"] .sc-fuel i { transform: scaleX(0.2); background: var(--red); }
+.scene--mirror[data-step="2"] .sc-fuel i { transform: scaleX(0.55); transition-duration: 420ms; }
+.scene--mirror[data-step="3"] .sc-fuel i { transform: scaleX(0); transition-duration: 240ms; }
 .scene--mirror[data-step="3"] .sc-mirror { inset: 0; border-radius: 0; }
 
 /* Flat Tyre */

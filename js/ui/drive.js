@@ -42,7 +42,10 @@ export async function loadDrive(mode, canvas, { reduced, store, sound, scares, s
     if (screen === 'question') {
       const hud = document.querySelector('.q__hud').getBoundingClientRect(); const dock = document.querySelector('.dock').getBoundingClientRect();
       stage.setFrame(Math.max(0, hud.bottom - 6), Math.max(0, page - dock.top - 6));
-    } else if (screen === 'start') stage.setFrame(30, page * 0.5);
+    } else if (screen === 'start') {
+      const wide = innerWidth > innerHeight;
+      stage.setFrame(30, wide ? page * 0.5 : page - document.querySelector('.start').getBoundingClientRect().top + 6);
+    }
     else stage.setFrame(0, 0);
   }
 
@@ -65,7 +68,7 @@ export async function loadDrive(mode, canvas, { reduced, store, sound, scares, s
      * Turns signs in the world into buttons: one see-through button per sign, kept over it as it moves.
      * Also takes arrow keys and sideways swipes. Pass null to clear them.
      */
-    tapSigns(labels, onTap, what = 'Roads') {
+    tapSigns(labels, onTap, what = 'Answers') {
       spots?.stop(); spots = null; if (!labels) return;
       const layer = document.createElement('div'); layer.className = 'spots'; layer.setAttribute('role', 'group'); layer.setAttribute('aria-label', what);
       layer.innerHTML = labels.map((_, i) => `<button class="spot" type="button" data-i="${i}"></button>`).join('');
@@ -75,7 +78,7 @@ export async function loadDrive(mode, canvas, { reduced, store, sound, scares, s
       place(); spots = { stop() { cancelAnimationFrame(raf); layer.remove(); } };
     },
     showing(name) { screen = name; layout(); },
-    idle: () => act.idle(),
+    idle() { layout(); act.idle(); },
     begin: (n, run) => act.begin(n, run?.game?.pot, run),
     question: (...a) => act.question(...a),
     crash: () => act.crash(),

@@ -54,7 +54,7 @@ export function mountChrome({ store, districts = [], homeHref = './', runNumber,
     <a class="wordmark" href="${homeHref}" aria-label="${esc(SITE.name)} home"><span class="wordmark__dot" aria-hidden="true"></span>${esc(SITE.name)}</a>
     <nav class="topbar__nav" aria-label="Game">
       <button class="topbar__btn" type="button" data-open="streak">${icons.streak}<span>Streak <span class="count num" data-streak>0</span></span></button>
-      <button class="topbar__btn" type="button" data-city>${icons.map}<span>Your city</span></button>
+      <button class="topbar__btn" type="button" data-city>${icons.map}<span>Your collection</span></button>
       <button class="topbar__btn" type="button" data-open="howto">${icons.help}<span>How to play</span></button>
       <button class="topbar__btn" type="button" data-mute aria-pressed="false"></button>
       <button class="topbar__btn" type="button" data-open="settings">${icons.settings}<span>Settings</span></button>
@@ -66,29 +66,29 @@ export function mountChrome({ store, districts = [], homeHref = './', runNumber,
   const howto = dialog('howto', `
     <div class="sheet__head"><h2 id="howto-title">How to play</h2>${closeBtn}</div>
     <ul class="rule-lines">
-      <li><span class="dot dot--safe" aria-hidden="true"></span><span><strong>Say what people said.</strong> You're safe, down a side street.</span></li>
-      <li><span class="dot dot--banned" aria-hidden="true"></span><span><strong>Never a top-three answer.</strong> Say one and you're gridlocked. Game over.</span></li>
-      <li><span class="dot dot--dead" aria-hidden="true"></span><span><strong>Nobody said it?</strong> Crash. Try again before your fuel runs out.</span></li>
+      <li><span class="dot dot--safe" aria-hidden="true"></span><span><strong>Answer the question.</strong> It has to be an answer other people gave.</span></li>
+      <li><span class="dot dot--banned" aria-hidden="true"></span><span><strong>Don't say a top 3 answer.</strong> If you do, you're out.</span></li>
+      <li><span class="dot dot--dead" aria-hidden="true"></span><span><strong>Not on our list?</strong> Try another answer before the timer runs out.</span></li>
     </ul>
     <ul class="rule-lines rule-lines--more">
-      <li><span class="rule-ico rule-ico--star" aria-hidden="true">${icons.star}</span><span><strong>Close calls earn stars.</strong> Just below the top three? Star. <strong>Secret answers</strong> open a secret road and a gold star. <strong>Rare answers</strong> take a back alley: safe, no star.</span></li>
-      <li><span class="rule-ico" aria-hidden="true">${icons.loop}</span><span><strong>One run a day counts.</strong> Gridlocked? You get a redemption run with your old answers blocked. Yesterday's run and Endless don't count for your streak.</span></li>
+      <li><span class="rule-ico rule-ico--star" aria-hidden="true">${icons.star}</span><span><strong>Win stars.</strong> Answers just outside the top 3 earn a star. A few rare answers earn a gold star.</span></li>
+      <li><span class="rule-ico" aria-hidden="true">${icons.loop}</span><span><strong>Redemption.</strong> If you lose, you can try the same questions again. It won't change your score.</span></li>
     </ul>
-    <p style="margin-top:20px;color:var(--white-soft);font-size:var(--t-sm)">Ten questions a day, the same for everyone. You get less fuel the further you go. Furthest area wins, then most stars.</p>
+    <p style="margin-top:20px;color:var(--white-soft);font-size:var(--t-sm)">10 questions a day, the same for everyone.</p>
     <a class="btn btn--quiet howto-tour" href="/?tour=1" data-tour-again><span>Watch the tour again</span></a>`);
 
   const settings = dialog('settings', `
     <div class="sheet__head"><h2 id="settings-title">Settings</h2>${closeBtn}</div>
     <div class="setting">
-      <div class="setting__text"><label class="setting__label" for="set-sound">Sound</label><span class="setting__hint">Clicks, chimes and the hum of the city.</span></div>
+      <div class="setting__text"><label class="setting__label" for="set-sound">Sound</label><span class="setting__hint">Clicks, music and effects.</span></div>
       <span class="switch"><input type="checkbox" role="switch" id="set-sound" data-setting="sound"></span>
     </div>
     <div class="setting">
-      <div class="setting__text"><label class="setting__label" for="set-cb">Colour-blind mode</label><span class="setting__hint">Red becomes orange, green becomes blue. Every result also has a label.</span></div>
+      <div class="setting__text"><label class="setting__label" for="set-cb">Colour-blind mode</label><span class="setting__hint">Red becomes orange and green becomes blue.</span></div>
       <span class="switch"><input type="checkbox" role="switch" id="set-cb" data-setting="colorblind"></span>
     </div>
     <div class="setting">
-      <div class="setting__text"><label class="setting__label" for="set-scares">Jumpscares</label><span class="setting__hint">Every so often, losing gives you a fright. Turn off to skip them.</span></div>
+      <div class="setting__text"><label class="setting__label" for="set-scares">Jumpscares</label><span class="setting__hint">A loud scare sometimes when you lose.</span></div>
       <span class="switch"><input type="checkbox" role="switch" id="set-scares" data-setting="scares"></span>
     </div>
     <div class="setting">
@@ -99,7 +99,7 @@ export function mountChrome({ store, districts = [], homeHref = './', runNumber,
     <div class="sheet__head"><h2 id="streak-title">Your stats</h2>${closeBtn}</div>
     <dl class="stat-pair">
       <div><dt>Streak</dt><dd class="num" data-s-streak>0</dd></div>
-      <div><dt>Runs played</dt><dd class="num" data-s-runs>0</dd></div>
+      <div><dt>Games played</dt><dd class="num" data-s-runs>0</dd></div>
     </dl>
     <p style="margin-top:16px;color:var(--white-soft)" data-s-best></p>`);
 
@@ -113,7 +113,7 @@ export function mountChrome({ store, districts = [], homeHref = './', runNumber,
     onTour();
   });
 
-  // "Your city": the map, garage and hall of shame. Any [data-city] button opens it (optionally at a tab).
+  // "Your collection": the map, cars and badges. Any [data-city] button opens it (optionally at a tab).
   document.addEventListener('click', (e) => {
     const b = e.target.closest && e.target.closest('[data-city]');
     if (!b) return;
@@ -166,8 +166,8 @@ export function mountChrome({ store, districts = [], homeHref = './', runNumber,
     settings.querySelector('[data-setting="colorblind"]').checked = !!s.colorblind;
     settings.querySelector('[data-setting="scares"]').checked = s.scares !== false;
     settings.querySelector('[data-rm-note]').textContent = prefersReducedMotion()
-      ? 'On. Your device asks for less motion, so the city keeps still.'
-      : 'Off. The game follows your device. Turn on "Reduce motion" in your device settings to keep the city still.';
+      ? 'On, because of your device settings.'
+      : 'Off. You can turn it on in your device settings.';
   }
 
   function syncStreak() {
@@ -177,8 +177,8 @@ export function mountChrome({ store, districts = [], homeHref = './', runNumber,
     streak.querySelector('[data-s-runs]').textContent = runs;
     const best = districtName(safeCall(() => store.bestDistrict(), null), districts);
     streak.querySelector('[data-s-best]').textContent = runs
-      ? `Furthest you've got: ${best || 'Downtown'}.`
-      : 'No runs yet. Today\'s is waiting.';
+      ? `Furthest area: ${best || 'Downtown'}.`
+      : 'You haven\'t played yet.';
   }
 
   function refresh() {

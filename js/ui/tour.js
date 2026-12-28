@@ -1,6 +1,6 @@
 // First-visit tour: a small "New here?" dialog, then a cutscene over the city. Each caption waits for the player to press Next.
 import { prefersReducedMotion } from './motion.js';
-import { roadIcons, icons } from './icons.js';
+import { roadIcons } from './icons.js';
 
 const PROFILE_KEY = 'detour:v1';
 const TOUR_KEY = 'detour:tour';
@@ -11,7 +11,7 @@ function write(key, v) { try { localStorage.setItem(key, v); } catch { /* privat
 // Decided once, at import, before anything on the page writes a profile.
 const brandNew = read(PROFILE_KEY) === null && read(TOUR_KEY) === null;
 
-/** True only for someone Detour has never seen in this browser. */
+/** True only for someone the game has never seen in this browser. */
 export const isBrandNew = () => brandNew && read(TOUR_KEY) === null;
 export const markTourAsked = (how = 'asked') => write(TOUR_KEY, how);
 
@@ -22,49 +22,33 @@ const roadNote = (kind, text) => `<span class="sign__road road--${kind}"><span c
 const CARDS = [
   {
     stop: 0, scene: 'crowd', act: null,
-    title: 'Everyone\'s answers are the main roads.',
-    text: 'Everyone gets the same question. Each red light down there is someone who said the obvious thing.',
+    title: 'Everyone gets the same question.',
     art: '<div class="tour-q">Name a pizza topping</div>',
   },
   {
     stop: 1, scene: 'side', act: 'side',
-    title: 'Say what others said.',
-    text: 'Just not what everyone said. Any answer real people gave takes you down a side street.',
-    art: sign('safe', 'Pineapple', roadNote('side', 'Side street')),
+    title: 'Give an answer other people gave.',
+    art: sign('safe', 'Pineapple', roadNote('side', 'Safe')),
   },
   {
     stop: 2, scene: 'gridlock', act: 'gridlock',
-    title: 'Top three? Gridlocked.',
-    text: 'Say one of the three most popular answers and your run is over.',
-    art: sign('banned', '#1 Pepperoni', 'Top three. Gridlocked.'),
+    title: 'Say a top 3 answer and you\'re out.',
+    art: sign('banned', '#1 Pepperoni', 'Top 3 answer'),
   },
   {
     stop: 3, scene: 'close', act: 'close',
-    title: 'Close calls earn stars.',
-    text: 'Just below the top three? That\'s a close call. Grab a star.',
-    art: sign('safe', 'Ham', roadNote('close', 'Close call. One star.')),
+    title: 'Answers just outside the top 3 earn a star.',
+    art: sign('safe', 'Ham', roadNote('close', 'You get a star')),
   },
   {
     stop: 4, scene: 'secret', act: 'secret',
-    title: 'Find a secret road.',
-    text: 'A few clever answers nobody expects lift you over the city. Gold star.',
-    art: sign('safe tour-secret', 'Haggis', roadNote('secret', 'Secret road. Gold star.')),
-  },
-  {
-    stop: 4, scene: 'modes', act: null, dim: true,
-    title: 'One run a day counts.',
-    text: 'Gridlocked? You get one redemption run. Want more? Try yesterday\'s run or Endless.',
-    art: `<ul class="tour-modes">
-      <li><span class="tour-modes__dot is-daily" aria-hidden="true"></span>Today's run: the one that counts</li>
-      <li><span class="tour-modes__dot" aria-hidden="true"></span>One redemption run if you're gridlocked</li>
-      <li><span class="tour-modes__dot" aria-hidden="true"></span>Yesterday's run, for practice</li>
-      <li><span class="tour-modes__ico" aria-hidden="true">${icons.loop}</span>Endless</li>
-    </ul>`,
+    title: 'A few rare answers earn a gold star.',
+    art: sign('safe tour-secret', 'Haggis', roadNote('secret', 'You get a gold star')),
   },
   {
     stop: 5, scene: 'dawn', act: 'escape',
-    title: 'Most drivers never leave the city.',
-    text: 'Ten safe answers and you\'re out. New run every midnight.',
+    title: 'You get 10 questions, with a timer on each.',
+    text: 'New questions every day.',
     final: true,
   },
 ];
@@ -119,7 +103,7 @@ export function playTour({ world = null, playHref = './play.html', skipHref = nu
       root.dataset.scene = c.scene;
       if (!world) return;
       try {
-        world.setDim(!!c.dim);
+        world.setDim(false);
         if (back || n === 0) {
           const veil = root.querySelector('.tour__veil');
           if (n > 0 && !reduced) { veil.classList.add('is-on'); await wait(CUT_MS); }
@@ -150,10 +134,10 @@ export function playTour({ world = null, playHref = './play.html', skipHref = nu
       card.innerHTML = `
         ${c.art ? `<div class="tour-card__art">${c.art}</div>` : ''}
         <h2 class="tour-card__title">${c.title}</h2>
-        <p class="tour-card__text">${c.text}</p>
+        ${c.text ? `<p class="tour-card__text">${c.text}</p>` : ''}
         ${c.final
-          ? `<div class="tour-card__acts"><a class="btn btn--block" href="${playHref}" data-play><span>Play today's run</span></a>
-             <button class="link-btn" type="button" data-close>Look around first</button></div>`
+          ? `<div class="tour-card__acts"><a class="btn btn--block" href="${playHref}" data-play><span>Play today's game</span></a>
+             <button class="link-btn" type="button" data-close>Not now</button></div>`
           : `<div class="tour-card__nav">
                ${n > 0 ? '<button class="link-btn tour-card__back" type="button" data-back>Back</button>' : ''}
                <button class="btn tour-card__next" type="button" data-next><span>Next</span></button>

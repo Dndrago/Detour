@@ -1,4 +1,4 @@
-// "Your city": the map of secret roads found, the garage of cars, and the hall of shame.
+// "Your collection": the map of secret roads found, the garage of cars, and the hall of shame.
 import { CARS, BADGES, cityMap } from '../game/unlocks.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -24,7 +24,7 @@ export function mapSVG(map) {
     <rect x="0" y="0" width="${W}" height="${TOP_H}" rx="10"/>
     <circle class="map__sun" cx="${W - 46}" cy="${TOP_H - 8}" r="16"/>
     <text x="14" y="26" class="map__name">Open Road</text>
-    <text x="14" y="44" class="map__count">${map.escaped ? 'You left the city' : 'Leave the city to light this up'}</text>
+    <text x="14" y="44" class="map__count">${map.escaped ? 'You got all 10' : 'Get all 10 to light this up'}</text>
   </g>`;
   map.areas.forEach((a, i) => {
     const y = yOf(i);
@@ -54,7 +54,7 @@ export function mapSVG(map) {
       <rect class="map__ground" x="0" y="${y + 2}" width="${W}" height="${AREA_H - 4}" rx="10"/>
       ${blocks}${roads}
       <text x="14" y="${y + 22}" class="map__name">${esc(a.name)}</text>
-      <text x="14" y="${y + 38}" class="map__count">${a.found} of ${a.roads.length} secret roads${a.cleared ? ' · visited' : ''}</text>
+      <text x="14" y="${y + 38}" class="map__count">${a.found} of ${a.roads.length} rare answers</text>
     </g>`;
   });
   // The main road, winding up through the city.
@@ -64,7 +64,7 @@ export function mapSVG(map) {
     d += ` S${W / 2 + (i % 2 ? 16 : -16)} ${yy + AREA_H / 2} ${W / 2} ${yy}`;
   }
   body += `<path class="map__main" d="${d}"/>`;
-  return `<svg class="map" viewBox="0 0 ${W} ${H}" role="img" aria-label="Your city map: ${map.found} of ${map.total} secret roads found">${body}</svg>`;
+  return `<svg class="map" viewBox="0 0 ${W} ${H}" role="img" aria-label="Your map: ${map.found} of ${map.total} rare answers found">${body}</svg>`;
 }
 
 const CAR_PATH = 'M6 30 L10 21 Q13 15 20 14 L34 13 Q40 13 45 18 L52 22 Q60 23 62 27 L62 31 Q62 33 60 33 L56 33 A6 6 0 0 0 44 33 L24 33 A6 6 0 0 0 12 33 L8 33 Q6 33 6 30 Z';
@@ -79,33 +79,33 @@ function carSVG(color, locked) {
 
 function garageHTML(unlocks) {
   const have = new Set(['light', ...unlocks.cars]);
-  return `<p class="city__lead">Earn cars by being brave. Locked ones are a secret. Ask a friend how they got theirs.</p>
+  return `<p class="city__lead">Unlock cars as you play. Tap one to use it.</p>
   <ul class="garage">${CARS.map((c) => {
     const got = have.has(c.id);
     const on = unlocks.car === c.id;
     return `<li><button class="car${got ? '' : ' is-locked'}${on ? ' is-on' : ''}" type="button" data-car="${c.id}" ${got ? '' : 'disabled'} aria-pressed="${on}">
       ${carSVG(c.color, !got)}
       <span class="car__name">${got ? esc(c.name) : 'Locked'}</span>
-      <span class="car__how">${got ? (on ? 'Driving now' : esc(c.how)) : '???'}</span>
+      <span class="car__how">${got ? (on ? 'In use' : esc(c.how)) : '???'}</span>
     </button></li>`;
   }).join('')}</ul>`;
 }
 
 function shameHTML(unlocks) {
   const have = new Set(unlocks.badges);
-  return `<p class="city__lead">Your worst moments, framed. Show them off anyway.</p>
+  return `<p class="city__lead">Badges for losing badly.</p>
   <ul class="shame">${BADGES.map((b) => {
     const got = have.has(b.id);
     return `<li class="badge${got ? '' : ' is-locked'}">
       <span class="badge__medal" aria-hidden="true">${got ? esc(b.name[0] === 'T' && b.name.startsWith('The ') ? b.name[4] : b.name[0]) : '?'}</span>
-      <span class="badge__name">${got ? esc(b.name) : 'Not yet'}</span>
-      <span class="badge__how">${got ? esc(b.how) : 'Not yet. Give it time.'}</span>
+      <span class="badge__name">${got ? esc(b.name) : 'Locked'}</span>
+      <span class="badge__how">${got ? esc(b.how) : ''}</span>
     </li>`;
   }).join('')}</ul>`;
 }
 
 /**
- * Opens "Your city". store: getUnlocks, setCar, secretsFound, plateInfo. questions: every question.
+ * Opens "Your collection". store: getUnlocks, setCar, secretsFound, plateInfo. questions: every question.
  * onCar(id): called when the player picks a car.
  */
 export function openCity(store, { questions = [], bestIndex = -1, tab = 'map', onCar = () => {} } = {}) {
@@ -115,13 +115,13 @@ export function openCity(store, { questions = [], bestIndex = -1, tab = 'map', o
   const render = (which) => {
     const unlocks = safe(() => store.getUnlocks(), { cars: [], badges: [], car: 'light' });
     const map = cityMap(questions, safe(() => store.secretsFound(), []), bestIndex);
-    const tabs = [['map', 'Map'], ['garage', 'Garage'], ['shame', 'Hall of shame']];
+    const tabs = [['map', 'Map'], ['garage', 'Cars'], ['shame', 'Badges']];
     const counts = { map: `${map.found}/${map.total}`, garage: `${1 + unlocks.cars.length}/${CARS.length}`, shame: `${unlocks.badges.length}/${BADGES.length}` };
     d.innerHTML = `<div class="sheet__inner">
-      <div class="sheet__head"><h2 id="city-title">Your city</h2><button class="sheet__close" type="button" data-close aria-label="Close">×</button></div>
+      <div class="sheet__head"><h2 id="city-title">Your collection</h2><button class="sheet__close" type="button" data-close aria-label="Close">×</button></div>
       <div class="city__tabs" role="tablist">${tabs.map(([id, label]) => `<button type="button" role="tab" class="city__tab${which === id ? ' is-on' : ''}" aria-selected="${which === id}" data-tab="${id}">${label} <span class="num">${counts[id]}</span></button>`).join('')}</div>
       <div class="city__panel" role="tabpanel">
-        ${which === 'map' ? `<p class="city__lead">Every secret road you find lights up here forever. Drive through an area to make it glow.</p>${mapSVG(map)}` : which === 'garage' ? garageHTML(unlocks) : shameHTML(unlocks)}
+        ${which === 'map' ? `<p class="city__lead">Each rare answer you find lights up a road.</p>${mapSVG(map)}` : which === 'garage' ? garageHTML(unlocks) : shameHTML(unlocks)}
       </div>
     </div>`;
   };

@@ -118,7 +118,7 @@ export function createExit(S, { sound }) {
     S.writeJam();
   }
   const red = () => (S.cb ? 'badcb' : 'bad');
-  function tell(res) { words.forEach((w, i) => { const bad = res.bad.includes(w); set.verdicts[i].face.sign(w, { face: bad ? red() : 'safe', note: w === res.answer && res.rank ? `Number ${res.rank}` : bad ? 'Top three' : '', lines: 1 }); }); }
+  function tell(res) { words.forEach((w, i) => { const bad = res.bad.includes(w); set.verdicts[i].face.sign(w, { face: bad ? red() : 'safe', note: w === res.answer && res.rank ? `#${res.rank} answer` : bad ? 'Top 3' : '', lines: 1 }); }); }
   const overhead = (z0) => (S.wide > 1.2 ? [new THREE.Vector3(0, 34, z0 - 84), new THREE.Vector3(0, 4, z0 - 134)] : [new THREE.Vector3(0, 52, z0 - 86), new THREE.Vector3(0, 4, z0 - 140)]);
 
   async function wreck(road, z0) {
@@ -135,7 +135,7 @@ export function createExit(S, { sound }) {
     car.flicker = 1; const me = new THREE.Vector3(car.x, y + 1.6, car.z - 2);
     await crane(new THREE.Vector3(car.x + 4.6, y + 3.4, car.z + 9.5), me, 900, S.ease.out);
     const fume = (dt) => { if (Math.random() < dt * 9) S.smoke(1, car.x, y + 1, car.z - 1.9, { up: 2.2, size: 1.8, life: 2.4, alpha: 0.35 }); }; S.each.add(fume);
-    await S.wait(500); set.verdicts[chosen].face.matrix('Gone.', { color: S.cb ? '#ff9a3a' : '#ff3a44', lines: 1 }); sound.thud(true);
+    await S.wait(500); set.verdicts[chosen].face.matrix('You lose', { color: S.cb ? '#ff9a3a' : '#ff3a44', lines: 1 }); sound.thud(true);
     await crane(new THREE.Vector3(car.x * 0.96, y + 5.6, car.z + 17), new THREE.Vector3(car.x, y + 6.2, car.z - 12), 1500); await S.wait(500);
   }
 
@@ -148,7 +148,7 @@ export function createExit(S, { sound }) {
   let road0 = null;
   return {
     get mode() { return mode; },
-    idle() { S.reset(); if (!set) build(); mode = 'idle'; fresh(); flying.length = 0; loose.count = 0; carry(6); Object.assign(cam, { back: 6.4, up: 1.9, swing: 0.5, ahead: 5, aimY: 1.1 }); car.speed = car.want = 24; S.each.add(hold); },
+    idle() { S.reset(); if (!set) build(); mode = 'idle'; fresh(); flying.length = 0; loose.count = 0; S.cycle([[1.3, () => carry(1)], [1.3, () => carry(3)], [2, () => carry(6)], [2, () => { spill(); carry(0); }]]); Object.assign(cam, { back: 6.4, up: 1.9, swing: 0.5, ahead: 5, aimY: 1.1 }); car.speed = car.want = 24; S.each.add(hold); },
     begin(n = 0, stars = 0) { S.reset(); if (!set) build(); mode = 'idle'; fresh(); flying.length = 0; loose.count = 0; S.each.add(hold); carry(stars); car.speed = car.want = 27; },
     /** Four roads, four answers. */
     async question(prompt, list) {
@@ -183,7 +183,7 @@ export function createExit(S, { sound }) {
       const lay = () => {
         fresh(); mode = 'offer'; road0 = null; S.reset(); S.each.add(hold); fresh(); Object.assign(cam, { ...home(), aimY: S.wide > 1 ? 4 : 3.1, back: 8.4 }); car.z = Math.round(car.z / 36) * 36 + 33; car.x = LANES[1]; car.aim = LANES[1]; car.speed = 0; car.want = 0; car.brake = 1; 
         const z = car.z - 14; set.post.position.z = z; set.post.visible = true; set.light(false); set.wait.position.z = z - 15; set.wait.visible = true; set.slip.group.position.z = z + 2; set.slip.group.visible = true; S.openEdge(z + 2, z + 2 - set.slip.away);
-        set.out.face.board('Take the exit', [{ text: `Keep ${n}`, star: true }], { face: 'exit' }); set.on.face.board('Drive on', [{ text: `${bad} of 4 roads bad` }, { text: `+${next} if you make it`, star: true }], { dots: true });
+        set.out.face.board('Stop', [{ text: `Keep ${n}`, star: true }], { face: 'exit' }); set.on.face.board('Keep going', [{ text: `${bad} of 4 ${bad === 1 ? 'is' : 'are'} top 3` }, { text: `Win ${next} more`, star: true }], { dots: true });
         set.out.mat.uniforms.uLitUp.value = set.on.mat.uniforms.uLitUp.value = 1;
       };
       if (S.reduced) lay(); else await S.cut(lay);

@@ -31,7 +31,7 @@ export function createTrap(S, { sound, scares, scare }) {
   /** Puts the junction and the truck at z. */
   function lay(z) { J = z; nose = PARK; height = 0; junction.position.z = z; junction.visible = truck.group.visible = true; S.openEdge(z + WIDE, z - WIDE); hang.visible = false; side.visible = false; truck.group.rotation.z = 0; }
   function clear() { junction.visible = truck.group.visible = false; S.openEdge(); }
-  const write = (word) => { truck.say(word); sideFace.sign(word, { face: S.cb ? 'badcb' : 'bad', lines: 1, note: 'So close' }); }; side.material.uniforms.uLitUp.value = 1.1;
+  const write = (word) => { truck.say(word); sideFace.sign(word, { face: S.cb ? 'badcb' : 'bad', lines: 1, note: 'The trapped word' }); }; side.material.uniforms.uLitUp.value = 1.1;
   const show = (on) => { S.root.visible = on; car.headlights = on ? 1 : 0; S.U.uTail.value = on ? 0.5 : 0; };
   function start() { S.reset(); S.each.add(each); clear(); show(true); lights = 1; mode = 'road'; car.speed = car.want = 26; }
   /** Standing in the road, looking down the side street at it. */
@@ -43,20 +43,20 @@ export function createTrap(S, { sound, scares, scare }) {
   return {
     road,
     get mode() { return mode; },
-    idle() { face2face(12); truck.say('Say it.'); mode = 'idle'; },
+    idle() { face2face(12); mode = 'idle'; S.cycle([[2.2, () => truck.say(quote('mushroom'))], [1.8, () => truck.say("Don't say it")]]); },
     begin() { start(); },
     /** Whoever has the phone is choosing the word. */
     set(prompt) { const lay2 = () => { face2face(); hang.visible = true; face.sign(prompt, { lines: 2 }); truck.say('?', '#ffb52e'); }; if (S.reduced) { lay2(); return Promise.resolve(); } return S.cut(lay2); },
     /** Each letter goes up on the truck as it's typed. */
     spell(text) { if (mode === 'set') truck.say(text.trim() || '?', text.trim() ? '#ff3a2a' : '#ffb52e'); },
     /** The word's in. It goes dark, and you drive off none the wiser. */
-    async armed(word) { truck.say(quote(word)); sound.thud(true); S.jolt(0.3); await S.wait(S.reduced ? 300 : 750); if (!S.reduced) for (const v of [0, 1, 0]) { lights = v; await S.wait(80); } lights = 0; await S.wait(S.reduced ? 100 : 450); const on = () => { start(); S.verdict.face.matrix('Trap set.', { color: '#ffb52e', lines: 1 }); S.verdict.hold = 27; }; if (S.reduced) on(); else await S.cut(on); },
+    async armed(word) { truck.say(quote(word)); sound.thud(true); S.jolt(0.3); await S.wait(S.reduced ? 300 : 750); if (!S.reduced) for (const v of [0, 1, 0]) { lights = v; await S.wait(80); } lights = 0; await S.wait(S.reduced ? 100 : 450); const on = () => { start(); S.verdict.face.matrix('Trap set', { color: '#ffb52e', lines: 1 }); S.verdict.hold = 27; }; if (S.reduced) on(); else await S.cut(on); },
     question(prompt) { if (mode !== 'road') start(); S.verdict.hide(); S.move(cam, road.home, 500); car.aim = LANES[1]; road.askOnSign(prompt); },
     crash: () => road.clip(), cough() {},
     /** dodged: the trapped word, if you got past without saying it. */
     async answer(res, { onFate, dodged }) {
       await road.meet(res, { cruise: 27, onFate }); if (res.result === 'banned' || !dodged) return;
-      write(quote(dodged)); if (S.reduced) { S.verdict.face.sign(quote(dodged), { face: 'plain', note: 'The trap. Missed.', lines: 1 }); S.verdict.hold = 30; await S.wait(1300); S.verdict.hide(); return; }
+      write(quote(dodged)); if (S.reduced) { S.verdict.face.sign(quote(dodged), { face: 'plain', note: 'The trapped word', lines: 1 }); S.verdict.hold = 30; await S.wait(1300); S.verdict.hide(); return; }
       // It comes out anyway, a second too soon.
       lay(car.z - 66); side.visible = true; lights = 0; car.want = 29; await S.until(() => car.z - J < 33); lights = 1; sound.thud(true); S.jolt(0.4); await S.wait(160);
       car.brake = 1; car.want = 6; car.hazard = true; S.move(cam, { zoom: 1.12, up: 2.3, aimY: 2.6 }, 300, S.ease.out); let bangs = 0;
@@ -78,7 +78,7 @@ export function createTrap(S, { sound, scares, scare }) {
       S.slowMo(0.35, 1000); const roar = () => S.jolt(0.8); S.each.add(roar); S.wait(800).then(() => S.each.delete(roar));
       S.tween(1500, (k) => { car.x = x + 25 * k; car.y = 13 * k - 26 * k * k; car.z = z - 9 * k; car.turn = -3 * k; car.tilt = -7.5 * k; car.pitch = 2 * k; if (k > 0.98) S.root.visible = false; }, S.ease.line);
       S.tween(900, (k) => { nose = n + 1.1 * k; }, S.ease.out); await S.tween(1000, (k) => { h.eye.lerpVectors(e0, e1, k); h.aim.lerpVectors(a0, a1, k); }, S.ease.both);
-      S.smoke(12, nose + 0.6, 1, J, { up: 1.6, size: 2, life: 2.4, alpha: 0.3 }); await S.wait(1100); truck.say('They knew.'); sound.thud(true); S.jolt(0.4); await S.wait(1500);
+      S.smoke(12, nose + 0.6, 1, J, { up: 1.6, size: 2, life: 2.4, alpha: 0.3 }); await S.wait(1100); truck.say('You lose'); sound.thud(true); S.jolt(0.4); await S.wait(1500);
     },
     empty: () => road.rollOut(),
     async home() { clear(); S.ask.hide(); S.verdict.hide(); show(true); S.move(cam, { back: 9, up: 1.7, aimY: 2.8 }, 1200); car.want = 24; S.setNight(5); await S.tween(S.reduced ? 300 : 3000, (k) => S.setSun(k), S.ease.both); },

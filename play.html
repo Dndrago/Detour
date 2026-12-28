@@ -3,8 +3,8 @@
 <head>
   <!-- head -->
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=overlays-content">
-  <title>Today's run · {{name}}</title>
-  <meta name="description" content="Today's {{name}} run. Ten questions. Say what others said. Never the top three.">
+  <title>Today's game · {{name}}</title>
+  <meta name="description" content="Today's {{name}} questions. Say a top 3 answer and you're out.">
   <link rel="stylesheet" href="./css/play.css">
   <link rel="stylesheet" href="./css/scenes.css">
   <link rel="stylesheet" href="./css/games.css">
@@ -22,18 +22,18 @@
   <main id="app" class="app">
     <!-- Loading -->
     <section class="screen screen--loading" id="screen-loading" aria-label="Loading">
-      <p class="loading">Warming up the engine</p>
+      <p class="loading">Loading</p>
     </section>
 
     <!-- Start: returning players -->
     <section class="screen screen--start" id="screen-start" hidden aria-labelledby="start-title">
       <div class="start">
         <p class="start__date" id="start-date"></p>
-        <h1 class="start__title" id="start-title">Run #1</h1>
-        <p class="start__line" id="start-line">Ten questions. Say what others said. Never the top three.</p>
+        <h1 class="start__title" id="start-title">Game #1</h1>
+        <p class="start__line" id="start-line">10 questions. Say a top 3 answer or run out of time, and you're out.</p>
         <div id="start-kinds"></div>
-        <button class="btn btn--block start__go" type="button" id="start-go"><span>Start run #1</span></button>
-        <button class="link-btn start__practice" type="button" id="start-practice">Practise first</button>
+        <button class="btn btn--block start__go" type="button" id="start-go"><span>Start</span></button>
+        <button class="link-btn start__practice" type="button" id="start-practice">Try a practice question</button>
       </div>
     </section>
 
@@ -51,7 +51,7 @@
 
         <div class="callout" id="callout" hidden>
           <p class="callout__text" id="callout-text"></p>
-          <button class="link-btn callout__skip" type="button" id="tut-skip">Skip, I know how to play</button>
+          <button class="link-btn callout__skip" type="button" id="tut-skip">Skip practice</button>
         </div>
 
         <h1 class="q__prompt" id="q-prompt" tabindex="-1">Name a pizza topping</h1>
@@ -69,7 +69,7 @@
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h12M12 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
             </button>
           </div>
-          <div class="gauge" id="gauge" role="timer" aria-label="Fuel left">
+          <div class="gauge" id="gauge" role="timer" aria-label="Timer">
             <div class="gauge__track"><div class="gauge__fill" id="gauge-fill"></div></div>
             <span class="gauge__secs num" id="gauge-secs" aria-hidden="true">15</span>
           </div>
@@ -84,7 +84,7 @@
     <!-- The connection dropped, or the server couldn't answer -->
     <section class="screen screen--start" id="screen-trouble" hidden aria-labelledby="trouble-title">
       <div class="start">
-        <h1 class="start__title" id="trouble-title">Road closed</h1>
+        <h1 class="start__title" id="trouble-title">Something went wrong</h1>
         <p class="start__line" id="trouble-text"></p>
         <button class="btn btn--block start__go" type="button" id="trouble-go"><span>Try again</span></button>
       </div>
@@ -106,10 +106,10 @@
   <section class="escape" id="escape" hidden aria-labelledby="escape-title">
     <div class="escape__sky" aria-hidden="true"><span class="escape__sun"></span><span class="escape__road"></span></div>
     <div class="escape__copy">
-      <p class="escape__run num" id="escape-run">Run #1</p>
-      <h1 class="escape__title" id="escape-title" tabindex="-1">You left the city.</h1>
-      <p class="escape__line" id="escape-line">Ten safe answers. Hardly anyone gets this far.</p>
-      <button class="btn btn--block" type="button" id="escape-go"><span>See your route</span></button>
+      <p class="escape__run num" id="escape-run">Game #1</p>
+      <h1 class="escape__title" id="escape-title" tabindex="-1">You got all 10!</h1>
+      <p class="escape__line" id="escape-line">Hardly anyone does that.</p>
+      <button class="btn btn--block" type="button" id="escape-go"><span>See your score</span></button>
     </div>
   </section>
 </body>

@@ -13,7 +13,6 @@
 .is-typing .dock { padding-bottom: var(--s-3); }
 .is-typing .progress { opacity: 0; }
 .is-drive .progress { background: none; padding-bottom: calc(var(--s-3) + var(--safe-bottom)); }
-.is-drive .progress__labels { display: none; }
 .dock .q__form { margin-top: var(--s-3); }
 .dock .q__extra { margin-top: 0; }
 .dock .q__feedback { margin: 0 0 var(--s-3); min-height: 0; }
@@ -31,7 +30,7 @@
 .is-drive .escape::before { content: ""; position: absolute; inset: 0; background: linear-gradient(to top, rgba(24, 16, 34, 0.86), rgba(24, 16, 34, 0.35) 55%, transparent 80%); }
 .is-drive .escape__copy { position: relative; color: #fff; }
 .is-drive .escape__copy :is(h1, .escape__line) { color: #fff; }
-.is-drive .screen--start::before { background: linear-gradient(to top, rgba(12, 14, 36, 0.95) 30%, rgba(12, 14, 36, 0.6) 52%, transparent 74%); }
+.is-drive .screen--start::before { background: linear-gradient(to top, rgba(12, 14, 36, 0.95) 28%, rgba(12, 14, 36, 0.55) 42%, transparent 56%); }
 @media (min-width: 900px) {
   .is-drive .screen--start { align-items: end; }
 }

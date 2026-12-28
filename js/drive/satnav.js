@@ -48,10 +48,11 @@ export function createSatnav(S, { sound, scares }) {
   let since = 0, asking = false, word = '';
   /** Keeps the whole device above the answer box while it's asking: a little smaller, and as high as it needs to be. */
   const foot = new THREE.Vector3(), head = new THREE.Vector3(); let small = 1;
+  let waiting = false; // on the start screen
   function perch(dt) {
     const k = Math.min(1, dt * 7), tight = asking && S.wide > 0.7; small += ((tight ? 0.8 : 1) - small) * k; dev.scale.setScalar(small * (1 + bump));
-    let lift = 0; if (asking && seat.on) { const y0 = S.project(glass.localToWorld(foot.set(0, -0.125, 0))).y, y1 = S.project(glass.localToWorld(head.set(0, 0.125, 0))).y; const px = Math.max(20, y0 - y1); lift = ((y0 - S.floor + 6) / px) * 0.25 * small; }
-    const want = asking ? Math.min(1.24, Math.max(1.005, dev.position.y + lift)) : 1.005; dev.position.y += (want - dev.position.y) * k;
+    let lift = 0; if ((asking || waiting) && seat.on) { const y0 = S.project(glass.localToWorld(foot.set(0, -0.125, 0))).y, y1 = S.project(glass.localToWorld(head.set(0, 0.125, 0))).y; const px = Math.max(20, y0 - y1); lift = ((y0 - S.floor + 6) / px) * 0.25 * small; }
+    const want = asking || waiting ? Math.min(waiting ? 1.6 : 1.24, Math.max(1.005, dev.position.y + lift)) : 1.005; dev.position.y += (want - dev.position.y) * k;
   }
   let bump = 0;
   function live(dt) { perch(dt); // blinks, and glances at the road
@@ -92,17 +93,18 @@ export function createSatnav(S, { sound, scares }) {
   const start = () => { S.reset(); S.each.add(live); S.each.add(draw); route = null; lineMat.uniforms.uTone.value.set(BLUE); lineMat.uniforms.uOn.value = 1; line.visible = true; if (cracks) cracks.visible = false; };
   return {
     road,
-    idle() { start(); seat.enter(); Object.assign(seat.seat, lookHome); car.speed = car.want = 24; say('Hello. I know the way.', 'calm'); },
-    begin() { start(); seat.enter(); Object.assign(seat.seat, lookHome); car.speed = car.want = 25; },
+    /** The start screen: three answers, and the third one is the lie. */
+    idle() { start(); waiting = true; seat.enter(); Object.assign(seat.seat, lookHome); car.speed = car.want = 24; S.cycle([[2, () => say('Say olives.')], [2, () => say('Say ham.')], [2, () => say('Say pepperoni.')], [2.2, () => say('I lied.', 'lie')]]); },
+    begin() { start(); waiting = false; seat.enter(); Object.assign(seat.seat, lookHome); car.speed = car.want = 25; },
     question(prompt, line1, says) {
       if (!seat.on) seat.enter(); Object.assign(seat.seat, lookHome); asking = true; word = says; route = null; lineMat.uniforms.uTone.value.set(BLUE); lineMat.uniforms.uOn.value = 1; say(line1, 'calm', { button: true }); face.look = 0; face.blink = face.t; road.askOnSign(prompt);
       if (!S.reduced) S.tween(260, (q) => { bump = 0.06 * Math.sin(Math.PI * q); });
     },
-    crash: () => { say('Really?', 'sulk'); setTimeout(() => { if (asking) say(`Just say ${word}.`, 'calm', { button: true }); }, 900); return road.clip(); },
+    crash: () => { say('Not on the list.', 'sulk'); setTimeout(() => { if (asking) say(`Say ${word}.`, 'calm', { button: true }); }, 900); return road.clip(); },
     cough() {},
     /** followed: you said what it told you to. lines: what it says about how that went. */
     async answer(res, { followed, lines: { good, bad }, onFate }) {
-      asking = false; const banned = res.result === 'banned'; say(followed ? 'Good choice.' : 'Recalculating.', followed ? 'smug' : 'sulk'); if (!followed) lineMat.uniforms.uTone.value.set(GREY);
+      asking = false; const banned = res.result === 'banned'; say(followed ? 'Checking.' : 'You ignored me.', followed ? 'smug' : 'sulk'); if (!followed) lineMat.uniforms.uTone.value.set(GREY);
       if (S.reduced) { await road.meet(res, { onFate }); say(banned ? bad : good, banned && followed ? 'lie' : 'smug'); await S.wait(900); return; }
       const done = road.meet(res, { cruise: 25, onRoute: ({ kind, x, at }) => { if (followed) route = { x: banned ? LANES[1] : x, from: at + (kind === 'secret' ? 40 : 34), to: at + 6 }; }, onFate: () => { onFate(); if (!banned) { say(good, followed ? 'smug' : 'sulk'); if (!followed) lineMat.uniforms.uOn.value = 0.4; } } });
       if (!banned) { await done; return; }
@@ -114,8 +116,8 @@ export function createSatnav(S, { sound, scares }) {
       await S.tween(620, (q) => { face.lid = 1 - q; face.dead = 1 - q; paint(); }); face.text = bad; face.dead = 0; paint(); sound.thud(true); S.jolt(0.5);
       await S.wait(1900); crack(false); seat.leave(); await S.wait(1500);
     },
-    empty() { asking = false; say('Told you to hurry.', 'sulk'); line.visible = false; return road.rollOut(); },
-    async home() { S.ask.hide(); say('Fine. You win.', 'sulk'); route = null; car.want = 22; S.setNight(5); await S.tween(S.reduced ? 300 : 3000, (q) => S.setSun(q), S.ease.both); },
+    empty() { asking = false; say('Too slow.', 'sulk'); line.visible = false; return road.rollOut(); },
+    async home() { S.ask.hide(); say('You win.', 'sulk'); route = null; car.want = 22; S.setNight(5); await S.tween(S.reduced ? 300 : 3000, (q) => S.setSun(q), S.ease.both); },
     /** The device is a button while it's offering you a word. */
     spots() {
       if (!asking || !seat.on) return []; const at = [[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([x, y]) => S.project(glass.localToWorld(new THREE.Vector3(x * 0.166, y * 0.109, 0)))); const x = at.map((q) => q.x), y = at.map((q) => q.y); return [[Math.min(...x), Math.min(...y), Math.max(...x) - Math.min(...x), Math.max(...y) - Math.min(...y)]];

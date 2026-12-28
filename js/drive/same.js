@@ -78,7 +78,7 @@ export function createSame(S, { sound }) {
       const x = mate.x, z = mate.z; await S.tween(900, (k) => { mate.x = x + (0.35 - x) * k; mate.z = z + 4.4 * k; mate.y = Math.sin(Math.PI * Math.min(1, k * 1.02)) * 3.4 + 1.5 * k; mate.tilt = Math.PI * k; mate.turn = -0.62 - 0.7 * k; if (k > 0.4) roofs[1].g.visible = false; }, S.ease.both);
       sound.thud(true); S.jolt(1.8); bang(mate.x, mate.z, 0.8); mate.lights = 0;
     }
-    hud(over ? 'Road closed.' : 'You both crash.', S.cb ? '#ff9a3a' : '#ff3a44'); note.place(at - 26);
+    hud(over ? 'You lose' : 'No match', S.cb ? '#ff9a3a' : '#ff3a44'); note.place(at - 26);
     await look({ x: 0, back: over ? 17 : 14, up: over ? 9.5 : 6.4, aimX: 0, aimY: over ? 2.4 : 3.2, ahead: 10 }, 1100); await S.wait(over ? 1500 : 900); S.each.delete(fume);
   }
   /** The same word, and it's a top-three one: into the gap together, and there's a lorry in it. */
@@ -88,13 +88,18 @@ export function createSame(S, { sound }) {
     mode = 'wreck'; car.free = mate.free = false; car.speed = car.want = 0; car.hazard = mate.hazard = true; sound.crash(); bang(0, stop - 2, 1.5); S.slowMo(0.25, 600); const m0 = mate.z, z0 = car.z;
     await S.tween(260, (k) => { mate.z = m0 + (z0 + 4.1 - m0) * k; }, S.ease.line); sound.crash(); bang(0, z0 + 2.2, 1.3); S.each.add(fume);
     S.tween(520, (k) => { car.z = z0 - 0.8 * k; car.nose = -0.2 * Math.sin(Math.PI * k); car.turn = 0.12 * k; mate.turn = -0.3 * k; mate.nose = -0.14 * Math.sin(Math.PI * k); }, S.ease.out);
-    hud(over ? 'Road closed.' : 'Same road. Wrong road.', S.cb ? '#ff9a3a' : '#ff3a44'); note.place(wall.z - 14); await look({ x: 3.2, back: 19, up: 8.6, aimX: 0, aimY: 3, ahead: 8 }, 1300); await S.wait(1300); S.each.delete(fume);
+    hud(over ? 'You lose' : 'Top 3 answer', S.cb ? '#ff9a3a' : '#ff3a44'); note.place(wall.z - 14); await look({ x: 3.2, back: 19, up: 8.6, aimX: 0, aimY: 3, ahead: 8 }, 1300); await S.wait(1300); S.each.delete(fume);
   }
 
   const paintSigns = (on) => signs.forEach((s, i) => { if (on) s.face.sign(words[i], { lines: 2 }); else s.face.matrix('?', { lines: 1 }); });
   return {
     get mode() { return mode; },
-    idle() { hits = 0; start(); tag(0, names[0]); tag(1, names[1]); Object.assign(view, { x: 6.2, back: 8.5, up: 2.4, aimX: -0.4, aimY: 1.5, ahead: 1 }); },
+    /** The start screen: the same answer is a match, two different ones aren't. */
+    idle() {
+      hits = 0; start(); const show = (a, b, face) => { tag(0, a, face); tag(1, b, face); };
+      S.cycle([[1.6, () => show(...names)], [2.4, () => show('Olives', 'Olives', 'safe')], [1.6, () => show(...names)], [2.4, () => show('Olives', 'Ham', red())]]);
+      Object.assign(view, { x: 6.2, back: 8.5, up: 2.4, aimX: -0.4, aimY: 1.5, ahead: 1 });
+    },
     begin(n, pot, run) { hits = run?.game?.crashes || 0; start(); tag(0, names[0]); tag(1, names[1]); Object.assign(view, both()); },
     /** A message on the board ahead, while the phone changes hands. `next` is whose turn it will be, or -1 for both. */
     async tell(text, next) {
@@ -111,8 +116,8 @@ export function createSame(S, { sound }) {
     async picked(k) { mode = 'drive'; signs[k].face.sign(words[k], { face: 'pick', lines: 2 }); sound.press(); await S.wait(S.reduced ? 120 : 260); paintSigns(false); await S.wait(S.reduced ? 0 : 160); },
     /** Both words up, and then what they do to you. */
     async reveal({ a, b, res, say, over }, onFate) {
-      note.hide(); board.visible = false; const match = res.result === 'safe', same = a === b; const word = (i, w, face) => tag(i, w, face, { lines: res.bad.includes(w) && face !== 'pick' ? 1 : 2, note: res.bad.includes(w) && face !== 'pick' ? 'Top three' : '' });
-      if (S.reduced) { word(0, a, match ? 'safe' : red()); word(1, b, match ? 'safe' : red()); hud(over ? 'Road closed.' : say, match ? '#7dffb0' : '#ff3a44'); note.hold = 26; if (!match) { hits += 1; dents(); } onFate(); await S.wait(1900); return; }
+      note.hide(); board.visible = false; const match = res.result === 'safe', same = a === b; const word = (i, w, face) => tag(i, w, face, { lines: res.bad.includes(w) && face !== 'pick' ? 1 : 2, note: res.bad.includes(w) && face !== 'pick' ? 'Top 3' : '' });
+      if (S.reduced) { word(0, a, match ? 'safe' : red()); word(1, b, match ? 'safe' : red()); hud(over && !match ? 'You lose' : say, match ? '#7dffb0' : '#ff3a44'); note.hold = 26; if (!match) { hits += 1; dents(); } onFate(); await S.wait(1900); return; }
       look(both(), 500); car.want = 31; const at = car.z - 104; S.setJam(at, { lanes: [-5.75, -2.3, 2.3, 5.75], rows: 11 });
       if (same && !match) { S.jamCars.push({ x: 0, z: at - 15, kind: 'lorry', color: '#d8dbe2', lane: 9, row: 0 }); S.writeJam(); }
       await S.wait(750); word(0, a, 'pick'); sound.thud(); S.jolt(0.25); await S.wait(1000); word(1, b, 'pick'); sound.thud(true); S.jolt(0.4); await S.wait(520);

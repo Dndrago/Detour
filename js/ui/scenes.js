@@ -11,12 +11,12 @@ const truck = '<span class="sc-truck"><i></i><i></i><b></b></span>';
 const SCENES = {
   exit: () => `${ask('Name a pizza topping')}
     <div class="sc-four">${sign('plain', 'Olives', 'is-pick')}${sign('plain', 'Pepperoni', 'is-bad')}${sign('plain', 'Sweetcorn')}${sign('plain', 'Cheese')}</div>
-    <div class="sc-choice"><span class="sc-exit">Take the exit<b>Keep ${stars(6)}</b></span><span class="sc-on">Drive on</span></div>
-    <p class="sc-gone">Gone.</p>`,
-  endless: () => `<p class="sc-count"><b>12</b><b>13</b><b>14</b><b>15</b></p><p class="sc-small">safe in a row</p><span class="sc-lane"></span>`,
+    <div class="sc-choice"><span class="sc-exit">Stop<b>Keep ${stars(6)}</b></span><span class="sc-on">Keep going</span></div>
+    <p class="sc-gone">You lose</p>`,
+  endless: () => `<p class="sc-count"><b>12</b><b>13</b><b>14</b><b>15</b></p><p class="sc-small">in a row</p><span class="sc-lane"></span>`,
   satnav: () => `<div class="sc-nav"><span class="sc-nav__arrow"></span>
-      <p class="sc-say sc-say--a">Say olives.</p><p class="sc-say sc-say--b">Told you.</p><p class="sc-say sc-say--c">Say pepperoni. Trust me.</p><p class="sc-say sc-say--d">I lied.</p></div>`,
-  mirror: () => `<div class="sc-mirror"><span class="sc-mirror__road"></span>${truck}</div>`,
+      <p class="sc-say sc-say--a">Say olives.</p><p class="sc-say sc-say--b">Told you.</p><p class="sc-say sc-say--c">Say pepperoni.</p><p class="sc-say sc-say--d">I lied.</p></div>`,
+  mirror: () => `<div class="sc-mirror"><span class="sc-mirror__road"></span>${truck}</div><span class="sc-timer">Timer</span><span class="sc-fuel"><i></i></span>`,
   flat: () => `${ask('Name an animal')}
     <p class="sc-lost"><span>A</span><span>E</span><span>T</span></p>
     <p class="sc-word sc-word--a"><i>c</i><i class="x">a</i><i class="x">t</i></p><p class="sc-word sc-word--b"><i>d</i><i>o</i><i>g</i></p>`,

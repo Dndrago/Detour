@@ -19,7 +19,7 @@ async function load() {
   try {
     [shop, state] = await Promise.all([getShop(), getState()]);
   } catch (e) {
-    box.innerHTML = `<section class="card"><h2>Road closed</h2><p>${esc(e.message)}</p><button class="btn" type="button"><span>Try again</span></button></section>`;
+    box.innerHTML = `<section class="card"><h2>Something went wrong</h2><p>${esc(e.message)}</p><button class="btn" type="button"><span>Try again</span></button></section>`;
     box.querySelector('button').onclick = load;
     return;
   }
@@ -32,12 +32,12 @@ async function load() {
 /* ---------- Before buying ---------- */
 
 const GETS = [
-  ['Six game modes', "Take the Exit, Lying Sat Nav, Don't Look Back and Flat Tyre on your own. Same Road and Set the Trap with a friend."],
-  ['Beyond the City', 'Ten harder questions a week, from the coast to outer space. Three tries at each drive.'],
-  ['Three redemption runs a day', 'Instead of one. Your first result still counts.'],
-  ['Past runs', "Missed a day? Go back and drive it. A few rest while today's run uses their questions."],
-  ['Rush Hour', 'Endless with the top five banned and the fuel going fast.'],
-  ['No ads', 'Not one.'],
+  ['Six game modes', "Four to play alone and two to play with a friend."],
+  ['Beyond the City', '10 harder questions every week.'],
+  ['3 redemptions a day', 'If you lose, try the same questions again. The free game gives you 1.'],
+  ['Past games', 'Play the questions from days you missed.'],
+  ['Rush Hour', 'Endless, but the top 5 answers are banned and you get less time.'],
+  ['No ads', 'Anywhere.'],
 ];
 
 function offer() {
@@ -46,7 +46,7 @@ function offer() {
       <div>
         <h2>What you get</h2>
         <dl class="gets">${GETS.map(([t, d]) => `<div><dt>${t}</dt><dd>${d}</dd></div>`).join('')}</dl>
-        <p class="soft">It never helps your daily score. Today's run is the same for everyone, and it stays free.</p>
+        <p class="soft">It doesn't help your daily score. The daily game stays free.</p>
       </div>
       <div class="card">
         ${shop.open ? `
@@ -59,7 +59,7 @@ function offer() {
           <p class="form-note" id="buy-note" role="status"></p>
         </form>
         <p class="soft">You pay on Stripe's page. We never see the card. By buying you agree to the <a href="/terms">terms</a>.</p>`
-    : `<h3>Not on sale yet</h3><p class="soft">It will cost ${esc(shop.price)} once. The daily run, a redemption run and Endless are free now.</p>`}
+    : `<h3>Not on sale yet</h3><p class="soft">It will cost ${esc(shop.price)} once. The daily game, one redemption a day and Endless are free.</p>`}
       </div>
     </section>
     ${codeForm('Already paid?', 'Type your unlock code to use it on this device.')}`;
@@ -106,26 +106,26 @@ const focusTop = () => { const h = box.querySelector('h2'); h?.setAttribute('tab
 /* ---------- Once it's yours ---------- */
 
 const played = (view) => {
-  if (!view) return 'Not driven yet';
+  if (!view) return 'Not played yet';
   if (view.status === 'playing') return 'Part way through';
-  return view.status === 'escaped' ? 'Left the city' : `${view.safeCount} of 10 safe`;
+  return view.status === 'escaped' ? 'You got all 10' : `${view.safeCount} out of 10`;
 };
 
 function beyondRow(b) {
   const left = b.limit - b.tries;
-  const note = b.escaped ? 'You reached the last star' : b.playing ? 'Part way through' : b.tries ? `Best: ${b.best} of 10 safe. ${left ? `${left} ${left === 1 ? 'try' : 'tries'} left` : 'No tries left'}` : 'Not driven yet';
-  return `<li><a href="/play?mode=beyond&run=${b.run}"><span class="drive__name">Drive #${b.run}</span><span class="drive__note">${note}</span></a></li>`;
+  const note = b.escaped ? 'You got all 10' : b.playing ? 'Part way through' : b.tries ? `Best: ${b.best} out of 10. ${left ? `${left} ${left === 1 ? 'try' : 'tries'} left` : 'No tries left'}` : 'Not played yet';
+  return `<li><a href="/play?mode=beyond&run=${b.run}"><span class="drive__name">Set #${b.run}</span><span class="drive__note">${note}</span></a></li>`;
 }
 
 function owner({ thanks = false } = {}) {
-  document.getElementById('tank-sub').textContent = thanks ? 'Payment done. Every road is open.' : 'Every road is open.';
+  document.getElementById('tank-sub').textContent = thanks ? 'Payment done. You have every mode.' : 'You have every mode.';
   const mail = `mailto:?subject=${encodeURIComponent(`${SITE.name} unlock code`)}&body=${encodeURIComponent(`My ${SITE.name} ${SITE.paidName} code: ${shop.code}\nUse it at ${location.origin}/full-tank`)}`;
   const past = state.past.filter((p) => p.run < state.today - 1);
   box.innerHTML = `
     <section class="card code-card" aria-labelledby="own-h">
       <h2 id="own-h">${thanks ? 'Keep this code' : 'Your unlock code'}</h2>
       <p class="code num" id="my-code">${esc(shop.code)}</p>
-      <p class="soft">It opens ${esc(SITE.paidName)} on up to ${shop.devices} devices. You'll need it if you change phone or clear your browser, so save it somewhere.</p>
+      <p class="soft">It opens ${esc(SITE.paidName)} on up to ${shop.devices} devices. Save it, because you'll need it if you change phone or clear your browser.</p>
       <div class="acts">
         <button class="btn btn--quiet btn--small" type="button" id="copy"><span>Copy code</span></button>
         <a class="btn btn--quiet btn--small" href="${esc(mail)}"><span>Email it to myself</span></a>
@@ -135,23 +135,23 @@ function owner({ thanks = false } = {}) {
     <section class="drives" aria-labelledby="modes-h">
       <h2 id="modes-h">Six game modes</h2>
       <p class="soft">Four to play alone, two with a friend.</p>
-      <a class="btn" href="/roads"><span>Go to More roads</span></a>
+      <a class="btn" href="/roads"><span>See all modes</span></a>
     </section>
     <section class="drives" aria-labelledby="beyond-h">
       <h2 id="beyond-h">Beyond the City</h2>
-      <p class="soft">A new drive every week. Three tries at each.</p>
+      <p class="soft">New questions every week. 3 tries at each set.</p>
       <ul class="drive-list">${state.beyond.map(beyondRow).join('')}</ul>
     </section>
     <section class="drives" aria-labelledby="rush-h">
       <h2 id="rush-h">Rush Hour</h2>
-      <p class="soft">Top five banned. Seven seconds a question by the end.</p>
-      <a class="btn" href="/play?mode=endless&kind=rush"><span>Drive Rush Hour</span></a>
+      <p class="soft">The top 5 answers are banned, and you get 10 seconds a question, down to 7.</p>
+      <a class="btn" href="/play?mode=endless&kind=rush"><span>Play Rush Hour</span></a>
     </section>
     <section class="drives" aria-labelledby="past-h">
-      <h2 id="past-h">Past runs</h2>
-      ${past.length ? `<p class="soft">None of these change your streak.</p>
-      <ul class="drive-list">${past.map((p) => `<li><a href="/play?mode=past&run=${p.run}"><span class="drive__name">Run #${p.run}</span><span class="drive__note">${played(p.played)}</span></a></li>`).join('')}</ul>`
-    : `<p class="soft">Nothing older than yesterday yet. Runs collect here as the days go by.</p>`}
+      <h2 id="past-h">Past games</h2>
+      ${past.length ? `<p class="soft">These don't count for your streak.</p>
+      <ul class="drive-list">${past.map((p) => `<li><a href="/play?mode=past&run=${p.run}"><span class="drive__name">Game #${p.run}</span><span class="drive__note">${played(p.played)}</span></a></li>`).join('')}</ul>`
+    : `<p class="soft">Older games will show up here.</p>`}
     </section>`;
   document.getElementById('copy').addEventListener('click', async () => {
     const note = document.getElementById('copy-note');

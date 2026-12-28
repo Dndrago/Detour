@@ -58,10 +58,10 @@ export function roadSummary(roads) {
   const c = { close: 0, side: 0, alley: 0, secret: 0 };
   roads.forEach((r) => { c[r] = (c[r] || 0) + 1; });
   const parts = [];
-  if (c.close) parts.push(plural(c.close, 'close call', 'close calls'));
-  if (c.side) parts.push(plural(c.side, 'side street', 'side streets'));
-  if (c.alley) parts.push(plural(c.alley, 'back alley', 'back alleys'));
-  if (c.secret) parts.push(plural(c.secret, 'secret road', 'secret roads'));
+  if (c.close) parts.push(plural(c.close, 'answer just outside the top 3', 'answers just outside the top 3'));
+  if (c.side) parts.push(plural(c.side, 'safe answer', 'safe answers'));
+  if (c.alley) parts.push(plural(c.alley, 'uncommon answer', 'uncommon answers'));
+  if (c.secret) parts.push(plural(c.secret, 'rare answer', 'rare answers'));
   return { counts: c, text: parts.join(', ') };
 }
 
@@ -70,7 +70,7 @@ export function roadLegendHTML(roads) {
   const { counts } = roadSummary(roads);
   const kinds = ['close', 'side', 'alley', 'secret'].filter((k) => counts[k]);
   if (!kinds.length) return '';
-  return `<ul class="road-legend" aria-label="Roads you took">${kinds.map((k) =>
+  return `<ul class="road-legend" aria-label="Your answers by type">${kinds.map((k) =>
     `<li class="road-legend__item road--${k}"><span class="road-ico">${sized(roadIcons[k], 16)}</span><span>${ROAD_COPY[k].tag}</span><span class="num road-legend__n">${counts[k]}</span></li>`).join('')}</ul>`;
 }
 
@@ -90,8 +90,8 @@ export function routeMapSVG({ safeCount = 0, status = 'gridlocked', roads = [] }
   const caughtAt = pts[Math.min(10, n + 1)];
   const { text } = roadSummary(kinds);
   const label = status === 'escaped'
-    ? `Your route: all ten turns, out of the city. ${text}.`
-    : `Your route: ${n} safe ${n === 1 ? 'turn' : 'turns'}${n ? ` (${text})` : ''}, then ${status === 'outoffuel' ? 'out of fuel' : 'gridlocked'}.`;
+    ? `You got all 10: ${text}.`
+    : `You got ${n} out of 10${n ? ` (${text})` : ''}, then ${status === 'outoffuel' ? 'ran out of time' : 'said a top 3 answer'}.`;
 
   // Skyways: a violet arc above each secret segment.
   const skyways = kinds.map((k, i) => {
@@ -131,8 +131,8 @@ export function routeMapSVG({ safeCount = 0, status = 'gridlocked', roads = [] }
  */
 export function roadStripHTML(roads = [], status = 'gridlocked') {
   const { text } = roadSummary(roads);
-  const end = status === 'cleared' ? 'every question cleared' : status === 'outoffuel' ? 'out of fuel' : 'gridlocked';
-  const label = roads.length ? `${roads.length} safe in a row (${text}), then ${end}.` : `No safe answers, ${end}.`;
+  const end = status === 'cleared' ? 'no questions left' : status === 'outoffuel' ? 'out of time' : 'a banned answer';
+  const label = roads.length ? `${roads.length} in a row (${text}), then ${end}.` : `None in a row, then ${end}.`;
   const marks = roads.map((r) => `<li class="strip__mark road--${r}">${sized(roadIcons[r] || roadIcons.side, 16)}</li>`).join('');
   const endCls = status === 'cleared' ? 'is-clear' : status === 'outoffuel' ? 'is-fuel' : 'is-jam';
   return `<div class="strip" role="img" aria-label="${label}"><ol class="strip__marks" aria-hidden="true">${marks}<li class="strip__end ${endCls}"></li></ol></div>`;
@@ -146,6 +146,6 @@ export function districtLineHTML(districts, { reachedIndex = -1 } = {}) {
     <li class="district-line__stop${i <= reachedIndex ? ' is-reached' : ''}${i === districts.length - 1 ? ' is-exit' : ''}">
       <span class="district-line__dot" aria-hidden="true"></span>
       <span class="district-line__name">${d.name}</span>
-      <span class="district-line__meta">${i === districts.length - 1 ? 'All ten safe' : `From ${d.minSafe} safe`}</span>
+      <span class="district-line__meta">${i === 0 ? 'Start' : i === districts.length - 1 ? 'All 10' : `After ${d.minSafe}`}</span>
     </li>`).join('')}</ol>`;
 }

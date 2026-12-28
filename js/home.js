@@ -34,21 +34,21 @@ function showToday(state) {
     el.textContent = label;
     el.closest('a').setAttribute('href', href);
   });
-  if (done) setCta('See your route');
+  if (done) setCta("See today's score");
   const lane = document.getElementById('fastlane');
   if (done || playedRuns(store) > 0 || streak > 0) {
     const text = document.getElementById('fastlane-text');
     const cta = document.getElementById('fastlane-cta');
     if (state?.redemption?.open) {
-      text.innerHTML = `Gridlocked on run <strong class="num">#${runNumber}</strong>? Your redemption run is waiting.`;
+      text.innerHTML = 'You can try today\'s questions again.';
       cta.href = './play.html?mode=redemption';
-      cta.querySelector('span').textContent = 'Take my redemption';
-      setCta('Take my redemption run', './play.html?mode=redemption');
+      cta.querySelector('span').textContent = 'Try again';
+      setCta('Try again', './play.html?mode=redemption');
     } else if (done) {
-      text.innerHTML = `Run <strong class="num">#${runNumber}</strong> done. Streak: <strong class="num">${streak}</strong>`;
-      cta.querySelector('span').textContent = 'See your route';
+      text.innerHTML = `You've played today. Streak: <strong class="num">${streak}</strong>`;
+      cta.querySelector('span').textContent = "See today's score";
     } else {
-      text.innerHTML = `Run <strong class="num">#${runNumber}</strong> is ready. Your streak: <strong class="num">${streak}</strong>`;
+      text.innerHTML = `Today's game is ready. Streak: <strong class="num">${streak}</strong>`;
     }
     lane.hidden = false;
   }
@@ -56,15 +56,15 @@ function showToday(state) {
   const more = done || playedRuns(store) > 0 || !!state?.tank;
   document.querySelectorAll('[data-more]').forEach((a) => { a.hidden = !more; });
   if (state?.tank) {
-    document.getElementById('tank-line').textContent = `You have ${SITE.paidName}. Every drive is open.`;
-    document.querySelector('#tank-link span').textContent = 'Pick a drive';
+    document.getElementById('tank-line').textContent = `You have ${SITE.paidName}. It unlocks every mode.`;
+    document.querySelector('#tank-link span').textContent = 'See all modes';
   }
 }
 showToday(null);
 getState().then((state) => { showToday(state); setupAds(state); mountLegal(state); }, () => { /* the page works without it */ });
 
 /* ---------- Open Road stop ---------- */
-document.getElementById('run-number').textContent = `Run #${runNumber}`;
+document.getElementById('run-number').textContent = `Game #${runNumber}`;
 startCountdown(document.getElementById('countdown'), (now) => msUntilNextRun(now), () => {
   setTimeout(() => location.reload(), 1500);
 });
@@ -168,7 +168,7 @@ applyCar();
 addEventListener('detour:car', (e) => applyCar(e.detail));
 
 /* ---------- First-visit tour ---------- */
-// Starts by itself the first time someone opens Detour in this browser (Skip is always on screen).
+// Starts by itself the first time someone opens the game in this browser (Skip is always on screen).
 async function startTour({ skipHref = null, playHref } = {}) {
   if (touring) return;
   touring = true;
@@ -194,12 +194,12 @@ if (tourParams.get('tour') === '1') {
 
 /* ---------- The rule, shown on the billboard ---------- */
 const DEMO = {
-  Pepperoni: { kind: 'banned', note: 'Top three. Gridlocked.', rank: 1 },
-  Cheese: { kind: 'banned', note: 'Top three. Gridlocked.', rank: 2 },
-  Mushroom: { kind: 'banned', note: 'Top three. Gridlocked.', rank: 3 },
-  Ham: { kind: 'safe', road: 'close', note: 'Close call. One star.' },
-  Pineapple: { kind: 'safe', road: 'side', note: 'Side street.' },
-  'Truffle honey': { kind: 'deadend', note: 'Nobody said that. Try another.' },
+  Pepperoni: { kind: 'banned', note: "Top 3 answer. You're out.", rank: 1 },
+  Cheese: { kind: 'banned', note: "Top 3 answer. You're out.", rank: 2 },
+  Mushroom: { kind: 'banned', note: "Top 3 answer. You're out.", rank: 3 },
+  Ham: { kind: 'safe', road: 'close', note: 'Just outside the top 3. You get a star.' },
+  Pineapple: { kind: 'safe', road: 'side', note: 'Safe' },
+  'Truffle honey': { kind: 'deadend', note: 'Not on our list. Try another.' },
 };
 const SEQUENCE = ['Pepperoni', 'Cheese', 'Mushroom', 'Ham', 'Pineapple', 'Truffle honey'];
 const board = document.getElementById('billboard');
@@ -210,7 +210,7 @@ let token = 0;
 function signHTML(answer) {
   const d = DEMO[answer];
   if (d.kind === 'deadend') {
-    return `<span class="sign sign--deadend"><span class="sign__word">Crash</span><span class="sign__note">${answer}: ${d.note}</span></span>`;
+    return `<span class="sign sign--deadend"><span class="sign__word">${answer}</span><span class="sign__note">${d.note}</span></span>`;
   }
   const cls = d.kind === 'safe' ? 'sign--safe' : 'sign--banned';
   const word = d.kind === 'banned' ? `#${d.rank} ${answer}` : answer;
