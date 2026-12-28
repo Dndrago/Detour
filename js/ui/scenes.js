@@ -11,7 +11,7 @@ const truck = '<span class="sc-truck"><i></i><i></i><b></b></span>';
 const SCENES = {
   exit: () => `${ask('Name a pizza topping')}
     <div class="sc-four">${sign('plain', 'Olives', 'is-pick')}${sign('plain', 'Pepperoni', 'is-bad')}${sign('plain', 'Sweetcorn')}${sign('plain', 'Cheese')}</div>
-    <div class="sc-choice"><span class="sc-exit">Stop<b>Keep ${stars(6)}</b></span><span class="sc-on">Keep going</span></div>
+    <div class="sc-choice"><span class="sc-exit">Stop<b>Keep ${stars(6)}</b></span><span class="sc-on">Next question</span></div>
     <p class="sc-gone">You lose</p>`,
   endless: () => `<p class="sc-count"><b>12</b><b>13</b><b>14</b><b>15</b></p><p class="sc-small">in a row</p><span class="sc-lane"></span>`,
   satnav: () => `<div class="sc-nav"><span class="sc-nav__arrow"></span>

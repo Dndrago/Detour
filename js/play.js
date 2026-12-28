@@ -56,7 +56,7 @@ const TOTAL = 10;
 const districtOf = endless || ['exit', 'same', 'mirror'].includes(MODE) ? ENDLESS_DISTRICT : beyond ? beyondFor : districtFor;
 const AREAS = beyond ? BEYOND : DISTRICTS;
 const ENDLESS_KINDS = {
-  normal: { name: 'Normal', line: '15 seconds a question, then less as you go.' },
+  normal: { name: 'Normal', line: '15 seconds a question at first, then less.' },
   calm: { name: 'No timer', line: 'Take as long as you like.' },
   rush: { name: 'Rush Hour', line: 'The top 5 answers are banned and you get less time.' },
 };
@@ -473,15 +473,17 @@ function showStart({ resume = false } = {}) {
   show('start');
   const go = $('start-go').querySelector('span');
   $('start-kinds').innerHTML = '';
+  $('start-lose').textContent = '';
   if (game) {
     $('start-title').textContent = game.title;
     $('start-line').textContent = game.line;
+    $('start-lose').textContent = game.lose || '';
     go.textContent = 'Start';
     $('start-date').textContent = game.startNote(state, memory.best(MODE));
     $('start-practice').hidden = true;
   } else if (endless) {
     $('start-title').textContent = 'Endless';
-    $('start-line').textContent = 'The questions keep coming until you say a top 3 answer or run out of time.';
+    $('start-line').textContent = 'The questions keep coming until you say one of the 3 most popular answers or run out of time.';
     go.textContent = 'Start';
     $('start-date').textContent = endlessDate();
     $('start-kinds').innerHTML = kindPickerHTML();
@@ -499,13 +501,13 @@ function showStart({ resume = false } = {}) {
     const set = state.beyond.find((b) => b.run === playNumber);
     const left = set.limit - set.tries;
     $('start-title').textContent = 'Beyond the City';
-    $('start-line').textContent = "10 harder questions. Say a top 3 answer or run out of time, and you're out.";
+    $('start-line').textContent = "10 harder questions. Say one of the 3 most popular answers, or run out of time, and you lose.";
     go.textContent = set.tries ? 'Try again' : 'Start';
     $('start-date').textContent = `Set #${playNumber}. ${left === 1 ? 'Last try' : `${left} tries left`}.${set.tries ? " You can't reuse your old answers." : ''}`;
     $('start-practice').hidden = true;
   } else if (past) {
     $('start-title').textContent = pastName();
-    $('start-line').textContent = "10 questions. Say a top 3 answer or run out of time, and you're out.";
+    $('start-line').textContent = "10 questions. Say one of the 3 most popular answers, or run out of time, and you lose.";
     go.textContent = 'Start';
     $('start-date').textContent = "One try. It doesn't count for your streak.";
   } else {

@@ -99,7 +99,7 @@ const MAKE = {
       const drive = ctx.drive(); const { act } = drive; const { slot } = ctx; const { pot, next, bad } = run.game; let done = false; slot.innerHTML = '';
       ctx.announce(`Stop and keep ${count(pot, 'star')}, or keep going. ${bad} of the next 4 answers ${bad === 1 ? 'is' : 'are'} top 3.`);
       await act.offer(run.game, pot - run.safeCount);
-      drive.tapSigns([`Stop. Keep ${count(pot, 'star')}.`, `Keep going. ${bad} of 4 ${bad === 1 ? 'is' : 'are'} top 3. Win ${count(next, 'more star')}.`], async (i) => {
+      drive.tapSigns([`Stop. Keep ${count(pot, 'star')}.`, `Next question. ${bad} of 4 answers ${bad === 1 ? 'is' : 'are'} top 3. Win ${count(next, 'more star')}.`], async (i) => {
         if (done) return; done = true; drive.tapSigns(null); sound.press(); let data;
         try { data = await chooseRoad(run.id, { leave: i === 0, index: run.index }); } catch (e) { ctx.trouble(e); return; }
         ctx.lockInput(true);
@@ -155,11 +155,12 @@ const MAKE = {
     /** The choice the whole mode is about. No clock: let them sweat, and let the room shout. */
     offer(run) {
       const { slot } = ctx;
+      ctx.typing(false); // after a reload the answer box would still be up
       const { pot, next, bad } = run.game;
       ctx.setPrompt('Stop or keep going?');
       if (ctx.drive()) { junction(run); return; }
       slot.innerHTML = `<button class="exitsign" type="button" data-leave="1"><span class="exitsign__go">Stop</span><span class="exitsign__keep">Keep ${starred(pot)}</span></button>
-        <button class="driveon" type="button"><span class="driveon__go">Keep going</span><span class="driveon__risk">${bad} of the next 4 answers ${bad === 1 ? 'is' : 'are'} top 3. Win ${count(next, 'more star')}.</span></button>`;
+        <button class="driveon" type="button"><span class="driveon__go">Next question</span><span class="driveon__risk">${bad} of the next 4 answers ${bad === 1 ? 'is' : 'are'} top 3. Win ${count(next, 'more star')}.</span></button>`;
       ctx.announce(`Stop and keep ${count(pot, 'star')}, or keep going. ${bad} of the next 4 answers ${bad === 1 ? 'is' : 'are'} top 3.`);
       const choose = async (leave) => {
         slot.querySelectorAll('button').forEach((b) => { b.disabled = true; });
@@ -366,7 +367,7 @@ const MAKE = {
         feedback.querySelectorAll('.dym__opt').forEach((b) => b.addEventListener('click', () => { feedback.innerHTML = ''; lay(value, res.candidates[Number(b.dataset.i)]); }, { once: true }));
         return;
       }
-      const why = res.result === 'banned' ? "That's a top 3 answer, so it already puts them out. Pick another." : "That's not on our list. Pick another.";
+      const why = res.result === 'banned' ? "That's a top 3 answer, so they'd lose anyway. Pick another." : "That's not on our list. Pick another.";
       feedback.innerHTML = `<p class="hand__line">${why}</p>`;
       ctx.announce(why);
       input.value = '';
@@ -398,7 +399,7 @@ const MAKE = {
       /** The truck spells it out as the trapper types. */
       typed() { if (setting && ctx.drive()) ctx.drive().act.spell(ctx.el.input.value); return false; },
       fate: (res, run) => ({ dodged: res.result === 'safe' ? run.game.dodged : null }),
-      question(q) { ctx.drive()?.act.question(q.prompt); ctx.slot.innerHTML = `<p class="hand__who">One answer is trapped. Say it and you're out.</p>`; ctx.el.input.placeholder = 'Type your answer'; },
+      question(q) { ctx.drive()?.act.question(q.prompt); ctx.slot.innerHTML = `<p class="hand__who">If you say what your friend picked, you lose.</p>`; ctx.el.input.placeholder = 'Type your answer'; },
       ending: async (run) => {
         const last = run.summary.answers.at(-1);
         if (last?.result !== 'trapped') return;
@@ -430,7 +431,7 @@ const MAKE = {
     }); };
     return {
       title: 'Flat Tyre',
-      startNote: (state, best) => (best ? `Your best: ${best} out of 8` : 'Don\'t say a top 3 answer.'),
+      startNote: (state, best) => (best ? `Your best: ${best} out of 8` : ''),
       question(q, run) {
         lost = q.lost;
         ctx.slot.innerHTML = `<p class="lost" aria-label="Letters you can't use: ${[...lost].join(', ')}">${[...lost].map((l, i) => `<span class="lost__l${i === lost.length - 1 ? ' is-new' : ''}" aria-hidden="true">${l}</span>`).join('')}</p>`;
@@ -468,7 +469,7 @@ const MAKE = {
 };
 
 export const GAME_IDS = Object.keys(MAKE);
-export const createGame = (id, ctx) => ({ id, line: modeById(id).rule, stars: (run) => run.stars, ...MAKE[id](ctx) });
+export const createGame = (id, ctx) => ({ id, line: modeById(id).rule, lose: modeById(id).lose, stars: (run) => run.stars, ...MAKE[id](ctx) });
 
 /** Share text for a finished game: what happened, never the answers that were safe. */
 export const gameShare = (game, run) => `${SITE.name}: ${game.title}\n${game.results(run).share}`;

@@ -23,6 +23,9 @@
 .start__date { color: var(--white-soft); font-weight: 500; }
 .start__title { margin-top: var(--s-2); font-size: var(--t-3xl); letter-spacing: var(--track-display); line-height: 0.9; padding-top: 0.08em; }
 .start__line { margin-top: var(--s-4); font-size: var(--t-lg); line-height: 1.35; max-width: 28ch; }
+/* How you lose, under the rule. */
+.start__lose { margin-top: var(--s-2); max-width: 34ch; color: var(--white-soft); }
+.start__lose:empty { display: none; }
 .start__go { margin-top: var(--s-7); }
 .start__practice { display: block; margin-top: var(--s-3); }
 @media (min-width: 900px) { .screen--start { align-items: center; } }

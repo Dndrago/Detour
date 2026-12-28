@@ -183,7 +183,7 @@ export function createExit(S, { sound }) {
       const lay = () => {
         fresh(); mode = 'offer'; road0 = null; S.reset(); S.each.add(hold); fresh(); Object.assign(cam, { ...home(), aimY: S.wide > 1 ? 4 : 3.1, back: 8.4 }); car.z = Math.round(car.z / 36) * 36 + 33; car.x = LANES[1]; car.aim = LANES[1]; car.speed = 0; car.want = 0; car.brake = 1; 
         const z = car.z - 14; set.post.position.z = z; set.post.visible = true; set.light(false); set.wait.position.z = z - 15; set.wait.visible = true; set.slip.group.position.z = z + 2; set.slip.group.visible = true; S.openEdge(z + 2, z + 2 - set.slip.away);
-        set.out.face.board('Stop', [{ text: `Keep ${n}`, star: true }], { face: 'exit' }); set.on.face.board('Keep going', [{ text: `${bad} of 4 ${bad === 1 ? 'is' : 'are'} top 3` }, { text: `Win ${next} more`, star: true }], { dots: true });
+        set.out.face.board('Stop', [{ text: `Keep ${n}`, star: true }], { face: 'exit' }); set.on.face.board('Next question', [{ text: `${bad} of 4 ${bad === 1 ? 'is' : 'are'} top 3` }, { text: `Win ${next} more`, star: true }], { dots: true });
         set.out.mat.uniforms.uLitUp.value = set.on.mat.uniforms.uLitUp.value = 1;
       };
       if (S.reduced) lay(); else await S.cut(lay);

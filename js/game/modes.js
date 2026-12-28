@@ -5,7 +5,7 @@ export const MODES = Object.freeze([
   {
     id: 'exit', name: 'Take the Exit', who: 'solo', paid: true, ready: true, neon: '#6FC3FF',
     freeDaily: true,
-    rule: "Pick one of 4 answers. If it's a top 3 answer, you lose all your stars.",
+    rule: "Pick one of 4 answers. If it's one of the 3 most popular, you lose all your stars.",
     href: '/play?mode=exit',
     steps: [
       { ms: 1900, say: 'You get 4 answers. Some of them are top 3.' },
@@ -22,7 +22,8 @@ export const MODES = Object.freeze([
   },
   {
     id: 'satnav', name: 'Lying Sat Nav', who: 'solo', paid: true, ready: true, neon: '#FF86CB',
-    rule: 'The sat nav gives you the answers, but one of them puts you out.',
+    rule: 'The sat nav gives you the answers, but one of them is a top 3 answer.',
+    lose: 'You lose if you say a top 3 answer or run out of time.',
     href: '/play?mode=satnav',
     steps: [
       { ms: 2000, say: 'The sat nav gives you an answer to every question.' },
@@ -34,6 +35,7 @@ export const MODES = Object.freeze([
   {
     id: 'mirror', name: "Don't Look Back", who: 'solo', paid: true, ready: true, neon: '#FF6464',
     rule: 'As the timer goes down, the truck gets closer. The timer never resets.',
+    lose: 'You lose if it reaches you or you say a top 3 answer.',
     href: '/play?mode=mirror',
     steps: [
       { ms: 1700, say: "There's a truck behind you." },
@@ -45,6 +47,7 @@ export const MODES = Object.freeze([
   {
     id: 'flat', name: 'Flat Tyre', who: 'solo', paid: true, ready: true, neon: '#FF9F57',
     rule: "Every question, there's one more letter you can't use.",
+    lose: 'You lose if you say a top 3 answer or run out of time.',
     href: '/play?mode=flat',
     steps: [
       { ms: 1700, say: "Every question, there's one more letter you can't use." },
@@ -81,6 +84,7 @@ export const MODES = Object.freeze([
   {
     id: 'same', name: 'Same Road', who: 'friend', paid: true, ready: true, neon: '#8FF0A8',
     rule: 'You both have to pick the same answer without talking.',
+    lose: 'You lose after 3 wrong goes.',
     href: '/play?mode=same',
     steps: [
       { ms: 1800, say: 'You each pick an answer in secret.' },
@@ -91,7 +95,8 @@ export const MODES = Object.freeze([
   },
   {
     id: 'trap', name: 'Set the Trap', who: 'friend', paid: true, ready: true, neon: '#FF7FA6',
-    rule: "Your friend guesses what you'll say. If they're right, you're out.",
+    rule: "Your friend guesses what you'll say. If they're right, you lose.",
+    lose: 'You also lose if you say a top 3 answer or run out of time.',
     href: '/play?mode=trap',
     steps: [
       { ms: 2000, say: "Your friend picks the answer they think you'll give." },
