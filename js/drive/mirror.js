@@ -8,6 +8,8 @@ import { smooth } from './fork.js';
 
 const SHAPE = 3; // the mirror is three times as wide as it's tall
 const HIDDEN = 160;
+/** From the driver's seat the word stands up on the road ahead, or it would be too flat to read. */
+export const HUD = { ahead: 11, wide: 5.4, long: 2, tilt: 1.32, base: 0.1 };
 /** How far behind you it is, in metres, when `k` of the gap is left. */
 const reach = (k) => 3.4 + 66 * Math.max(0, Math.min(1, k)) ** 1.35;
 
@@ -58,7 +60,7 @@ export function createMirror(S, { sound, scares, scare }) {
   }
   const eyes = () => (S.wide > 1.5 ? { x: 0, y: 1.22, z: 0.14, lookX: 0.2, lookY: 3.2, lookZ: -20 } : { x: 0, y: 1.22, z: 0.14, lookX: 0.2, lookY: 2.5, lookZ: -20 });
   function start() { S.reset(); S.each.add(each); truck.visible = true; say(''); S.wait(1); Object.assign(chase, { dist: HIDDEN, want: HIDDEN, on: 1, x: LANES[1], rate: 1.6 }); back.visible = false; hang = 0; car.speed = car.want = 27; }
-  function getIn() { seat.enter(); Object.assign(seat.seat, eyes()); mirror.visible = true; glassMat.uniforms.uMap.value = S.rear.on(SHAPE); S.rear.cam.fov = 21; S.rear.cam.updateProjectionMatrix(); }
+  function getIn() { seat.enter(); Object.assign(seat.seat, eyes()); S.word.shape(HUD); mirror.visible = true; glassMat.uniforms.uMap.value = S.rear.on(SHAPE); S.rear.cam.fov = 21; S.rear.cam.updateProjectionMatrix(); }
   function getOut() { mirror.visible = false; S.rear.live = false; if (seat.on) seat.leave(); }
 
   /** It's got you. The lights go out, the mirror's empty, and you turn round to check. */

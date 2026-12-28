@@ -94,85 +94,87 @@ export function wheelParts() {
   const tyre = new Kit();
   tyre.add(new THREE.TorusGeometry(0.255, 0.092, 12, 30).rotateY(Math.PI / 2).scale(1.35, 1, 1), { color: RUBBER, gloss: 0.12 });
   const rim = new Kit();
-  rim.add(cyl(0.215, 0.2), { color: C('#3a3e4a'), gloss: 0.8 });
-  for (let i = 0; i < 5; i++) rim.add(new THREE.BoxGeometry(0.225, 0.36, 0.06), { color: CHROME, gloss: 1 }, new THREE.Matrix4().makeRotationX((i / 5) * Math.PI));
-  rim.add(cyl(0.05, 0.25, 10), { color: CHROME, gloss: 1 });
+  rim.add(cyl(0.215, 0.2), { color: C('#14161e'), gloss: 0.5 });
+  for (let i = 0; i < 5; i++) rim.add(new THREE.BoxGeometry(0.225, 0.4, 0.034), { color: C('#7c8191'), gloss: 0.45 }, new THREE.Matrix4().makeRotationX((i / 5) * Math.PI));
+  rim.add(cyl(0.045, 0.24, 14), { color: C('#d8dbe4'), gloss: 0.4 });
+  rim.add(new THREE.TorusGeometry(0.2, 0.016, 8, 32).rotateY(Math.PI / 2).scale(6.6, 1, 1), { color: C('#8b90a0'), gloss: 0.45 });
   return { tyre: tyre.build(), rim: rim.build() };
 }
-export const WHEELS = [[-0.8, 0.34, 1.32], [0.8, 0.34, 1.32], [-0.8, 0.34, -1.34], [0.8, 0.34, -1.34]]; // rear left, rear right, front left, front right
+export const WHEELS = [[-0.81, 0.34, 1.32], [0.81, 0.34, 1.32], [-0.81, 0.34, -1.34], [0.81, 0.34, -1.34]]; // rear left, rear right, front left, front right
 
-/** Your car: a small rounded hatchback. The boot lid and bumpers are separate so they can come off. */
+/** Your car: a low, rounded two-door with a black glass roof. The bumper and pipe are separate so they can come off. */
 export function heroCar() {
-  const paint = { color: WHITE, gloss: 0.62, paint: true };
+  const paint = { color: WHITE, gloss: 0.72, paint: true }; const gloss = { color: C('#0b0d15'), gloss: 1 }; const seam = { color: C('#05060a'), gloss: 0 };
   const body = new Kit();
+  // lower half: tucks in at the sills, swells over the wheels
   body.add(loft([
-    { z: -2.08, w: 0.62, top: 0.56, y0: 0.36, y1: 0.62, r: 0.7 },
-    { z: -1.98, w: 0.8, top: 0.72, y0: 0.27, y1: 0.76, r: 0.5 },
-    { z: -1.45, w: 0.88, top: 0.8, y0: 0.24, y1: 0.89, r: 0.35 },
-    { z: -0.7, w: 0.9, top: 0.84, y0: 0.24, y1: 0.98, r: 0.3 },
-    { z: 0.5, w: 0.9, top: 0.84, y0: 0.24, y1: 1.02, r: 0.3 },
-    { z: 1.4, w: 0.89, top: 0.82, y0: 0.26, y1: 1.05, r: 0.32 },
-    { z: 1.9, w: 0.84, top: 0.77, y0: 0.32, y1: 1.02, r: 0.45 },
-    { z: 2.02, w: 0.74, top: 0.68, y0: 0.42, y1: 0.95, r: 0.6 },
-  ], { around: 40, along: 6 }), paint);
-  // cabin: dark glass, with a painted roof and pillars laid over it
-  const cabin = [
-    { z: -0.98, w: 0.72, top: 0.62, y0: 0.9, y1: 0.98, r: 0.4 },
-    { z: -0.35, w: 0.79, top: 0.6, y0: 0.94, y1: 1.37, r: 0.35 },
-    { z: 0.2, w: 0.8, top: 0.61, y0: 0.96, y1: 1.46, r: 0.32 },
-    { z: 0.95, w: 0.79, top: 0.6, y0: 0.97, y1: 1.45, r: 0.32 },
-    { z: 1.45, w: 0.76, top: 0.57, y0: 0.98, y1: 1.33, r: 0.38 },
-    { z: 1.86, w: 0.7, top: 0.6, y0: 0.96, y1: 1.02, r: 0.45 },
-  ];
-  body.add(loft(cabin, { around: 32, along: 5 }), { color: GLASS, gloss: 1 });
+    { z: -2.14, w: 0.54, top: 0.44, y0: 0.38, y1: 0.58, r: 0.85 },
+    { z: -2.02, w: 0.79, top: 0.64, y0: 0.27, y1: 0.7, r: 0.66 },
+    { z: -1.7, w: 0.9, top: 0.72, y0: 0.23, y1: 0.8, r: 0.56 },
+    { z: -1.3, w: 0.95, top: 0.76, y0: 0.23, y1: 0.86, r: 0.52 },
+    { z: -0.7, w: 0.9, top: 0.76, y0: 0.23, y1: 0.93, r: 0.46 },
+    { z: 0.4, w: 0.9, top: 0.76, y0: 0.23, y1: 0.97, r: 0.44 },
+    { z: 1.3, w: 0.97, top: 0.78, y0: 0.24, y1: 1.0, r: 0.52 },
+    { z: 1.75, w: 0.92, top: 0.74, y0: 0.28, y1: 1.0, r: 0.56 },
+    { z: 2.0, w: 0.82, top: 0.68, y0: 0.38, y1: 0.95, r: 0.62 },
+    { z: 2.08, w: 0.68, top: 0.6, y0: 0.5, y1: 0.88, r: 0.75 },
+  ], { around: 52, along: 7 }), paint);
+  // one piece of dark glass, windscreen to tail
   body.add(loft([
-    { z: -0.3, w: 0.5, top: 0.46, y0: 1.36, y1: 1.4, r: 0.6 },
-    { z: 0.0, w: 0.63, top: 0.57, y0: 1.39, y1: 1.475, r: 0.5 },
-    { z: 0.5, w: 0.65, top: 0.58, y0: 1.4, y1: 1.5, r: 0.5 },
-    { z: 1.05, w: 0.64, top: 0.57, y0: 1.4, y1: 1.485, r: 0.5 },
-    { z: 1.42, w: 0.6, top: 0.55, y0: 1.36, y1: 1.41, r: 0.6 },
-  ], { around: 24, along: 4 }), paint);
-  const bar = (a, b, t = 0.075) => { // a pillar between two points, both sides
-    for (const s of [-1, 1]) {
-      const p = new THREE.Vector3(a[0] * s, a[1], a[2]), q = new THREE.Vector3(b[0] * s, b[1], b[2]);
-      const m = new THREE.Matrix4().lookAt(p, q, new THREE.Vector3(0, 1, 0)).setPosition(p.clone().lerp(q, 0.5));
-      body.add(new THREE.BoxGeometry(t, t * 0.8, p.distanceTo(q)), paint, m);
+    { z: -1.02, w: 0.7, top: 0.58, y0: 0.84, y1: 0.89, r: 0.6 },
+    { z: -0.6, w: 0.75, top: 0.56, y0: 0.9, y1: 1.14, r: 0.56 },
+    { z: -0.1, w: 0.77, top: 0.56, y0: 0.93, y1: 1.33, r: 0.55 },
+    { z: 0.4, w: 0.78, top: 0.57, y0: 0.95, y1: 1.4, r: 0.55 },
+    { z: 0.95, w: 0.77, top: 0.56, y0: 0.96, y1: 1.37, r: 0.55 },
+    { z: 1.5, w: 0.73, top: 0.54, y0: 0.96, y1: 1.2, r: 0.56 },
+    { z: 1.92, w: 0.66, top: 0.56, y0: 0.94, y1: 1.0, r: 0.6 },
+  ], { around: 44, along: 7 }), { color: GLASS, gloss: 1 });
+  // painted rails from the bonnet over the doors to the tail: the line that gives it its shape
+  const rail = (pts, t, mat) => {
+    for (const s of [-1, 1]) for (let i = 0; i < pts.length - 1; i++) {
+      const p = new THREE.Vector3(pts[i][0] * s, pts[i][1], pts[i][2]), q = new THREE.Vector3(pts[i + 1][0] * s, pts[i + 1][1], pts[i + 1][2]);
+      const m = new THREE.Matrix4().lookAt(p, q, new THREE.Vector3(s * 0.8, 1, 0)).setPosition(p.clone().lerp(q, 0.5));
+      body.add(new THREE.CapsuleGeometry(t, p.distanceTo(q), 4, 10).rotateX(Math.PI / 2).scale(1, 0.62, 1), mat, m);
     }
   };
-  bar([0.69, 0.95, -0.95], [0.6, 1.42, -0.12]);
-  bar([0.74, 1.0, 1.82], [0.6, 1.4, 1.28], 0.12);
-  bar([0.795, 1.0, 0.42], [0.62, 1.44, 0.42], 0.06);
-  // arches, sills, mirrors, aerial
-  for (const [x, , z] of WHEELS) body.add(cyl(0.415, 0.12, 30), { color: BLACK, gloss: 0 }, new THREE.Matrix4().makeTranslation(Math.sign(x) * 0.845, 0.36, z));
+  const arc = new THREE.CatmullRomCurve3([[0.69, 0.9, -0.98], [0.655, 1.1, -0.62], [0.62, 1.29, -0.12], [0.61, 1.355, 0.4], [0.61, 1.33, 0.95], [0.63, 1.17, 1.5], [0.67, 0.98, 1.92]].map((p) => new THREE.Vector3(...p))).getPoints(22).map((v) => [v.x, v.y, v.z]);
+  rail(arc, 0.055, paint);
+  rail([[0.775, 0.99, 0.62], [0.62, 1.34, 0.72]], 0.05, gloss);
+  // wheel arches, sills, mirrors
+  for (const [x, , z] of WHEELS) body.add(cyl(0.425, 0.13, 36), { color: BLACK, gloss: 0 }, new THREE.Matrix4().makeTranslation(Math.sign(x) * 0.815, 0.36, z));
   for (const s of [-1, 1]) {
-    body.box(0.05, 0.1, 1.75, s * 0.88, 0.27, 0, { color: TRIM, gloss: 0.1 });
-    body.add(new THREE.SphereGeometry(0.12, 12, 8).scale(0.9, 0.72, 0.6), paint, new THREE.Matrix4().makeTranslation(s * 0.98, 1.04, -0.55));
-    body.box(0.14, 0.03, 0.05, s * 0.88, 1.0, -0.55, { color: TRIM });
+    body.box(0.06, 0.09, 1.8, s * 0.89, 0.25, 0, { color: TRIM, gloss: 0.3 });
+    body.add(new THREE.SphereGeometry(0.11, 18, 12).scale(1.05, 0.62, 0.7), paint, new THREE.Matrix4().makeTranslation(s * 0.96, 1.0, -0.52));
+    body.box(0.16, 0.025, 0.05, s * 0.85, 0.965, -0.5, gloss);
+    // door lines and handles
+    body.box(0.012, 0.52, 0.014, s * 0.897, 0.62, -0.58, seam); body.box(0.012, 0.52, 0.014, s * 0.9, 0.64, 0.72, seam);
+    body.box(0.02, 0.022, 0.17, s * 0.905, 0.79, 0.5, gloss);
   }
-  body.box(0.012, 0.3, 0.012, 0.3, 1.6, 1.1, { color: BLACK }, [0.5, 0, 0]);
-  // rear: a strip of light across, two lamps, the screen, a spoiler lip
+  body.box(1.04, 0.012, 0.014, 0, 0.862, -1.06, seam, [0.1, 0, 0]);
+  // tail: one unbroken bar of light in a black panel
+  body.add(loft([{ z: 1.95, w: 0.74, top: 0.72, y0: 0.69, y1: 0.89, r: 0.6 }, { z: 2.07, w: 0.7, top: 0.68, y0: 0.7, y1: 0.88, r: 0.6 }, { z: 2.1, w: 0.62, top: 0.6, y0: 0.73, y1: 0.85, r: 0.7 }], { around: 28, along: 2 }), gloss);
+  body.box(1.26, 0.036, 0.03, 0, 0.815, 2.094, { color: RED, light: TAIL, gloss: 0.6 });
   for (const s of [-1, 1]) {
-    body.add(loft([{ z: 1.86, w: 0.17, top: 0.14, y0: 0.74, y1: 0.96, r: 0.5 }, { z: 2.0, w: 0.17, top: 0.14, y0: 0.75, y1: 0.95, r: 0.5 }, { z: 2.035, w: 0.14, top: 0.11, y0: 0.78, y1: 0.92, r: 0.6 }], { around: 16, along: 2 }), { color: RED, light: TAIL, gloss: 0.8 }, new THREE.Matrix4().makeTranslation(s * 0.61, 0, 0));
-    body.box(0.08, 0.05, 0.03, s * 0.56, 0.71, 2.0, { color: ORANGE, light: BLINK, gloss: 0.6 });
-    // headlights
-    body.add(new THREE.SphereGeometry(0.15, 16, 10).scale(1, 0.8, 0.5), { color: WARM, light: HEAD, gloss: 1 }, new THREE.Matrix4().makeTranslation(s * 0.52, 0.62, -2.02));
+    body.add(new THREE.CapsuleGeometry(0.046, 0.2, 6, 14).rotateZ(Math.PI / 2).scale(1, 1, 0.5), { color: RED, light: TAIL, gloss: 0.8 }, new THREE.Matrix4().makeTranslation(s * 0.5, 0.8, 2.092));
+    body.box(0.1, 0.03, 0.03, s * 0.5, 0.735, 2.092, { color: ORANGE, light: BLINK, gloss: 0.6 });
+    // round headlights, each with a bright ring
+    const at = new THREE.Matrix4().makeRotationY(s * 0.28).setPosition(s * 0.6, 0.63, -2.0);
+    body.add(new THREE.SphereGeometry(0.15, 24, 14).scale(1.12, 0.9, 0.5), gloss, at.clone());
+    body.add(new THREE.SphereGeometry(0.105, 20, 12).scale(1.1, 0.9, 0.8), { color: WARM, light: HEAD, gloss: 1 }, at.clone());
+    body.add(new THREE.TorusGeometry(0.142, 0.014, 8, 30).scale(1.12, 0.9, 1), { color: WHITE, light: HEAD, gloss: 1 }, new THREE.Matrix4().makeRotationY(s * 0.28).setPosition(s * 0.615, 0.63, -2.035));
   }
-  body.box(0.62, 0.1, 0.06, 0, 0.56, -2.08, { color: TRIM, gloss: 0.4 });
-  body.box(1.1, 0.12, 0.08, 0, 0.36, -2.04, { color: TRIM, gloss: 0.2 });
-  body.box(0.46, 0.1, 0.02, 0, 0.43, -2.13, { color: C('#e9ecf2') });
-  for (const s of [-1, 1]) body.box(0.16, 0.025, 0.025, s * 0.885, 0.84, 0.3, { color: CHROME, gloss: 1 });
-  body.box(0.9, 0.04, 0.05, 0, 0.86, 2.02, { color: RED, light: TAIL, gloss: 0.8 });
-  body.box(1.16, 0.035, 0.2, 0, 1.425, 1.5, { ...paint }, [-0.12, 0, 0]);
-  body.box(0.3, 0.022, 0.02, 0, 1.402, 1.6, { color: RED, light: TAIL });
+  body.box(0.7, 0.07, 0.05, 0, 0.45, -2.125, gloss); body.box(1.15, 0.1, 0.1, 0, 0.32, -2.03, { color: TRIM, gloss: 0.3 });
+  body.box(1.06, 0.03, 0.16, 0, 1.03, 1.98, paint, [-0.2, 0, 0]);
+  body.box(0.26, 0.02, 0.02, 0, 1.235, 1.46, { color: RED, light: TAIL });
   // underneath, so nothing shows through when it sits up
-  body.box(1.5, 0.12, 3.6, 0, 0.28, 0, { color: BLACK, gloss: 0 });
+  body.box(1.5, 0.12, 3.5, 0, 0.28, 0, { color: BLACK, gloss: 0 });
 
   const bumper = new Kit();
   bumper.add(loft([
-    { z: 1.84, w: 0.86, top: 0.86, y0: 0.27, y1: 0.55, r: 0.4 },
-    { z: 2.02, w: 0.84, top: 0.84, y0: 0.27, y1: 0.55, r: 0.45 },
-    { z: 2.12, w: 0.74, top: 0.74, y0: 0.31, y1: 0.52, r: 0.6 },
-  ], { around: 24, along: 3 }), { color: C('#1b1e29'), gloss: 0.35 });
+    { z: 1.8, w: 0.87, top: 0.87, y0: 0.25, y1: 0.5, r: 0.5 },
+    { z: 2.03, w: 0.82, top: 0.82, y0: 0.25, y1: 0.51, r: 0.55 },
+    { z: 2.14, w: 0.68, top: 0.68, y0: 0.29, y1: 0.48, r: 0.7 },
+  ], { around: 28, along: 4 }), { color: C('#1b1e29'), gloss: 0.35 });
   for (const s of [-1, 1]) bumper.box(0.16, 0.04, 0.03, s * 0.62, 0.42, 2.09, { color: RED, light: TAIL });
   const pipe = new Kit();
   pipe.add(new THREE.CylinderGeometry(0.05, 0.05, 0.5, 12).rotateX(Math.PI / 2), { color: CHROME, gloss: 1 });

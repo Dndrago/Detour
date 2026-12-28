@@ -89,6 +89,8 @@ vec3 mirrorOf(vec3 p, vec3 r, float rough) {
   }
   return c;
 }
+// The look of the film: deeper shadows, a soft shoulder on the lights, colours held.
+vec3 grade(vec3 c) { c = max(c, 0.0); float l = dot(c, vec3(0.3, 0.59, 0.11)); c = mix(vec3(l), c, 1.22); c = max(c, 0.0); c = c * (1.0 + c * 0.55) / (1.0 + c * 0.62); return c * smoothstep(-0.12, 0.22, l + 0.06); }
 vec3 fogged(vec3 c, float d) { return mix(c, uFog, smoothstep(uFogNear, uFogFar, d)); }`;
 
 /**
@@ -132,12 +134,15 @@ export function solid(U, { instanced = false, own = {}, transparent = false } = 
         vec3 c = base * light;
         float fres = pow(1.0 - max(0.0, -dot(n, v)), 4.0);
         c += mirrorOf(vP, reflect(v, n), 0.35 - vM.y * 0.3) * vM.y * mix(0.3, 1.0, fres);
+        // the glow of the skyline along the edges of anything polished, and a soft roll-off on painted panels
+        c += (uHorizon * 1.1 + uSkyMid * 0.5) * mix(1.0, 0.2, vM.z) * pow(1.0 - max(0.0, -dot(n, v)), 2.6) * smoothstep(0.3, 0.7, vM.y) * (0.35 + 0.65 * max(0.0, n.y + 0.4));
+        c *= mix(1.0, 0.62 + 0.38 * smoothstep(-0.5, 0.75, n.y), step(0.5, vM.z));
         float ch = floor(vM.x + 0.5);
         if (ch > 0.5) {
           float on = ch < 1.5 ? uLit.x : ch < 2.5 ? uLit.y : ch < 3.5 ? uLit.z : uLit.w;
           c = mix(c * 0.6, base * (0.6 + 1.5 * on) + max(0.0, on - 0.7) * (ch > 3.5 ? 0.0 : 0.35), clamp(on * 2.0, 0.0, 1.0));
         }
-        gl_FragColor = vec4(fogged(c, vD), uOpacity);
+        gl_FragColor = vec4(grade(fogged(c, vD)), uOpacity);
       }`,
   });
 }
@@ -145,7 +150,7 @@ export function solid(U, { instanced = false, own = {}, transparent = false } = 
 /** The road deck: wet tarmac, lane paint, lamp and brake-light streaks. Position is in the world; x is across. */
 export function roadMaterial(U, own = {}) {
   return new THREE.ShaderMaterial({
-    uniforms: { ...U, uLanes: { value: 1 }, uWet: { value: 0.75 }, uHalf: { value: DECK }, ...own },
+    uniforms: { ...U, uLanes: { value: 1 }, uWet: { value: 0.82 }, uWord: { value: new THREE.Vector3() }, uHalf: { value: DECK }, ...own },
     vertexShader: /* glsl */ `
       ${BEND}
       attribute float aX;
@@ -156,7 +161,7 @@ export function roadMaterial(U, own = {}) {
       }`,
     fragmentShader: /* glsl */ `
       ${COMMON}
-      uniform float uLanes, uWet, uHalf;
+      uniform float uLanes, uWet, uHalf; uniform vec3 uWord;
       varying vec3 vP; varying float vX, vD;
       float line(float x, float at, float w) { float a = fwidth(x) + 0.004; return 1.0 - smoothstep(w - a, w + a, abs(x - at)); }
       void main() {
@@ -173,6 +178,7 @@ export function roadMaterial(U, own = {}) {
           paint = max(paint, max(line(vX, -7.25, 0.1), line(vX, 7.25, 0.1)));
         } else paint = max(line(abs(vX), uHalf - 0.45, 0.09), uLanes < -0.5 ? line(vX, 0.0, 0.075) * dash : 0.0);
         paint *= 0.8 + 0.2 * grain;
+        paint *= 1.0 - uWord.z * smoothstep(uWord.x - 0.8, uWord.x + 0.4, vP.z) * smoothstep(uWord.y + 0.8, uWord.y - 0.4, vP.z) * step(abs(vX), 5.5); // no lane lines through the word
         base = mix(base, vec3(0.8, 0.8, 0.76), paint * 0.85);
         // joints in the bridge every 18 m
         base *= 1.0 - 0.65 * line(fract(vP.z / 18.0) * 18.0, 9.0, 0.07) * smoothstep(90.0, 20.0, vD);
@@ -191,7 +197,7 @@ export function roadMaterial(U, own = {}) {
           vec3 q = vP + r * (dz / max(0.05, -r.z));
           float lane = (fract((q.x - uJam.x + 7.2) / 3.6) - 0.5) * 3.6;
           float lamps = exp(-pow((abs(lane) - 0.72) * 2.6, 2.0)) * step(abs(q.x - uJam.x), 7.4);
-          c += uRed * uJam.w * lamps * exp(-pow((q.y - uJam.y - 0.8) * 0.75, 2.0)) * wet * 1.5 * exp(-dz * 0.012);
+          c += uRed * uJam.w * lamps * exp(-pow((q.y - uJam.y - 0.8) * 0.75, 2.0)) * wet * 1.5 * exp(-dz * 0.012) * smoothstep(0.0, 2.6, dz);
         }
         // your own tail lights on the road behind you
         vec2 rel = vec2(vP.x - uCar.x, vP.z - uCar.z - 2.1);
@@ -200,7 +206,7 @@ export function roadMaterial(U, own = {}) {
         // the shadow under the car
         vec2 sh = abs(vP.xz - uCar.xz) - vec2(0.75, 1.85);
         c *= 1.0 - 0.75 * exp(-pow(max(0.0, max(sh.x, sh.y)) * 3.4, 2.0)) * exp(-max(0.0, uCar.y - uGround.x) * 0.7) * step(-0.1, uCar.y - vP.y + 0.3);
-        gl_FragColor = vec4(fogged(c, vD), 1.0);
+        gl_FragColor = vec4(grade(fogged(c, vD)), 1.0);
       }`,
   });
 }
@@ -208,7 +214,7 @@ export function roadMaterial(U, own = {}) {
 /** Towers with lit windows. Instanced boxes standing in the water; `flip` draws their reflection. */
 export function towerMaterial(U, { flip = false, own = {} } = {}) {
   return new THREE.ShaderMaterial({
-    uniforms: { ...U, uSpan: { value: 900 }, uShift: { value: 60 }, ...own },
+    uniforms: { ...U, uRock: { value: 0 }, uSpan: { value: 900 }, uShift: { value: 60 }, ...own },
     side: flip ? THREE.BackSide : THREE.FrontSide,
     vertexShader: /* glsl */ `
       ${BEND}
@@ -224,13 +230,16 @@ export function towerMaterial(U, { flip = false, own = {} } = {}) {
       }`,
     fragmentShader: /* glsl */ `
       ${COMMON}
-      varying vec3 vL, vN; varying vec4 vS; varying float vD, vUp;
+      varying vec3 vL, vN; varying vec4 vS; varying float vD, vUp; uniform float uRock;
       void main() {
         vec3 n = abs(vN); float seed = vS.w;
         vec2 uv = n.y > 0.5 ? vec2(0.0) : vec2(n.x > 0.5 ? vL.z : vL.x, vL.y);
         vec3 wall = mix(uFog * 0.32, uSkyMid * 0.55, vUp / 120.0) * (n.x > 0.5 ? 0.8 : 1.0);
         vec3 c = wall;
-        if (n.y < 0.5) {
+        if (uRock > 0.5) { // desert rock, in bands
+          float band = noise(vec2(vUp * 0.35, seed * 9.0)) * 0.6 + noise(vec2(vUp * 1.3, uv.x * 0.15)) * 0.4;
+          c = mix(vec3(0.34, 0.12, 0.09), vec3(0.78, 0.36, 0.2), band) * (n.x > 0.5 ? 0.55 : 0.85) * (0.6 + uHorizon * 0.7);
+        } else if (n.y < 0.5) {
           vec2 cell = vec2(2.6 + seed * 1.4, 3.4); vec2 id = floor(uv / cell); vec2 f = fract(uv / cell);
           float r = hash(id + seed * 91.7); float floorLit = step(0.86, hash(vec2(id.y, seed * 17.0)));
           float on = step(0.66 - floorLit * 0.4, r);
@@ -245,7 +254,7 @@ export function towerMaterial(U, { flip = false, own = {} } = {}) {
         float mist = exp(-max(0.0, vUp) * 0.03);
         c = mix(c, uFog, mist * 0.55);
         ${flip ? 'c *= 0.55;' : ''}
-        gl_FragColor = vec4(mix(c, uFog, smoothstep(uFogNear * 3.0, uFogFar * 2.4, vD) * 0.9), 1.0);
+        gl_FragColor = vec4(grade(mix(c, uFog, smoothstep(uFogNear * 3.0, uFogFar * 2.4, vD) * 0.9)), 1.0);
       }`,
   });
 }
@@ -253,44 +262,46 @@ export function towerMaterial(U, { flip = false, own = {} } = {}) {
 /** Dark water under the bridge: mostly see-through to the upside-down city, broken up by ripples. */
 export function waterMaterial(U) {
   return new THREE.ShaderMaterial({
-    uniforms: U, transparent: true, depthWrite: false,
+    uniforms: { ...U, uSand: { value: 0 } }, transparent: true, depthWrite: false,
     vertexShader: /* glsl */ `
       ${BEND}
       varying vec3 vP; varying float vD;
       void main() { vec4 w = modelMatrix * vec4(position, 1.0); vP = w.xyz; vec4 v = viewMatrix * vec4(bend(w.xyz), 1.0); vD = -v.z; gl_Position = projectionMatrix * v; }`,
     fragmentShader: /* glsl */ `
       ${COMMON}
-      varying vec3 vP; varying float vD;
+      varying vec3 vP; varying float vD; uniform float uSand;
       void main() {
+        if (uSand > 0.5) { float d = noise(vP.xz * vec2(0.03, 0.05)) * 0.7 + noise(vP.xz * vec2(0.5, 0.16)) * 0.3; gl_FragColor = vec4(grade(fogged(mix(vec3(0.3, 0.12, 0.09), vec3(0.86, 0.45, 0.24), d) * (0.5 + uHorizon * 0.6), vD)), 1.0); return; }
         float r = noise(vec2(vP.x * 0.12, vP.z * 0.5 + uTime * 0.7)) * 0.6 + noise(vec2(vP.x * 0.4 - uTime * 0.4, vP.z * 1.6)) * 0.4;
         vec3 c = mix(uFog * 0.35, uHorizon * 0.7, r * 0.5);
         c += uLamp * pow(r, 9.0) * 0.6;
         float a = 0.5 + 0.42 * smoothstep(0.35, 0.65, r);
-        gl_FragColor = vec4(fogged(c, vD * 0.6), a);
+        gl_FragColor = vec4(grade(fogged(c, vD * 0.6)), a);
       }`,
   });
 }
 
 export function skyMaterial(U) {
   return new THREE.ShaderMaterial({
-    uniforms: U, side: THREE.BackSide, depthWrite: false, depthTest: false,
+    uniforms: { ...U, uStars: { value: 0 } }, side: THREE.BackSide, depthWrite: false, depthTest: false,
     vertexShader: 'varying vec3 vR; void main() { vR = position; gl_Position = projectionMatrix * vec4(mat3(viewMatrix) * position, 1.0); }',
     fragmentShader: /* glsl */ `
       ${COMMON}
-      varying vec3 vR;
+      varying vec3 vR; uniform float uStars;
       void main() {
         vec3 r = normalize(vR);
         vec3 c = skyAt(r);
         vec2 g = floor(r.xy / max(0.2, -r.z) * 90.0);
         float s = hash(g); vec2 f = fract(r.xy / max(0.2, -r.z) * 90.0) - 0.5;
-        c += step(0.985, s) * exp(-dot(f, f) * 40.0) * smoothstep(0.08, 0.35, r.y) * (0.5 + 0.5 * sin(uTime * 2.0 + s * 900.0)) * (1.0 - uSun);
+        c += step(0.985 - 0.03 * uStars, s) * exp(-dot(f, f) * 40.0) * mix(smoothstep(0.08, 0.35, r.y), 1.0, uStars) * (0.5 + 0.5 * sin(uTime * 2.0 + s * 900.0)) * (1.0 - uSun);
         float cloud = noise(vec2(r.x / max(0.12, r.y + 0.1) * 1.2 + uTime * 0.01, 2.0 / (r.y + 0.12)));
         c += uHorizon * smoothstep(0.55, 0.95, cloud) * 0.25 * smoothstep(0.5, 0.05, r.y);
         // the sun you're driving towards at the end
         vec3 S = normalize(vec3(0.0, 0.02 + 0.05 * uSun, -1.0)); float d = max(0.0, dot(r, S));
         c += uSun * (vec3(1.0, 0.72, 0.36) * pow(d, 60.0) * 0.9 + vec3(1.0, 0.92, 0.7) * smoothstep(0.9975, 0.9985, d));
-        if (r.y < 0.0) c = mix(c, uFog, smoothstep(0.0, -0.02, r.y));
-        gl_FragColor = vec4(c + uFlash * 0.3, 1.0);
+        if (uStars > 0.5) { vec2 q = r.xy / max(0.2, -r.z); float neb = noise(q * 2.2 + 3.0) * 0.6 + noise(q * 5.5) * 0.4; c = mix(c * 0.55, c + vec3(0.55, 0.16, 0.6) * 0.5, smoothstep(0.42, 0.86, neb)) + vec3(0.05, 0.25, 0.4) * smoothstep(0.55, 0.9, noise(q * 1.6 + 9.0)); }
+        else if (r.y < 0.0) c = mix(c, uFog, smoothstep(0.0, -0.02, r.y));
+        gl_FragColor = vec4(grade(c) + uFlash * 0.3, 1.0);
       }`,
   });
 }
@@ -323,15 +334,55 @@ export function glowMaterial(U, { smoke = false, own = {} } = {}) {
 /** A printed or lit sign face (a canvas texture). uLitUp makes it glow. */
 export function signMaterial(U, tex) {
   return new THREE.ShaderMaterial({
-    uniforms: { ...U, uMap: { value: tex }, uLitUp: { value: 0.85 }, uShow: { value: 1 } }, transparent: true,
+    uniforms: { ...U, uMap: { value: tex }, uLitUp: { value: 1 }, uShow: { value: 1 } }, transparent: true,
     vertexShader: /* glsl */ `
       ${BEND}
       varying vec2 vUv; varying float vD;
-      void main() { vUv = uv; vec4 v = viewMatrix * vec4(bend((modelMatrix * vec4(position, 1.0)).xyz), 1.0); vD = -v.z; gl_Position = projectionMatrix * v; }`,
+      void main() { vUv = uv; 
+        #ifdef USE_INSTANCING
+          vec4 w = modelMatrix * instanceMatrix * vec4(position, 1.0);
+        #else
+          vec4 w = modelMatrix * vec4(position, 1.0);
+        #endif
+        vec4 v = viewMatrix * vec4(bend(w.xyz), 1.0); vD = -v.z; gl_Position = projectionMatrix * v; }`,
     fragmentShader: /* glsl */ `
       precision highp float;
       uniform sampler2D uMap; uniform vec3 uFog; uniform float uLitUp, uShow, uFogNear, uFogFar; varying vec2 vUv; varying float vD;
       void main() { vec4 t = texture2D(uMap, vUv); if (t.a < 0.02) discard;
         vec3 c = t.rgb * uLitUp; gl_FragColor = vec4(mix(c, uFog, smoothstep(uFogNear * 1.6, uFogFar, vD) * 0.8), t.a * uShow); }`,
+  });
+}
+
+/** What you're typing, thrown onto the road ahead by your headlights, then left there as paint. */
+export function wordMaterial(U, tex) {
+  return new THREE.ShaderMaterial({
+    uniforms: { ...U, uMap: { value: tex }, uInk: { value: new THREE.Color('#ffffff') }, uShow: { value: 1 }, uNew: { value: new THREE.Vector3(0, 0, 0) }, uSet: { value: 0 } },
+    transparent: true, depthWrite: false,
+    vertexShader: /* glsl */ `
+      ${BEND}
+      varying vec2 vUv; varying vec3 vP; varying float vD;
+      void main() { vUv = uv; vec4 w = modelMatrix * vec4(position, 1.0); vP = w.xyz; vec4 v = viewMatrix * vec4(bend(w.xyz), 1.0); vD = -v.z; gl_Position = projectionMatrix * v; }`,
+    fragmentShader: /* glsl */ `
+      ${COMMON}
+      uniform sampler2D uMap; uniform vec3 uInk, uNew; uniform float uShow, uSet;
+      varying vec2 vUv; varying vec3 vP; varying float vD;
+      void main() {
+        float a = texture2D(uMap, vUv).a; float halo = texture2D(uMap, vUv, 5.0).a;
+        float grain = noise(vP.xz * 11.0) * 0.6 + noise(vP.xz * vec2(3.0, 0.6)) * 0.4;
+        float worn = mix(1.0, smoothstep(0.12, 0.42, grain), 0.18 + 0.2 * uSet);
+        float fresh = uNew.z * step(uNew.x, vUv.x) * step(vUv.x, uNew.y);
+        vec3 c = mix(uInk, vec3(1.0, 0.8, 0.32), fresh) * (0.94 + 0.35 * fresh);
+        float k = max(a * worn, halo * (0.2 + 0.4 * fresh) * (1.0 - uSet));
+        gl_FragColor = vec4(c, k * uShow * smoothstep(1.5, 5.0, vD));
+      }`,
+  });
+}
+
+/** A round world a long way off, lit from one side. */
+export function planetMaterial(a, b) {
+  return new THREE.ShaderMaterial({
+    uniforms: { uA: { value: new THREE.Color(a) }, uB: { value: new THREE.Color(b) } }, depthWrite: false,
+    vertexShader: 'varying vec3 vN; varying vec3 vL; void main() { vN = normal; vL = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+    fragmentShader: 'uniform vec3 uA, uB; varying vec3 vN, vL; void main() { vec3 n = normalize(vN); float l = smoothstep(-0.35, 0.9, dot(n, normalize(vec3(0.7, 0.6, 0.5)))); float band = 0.5 + 0.5 * sin(vL.y * 0.16 + sin(vL.x * 0.05) * 1.6); vec3 c = mix(uB, uA, l) * (0.82 + 0.18 * band); gl_FragColor = vec4(c * (0.12 + 0.95 * l), 1.0); }',
   });
 }

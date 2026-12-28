@@ -1,9 +1,11 @@
 // Puts a mode's close-up road behind the question screen, and keeps the car in the part of the screen that's free:
 // under the header, above the answer box, and above the phone's keyboard when it's open.
 import { safeCall } from './chrome.js';
+import { createFallbackWorld } from './fallback.js';
 import { mountKeys, wantsKeys } from './keys.js';
 
 const DIRECTORS = {
+  daily: () => import('../drive/daily.js').then((m) => m.createDaily),
   flat: () => import('../drive/flat.js').then((m) => m.createFlat),
   satnav: () => import('../drive/satnav.js').then((m) => m.createSatnav),
   mirror: () => import('../drive/mirror.js').then((m) => m.createMirror),
@@ -11,25 +13,26 @@ const DIRECTORS = {
   same: () => import('../drive/same.js').then((m) => m.createSame),
   exit: () => import('../drive/exit.js').then((m) => m.createExit),
 };
-/** Modes that are played on the road. */
-export const DRIVEN = Object.keys(DIRECTORS);
+/** Which director drives a kind of game. Everything that isn't one of the six modes is a plain run of questions. */
+const directorFor = (mode) => (DIRECTORS[mode] ? mode : 'daily');
 /** The ones answered by typing. */
-const TYPED = ['flat', 'satnav', 'mirror', 'trap'];
+const TYPED = ['daily', 'flat', 'satnav', 'mirror', 'trap'];
 
 /** Loads the 3D road for a mode. Null if this device can't show it. */
-export async function loadDrive(mode, canvas, { reduced, store, sound, scares, scare }) {
+export async function loadDrive(mode, canvas, { reduced, store, sound, scares, scare, sign }) {
+  const type = directorFor(mode);
   let stage = null; let make;
   try {
-    const [{ createStage }, director] = await Promise.all([import('../drive/stage.js'), DIRECTORS[mode]()]);
+    const [{ createStage }, director] = await Promise.all([import('../drive/stage.js'), DIRECTORS[type]()]);
     make = director;
     const settings = safeCall(() => store.getSettings(), {}) || {};
     stage = await createStage(canvas, {
-      reduced, colourblind: !!settings.colorblind, name: safeCall(() => store.getUsername(), '') || '',
+      reduced, colourblind: !!settings.colorblind, name: safeCall(() => store.getUsername(), '') || '', sign, place: mode === 'beyond' ? 'beyond' : 'city',
     });
   } catch (e) { console.warn('[detour] the 3D road could not load', e); }
   if (!stage) return null;
   const act = make(stage, { sound, scares, scare });
-  let el = null; let screen = ''; let keys = null; let spots = null;
+  let el = null; let screen = ''; let keys = null; let spots = null; let writing = false;
   const vv = window.visualViewport;
 
   function layout() {
@@ -56,12 +59,17 @@ export async function loadDrive(mode, canvas, { reduced, store, sound, scares, s
     /** Gathers the letters, the messages and the answer box into one block that rides above the keyboard. */
     attach(els) {
       el = els; document.body.classList.add('is-drive');
+      new ResizeObserver(layout).observe(document.querySelector('.start')); // its words arrive after the screen does
       const view = document.querySelector('meta[name=viewport]'); view.content = view.content.replace('overlays-content', 'resizes-visual');
       const dock = document.createElement('div'); dock.className = 'dock';
-      els.prompt.after(dock); dock.append(els.feedback, document.getElementById('q-extra'), els.form);
-      if (TYPED.includes(mode) && wantsKeys()) { keys = mountKeys({ input: els.input, form: els.form, reduced }); dock.append(keys.el); document.body.classList.add('has-keys'); }
+      els.prompt.after(dock); dock.append(els.callout, els.feedback, document.getElementById('q-extra'), els.form);
+      if (TYPED.includes(type) && wantsKeys()) { keys = mountKeys({ input: els.input, form: els.form, reduced }); dock.append(keys.el); document.body.classList.add('has-keys'); }
+      if (TYPED.includes(type)) { document.body.classList.add('has-word'); els.input.addEventListener('input', () => { if (writing) stage.word.type(els.input.value); }); }
       new ResizeObserver(layout).observe(dock); vv?.addEventListener('resize', layout); vv?.addEventListener('scroll', layout); addEventListener('resize', layout);
     },
+    /** The word on the road follows the box while there's a question to answer. */
+    write(on) { writing = on && TYPED.includes(type); if (writing) stage.word.type(el.input.value); else if (!on) stage.word.hide(); },
+    clear() { if (writing) stage.word.type(''); },
     /** What the director can do beyond the usual (steer, commit, offer...). */
     act,
     /**
@@ -83,8 +91,24 @@ export async function loadDrive(mode, canvas, { reduced, store, sound, scares, s
     question: (...a) => act.question(...a),
     crash: () => act.crash(),
     cough: () => act.cough?.(),
-    answer: (res, onFate, more) => act.answer(res, { onFate, ...more }),
-    empty: () => act.empty(),
+    night: (i, instant) => stage.setNight(i, instant),
+    answer: (res, onFate, more) => { writing = false; return act.answer(res, { onFate, ...more }); },
+    empty: () => { writing = false; stage.word.hide(); return act.empty(); },
     home: () => act.home(),
   };
+}
+
+/** The road behind the home page. Falls back to a drawn city where there's no 3D. */
+export async function loadRoad(canvas, { reduced, store, sign }) {
+  try {
+    const [{ createStage }, { createHome }] = await Promise.all([import('../drive/stage.js'), import('../drive/home.js')]);
+    const settings = safeCall(() => store.getSettings(), {}) || {};
+    const stage = await createStage(canvas, { reduced, colourblind: !!settings.colorblind, name: safeCall(() => store.getUsername(), '') || '', sign });
+    if (stage) {
+      const home = createHome(stage); home.start();
+      return { stage, start: home.start, setScroll: home.setScroll, setPointer: home.setPointer, setHeadColor: stage.setPaint };
+    }
+  } catch (e) { console.warn('[detour] the 3D road could not load', e); }
+  canvas.hidden = true;
+  return createFallbackWorld(canvas.parentElement, { mode: 'home', reducedMotion: reduced });
 }

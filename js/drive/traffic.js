@@ -31,11 +31,12 @@ function makeRamp(S) {
 
 export function makeTraffic(S, { sound, scares = () => false } = {}) {
   const { car, cam, ask, verdict } = S; let ramp = null; let side = 1;
-  const home = { back: 8.6, up: 2.7, ahead: 14, aimY: 2.3, swing: 0, zoom: 1, roll: 0, follow: 0.72 };
+  // High enough to read the road like a page, with the car down at the bottom edge.
+  const home = { back: 6.6, up: 5.6, ahead: 17, aimY: 1.6, swing: 0, zoom: 1, roll: 0, follow: 0.72 };
 
   /** The question comes up on an overhead sign and stays ahead of you until you answer. */
   function askOnSign(text, { from = 95, ms = 800, to = S.signAt } = {}) {
-    ask.face.sign(text); ask.mat.uniforms.uShow.value = 1; ask.hold = from;
+    ask.face.sign(text, { face: S.look }); ask.mat.uniforms.uShow.value = 1; ask.hold = from;
     return S.tween(S.reduced ? 1 : ms, (k) => { ask.hold = from + (to - from) * k; }, S.ease.out);
   }
 
@@ -47,11 +48,11 @@ export function makeTraffic(S, { sound, scares = () => false } = {}) {
    * onFate runs the instant it's clear which way it went.
    */
   async function meet(res, { cruise = 26, onFate = () => {}, onRoute = () => {} } = {}) {
-    const banned = res.result === 'banned'; const kind = banned ? 'banned' : res.road || 'side';
+    const banned = res.result === 'banned'; const kind = banned ? 'banned' : res.road || 'side'; S.word.set();
     if (S.reduced) return still(res, kind, onFate);
     // floor it, under the sign
     ask.hold = null; car.want = Math.max(cruise, 30); car.speed = Math.max(car.speed, car.want * 0.8);
-    sound.thud(); S.move(cam, { back: 7.4, zoom: 1.1, ahead: 18 }, 900, S.ease.out);
+    sound.thud(); S.move(cam, { back: 7.6, up: 3.4, zoom: 1.08, ahead: 18, aimY: 2 }, 1100, S.ease.both);
     const at = car.z - car.want * (LEAD / 1000) - 8; // where the traffic starts
     side = -side;
     const lanes = kind === 'side' ? (side > 0 ? [LANES[1], LANES[2], LANES[3]] : [LANES[0], LANES[1], LANES[3]])
@@ -72,8 +73,8 @@ export function makeTraffic(S, { sound, scares = () => false } = {}) {
     await S.until(() => car.z <= turnAt);
     onFate();
     const word = res.answer || '';
-    if (banned) { verdict.face.sign(word, { face: S.cb ? 'badcb' : 'bad', note: `#${res.rank} answer`, lines: 1 }); return smash(at); }
-    verdict.face.sign(word, { face: 'safe', note: { close: 'Just outside top 3', secret: res.odds ? `${res.odds}, est.` : 'Rare answer' }[kind] || 'Safe', lines: 1, star: kind === 'close' || kind === 'secret' });
+    if (banned) { S.tagJam(word); verdict.face.sign(word, { face: S.cb ? 'badcb' : 'bad', note: `#${res.rank} answer`, lines: 1 }); return smash(at); }
+    verdict.face.sign(word, { face: 'safe', note: { close: res.rank ? `#${res.rank}, just outside top 3` : 'Just outside top 3', secret: res.odds ? `${res.odds}, est.` : 'Rare answer' }[kind] || 'Safe', lines: 1, star: kind === 'close' || kind === 'secret' });
     const end = at - rows * 6.1 - 4;
     const through = S.until(() => car.z <= end); whoosh(through);
     if (kind === 'secret') await leap(at, end); else {
@@ -154,7 +155,7 @@ export function makeTraffic(S, { sound, scares = () => false } = {}) {
 
   /** An answer nobody gave: into the barrier and back. */
   async function clip() {
-    sound.crash(); if (S.reduced) return;
+    sound.crash(); S.word.smash(); if (S.reduced) return;
     const s = car.x > 0 ? 1 : -1; const aim = car.aim; car.aim = s * 7.3; car.grip = 7;
     await S.wait(260);
     S.jolt(0.9); S.sparks(40, s * 8.3, 0.7, car.z - 1, { vx: -s * 5, vz: -car.speed * 0.6, spread: 4 });
@@ -165,7 +166,7 @@ export function makeTraffic(S, { sound, scares = () => false } = {}) {
 
   /** Nothing left in the tank: the lights go and you roll to a stop. */
   async function rollOut() {
-    ask.hide(); car.want = 0; car.flicker = 1; car.hazard = true;
+    ask.hide(); S.word.hide(); car.want = 0; car.flicker = 1; car.hazard = true;
     S.move(cam, { back: 7, up: 1.8, swing: 0.55 }, 1800);
     await S.tween(1500, (k) => { car.headlights = 1 - 0.85 * k; });
   }

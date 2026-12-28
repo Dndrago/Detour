@@ -32,17 +32,17 @@ let stopScene = () => {};
 
 /** The one button on a sign. */
 function actionHTML(m, st) {
-  if (st === 'locked' || st === 'next') return `<button class="btn" type="button" data-watch="${m.id}"><span>See how it plays</span></button>`;
-  if (st === 'free-set') return `<a class="btn" href="${m.href}"><span>Play 10 free questions</span></a>`;
-  if (!m.href) return `<button class="btn" type="button" data-pick="${m.id}"><span>${m.id === 'beyond' ? 'Pick a set' : 'Pick a game'}</span></button>`;
-  return `<a class="btn" href="${m.href}"><span>Play</span></a>`;
+  if (st === 'locked' || st === 'next') return `<button class="btn btn--sign" type="button" data-watch="${m.id}"><span>See how it plays</span></button>`;
+  if (st === 'free-set') return `<a class="btn btn--sign" href="${m.href}"><span>Play 10 free questions</span></a>`;
+  if (!m.href) return `<button class="btn btn--sign" type="button" data-pick="${m.id}"><span>${m.id === 'beyond' ? 'Pick a set' : 'Pick a game'}</span></button>`;
+  return `<a class="btn btn--sign" href="${m.href}"><span>Play</span></a>`;
 }
 
 function signHTML(m) {
   const { state: st, days, early } = modeState(m, player());
   const locked = st === 'locked';
   const when = st === 'next' ? `Free ${inDays(days)}.` : st === 'free-set' ? 'Supporters get new questions every game.' : early && days ? `Free for everyone ${inDays(days)}.` : early ? 'For supporters.' : '';
-  return `<article class="nsign" data-mode="${m.id}" style="--neon:${m.neon}" aria-labelledby="n-${m.id}">
+  return `<article class="nsign" data-mode="${m.id}" style="--neon:${m.neon};--th:${m.sign};--th-ink:${m.ink}" aria-labelledby="n-${m.id}">
     <div class="nsign__board">
       <h2 class="nsign__name" id="n-${m.id}">${m.name}${locked ? `<span class="nsign__lock">${LOCK}<span class="sr-only">, for supporters</span></span>` : ''}</h2>
       ${sceneHTML(m.id)}
@@ -66,7 +66,7 @@ function light(i, { quiet = false } = {}) {
   document.querySelector('[data-go="-1"]').disabled = i === 0;
   document.querySelector('[data-go="1"]').disabled = i === shown.length - 1;
   const m = shown[i];
-  document.documentElement.style.setProperty('--glow', m.neon);
+  document.documentElement.style.setProperty('--glow', m.id === 'flat' ? '#8C93B8' : m.id === 'mirror' ? '#7E1420' : m.sign);
   history.replaceState(null, '', `#${m.id}`);
   stopScene = playScene(signs[i].querySelector('.scene'), m, { reduced });
   if (!quiet) announce(`${m.name}. ${m.rule}`);
@@ -87,7 +87,7 @@ function draw(who, id = null) {
   tabs.forEach((t) => { const on = t.dataset.who === who; t.setAttribute('aria-selected', String(on)); t.tabIndex = on ? 0 : -1; });
   row.setAttribute('aria-labelledby', `tab-${who}`);
   row.innerHTML = shown.map(signHTML).join('');
-  lamps.innerHTML = shown.map((m, i) => `<button type="button" data-lamp="${i}" style="--neon:${m.neon}" aria-label="${m.name}"></button>`).join('');
+  lamps.innerHTML = shown.map((m, i) => `<button type="button" data-lamp="${i}" aria-label="${m.name}"></button>`).join('');
   at = -1;
   go(index, false);
   light(index, { quiet: true });

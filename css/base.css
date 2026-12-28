@@ -109,6 +109,32 @@ html { scrollbar-color: rgba(238, 240, 246, 0.3) var(--night-deep); }
 }
 .link-btn:hover { color: var(--white); text-decoration-color: currentColor; }
 
+/* ---------- Section colours, taken from real road signs ---------- */
+.theme-blue { --th: #1D5FB8; --th-ink: #FFFFFF; --ground: 13, 34, 78; }
+.theme-orange { --th: #F2811D; --th-ink: #1B1005; --ground: 66, 28, 10; }
+.theme-teal { --th: #0E8C8F; --th-ink: #FFFFFF; --ground: 6, 48, 54; }
+.theme-plum { --th: #8D2F7F; --th-ink: #FFFFFF; --ground: 50, 16, 52; }
+.theme-white { --th: #EEF0F6; --th-ink: #14161F; --ground: 28, 32, 48; }
+.theme-brown { --th: #80491B; --th-ink: #FFFFFF; --ground: 48, 27, 12; }
+/* A heading on its own road sign. */
+.roadsign {
+  display: inline-block; justify-self: start; padding: 0.34em 0.46em 0.22em; border-radius: 0.2em; background: var(--th); color: var(--th-ink);
+  box-shadow: inset 0 0 0 0.055em var(--th), inset 0 0 0 0.105em var(--th-ink), 0 0.12em 0.5em rgba(5, 6, 20, 0.45);
+  font-family: var(--font-display); font-weight: 800; letter-spacing: var(--track-display); line-height: 0.96; text-wrap: balance; text-shadow: none;
+}
+/* The same sign, smaller: the heading of a card or a dialog. */
+.r-h, .compare__title, .board__title, .sheet__head h2, .card > h2 {
+  width: fit-content; padding: 0.42em 0.6em 0.26em; border-radius: 0.3em; background: var(--th); color: var(--th-ink);
+  box-shadow: inset 0 0 0 2px var(--th), inset 0 0 0 4px var(--th-ink); font-size: 1.25rem; line-height: 1.08; letter-spacing: var(--track-tight); text-wrap: balance;
+}
+.sheet__head h2 { font-size: 1.6rem; }
+/* A button in the sign's own colours, the other way round. */
+.btn--sign { background: var(--th-ink); color: var(--th); box-shadow: none; }
+.btn--sign:hover { background: color-mix(in srgb, var(--th-ink) 88%, var(--th)); }
+/* Supporters get a small heart in the corner, and nothing louder. */
+.has-heart { position: relative; }
+.has-heart::after { content: ""; position: absolute; top: 14px; right: 14px; width: 18px; height: 18px; background: var(--heart); clip-path: path("M9 16.5 C-3 8 1.5 1 5.5 1.5 C7.5 1.7 8.6 3 9 4.2 C9.4 3 10.5 1.7 12.5 1.5 C16.5 1 21 8 9 16.5 Z"); }
+
 /* ---------- Road signs (answers only) ---------- */
 .sign {
   --sign-bg: var(--green);
@@ -173,7 +199,9 @@ html { scrollbar-color: rgba(238, 240, 246, 0.3) var(--night-deep); }
   text-decoration: none; color: var(--white);
   padding-top: 0.1em;
 }
-.wordmark__dot {
+.wordmark { padding: 0.34em 0.5em 0.2em; border-radius: 0.28em; background: var(--amber); color: #17130A; box-shadow: inset 0 0 0 1.5px var(--amber), inset 0 0 0 3px #17130A; line-height: 1; }
+.wordmark__dot { display: none; }
+.wordmark__dot--old {
   width: 11px; height: 11px; border-radius: 50%;
   background: var(--amber);
   box-shadow: 0 0 0 3px rgba(245, 184, 61, 0.22), 0 2px 10px rgba(245, 184, 61, 0.55);
@@ -209,6 +237,10 @@ html { scrollbar-color: rgba(238, 240, 246, 0.3) var(--night-deep); }
 @media (max-width: 350px) { .topbar__btn { min-width: 38px; padding: 4px 2px; } }
 
 /* ---------- Dialogs ---------- */
+dialog.sheet { --th: #EEF0F6; --th-ink: #14161F; --ground: 28, 32, 48; }
+dialog.sheet:has(#howto-title) { --th: #1D5FB8; --th-ink: #fff; --ground: 13, 34, 78; }
+dialog.sheet:has(#streak-title) { --th: #0E8C8F; --th-ink: #fff; --ground: 6, 48, 54; }
+dialog.sheet:has(#city-title) { --th: #80491B; --th-ink: #fff; --ground: 48, 27, 12; }
 dialog.sheet {
   width: min(460px, calc(100vw - 24px));
   max-height: calc(100svh - 48px);
@@ -216,7 +248,7 @@ dialog.sheet {
   padding: 0;
   border: 0;
   border-radius: 16px;
-  background: var(--night-deep);
+  background: rgb(var(--ground));
   color: var(--white);
   box-shadow: var(--e3), inset 0 0 0 1px var(--line);
 }
@@ -310,10 +342,9 @@ dialog.sheet[open] { animation: sheet-in var(--dur-ui) var(--ease-out); }
   margin: 0;
   padding: var(--s-6);
   border-radius: 14px;
-  background: rgba(23, 28, 61, 0.9);
-  box-shadow: var(--e2), inset 0 0 0 1px var(--line);
+  background: rgba(var(--ground), 0.94);
+  box-shadow: var(--e2);
 }
-.compare__title, .board__title { font-size: var(--t-lg); }
 .compare__sub { color: var(--white-soft); font-size: var(--t-sm); margin-top: 2px; }
 .bars { display: grid; gap: 10px; margin: var(--s-5) 0; }
 .bars__row { display: grid; grid-template-columns: 7.8em 1fr auto; align-items: center; gap: var(--s-3); font-size: var(--t-sm); }
@@ -344,7 +375,10 @@ dialog.sheet[open] { animation: sheet-in var(--dur-ui) var(--ease-out); }
 .district-line::before { content: ""; position: absolute; left: 7px; top: 8px; bottom: 8px; width: 2px; background: repeating-linear-gradient(to bottom, rgba(238,240,246,.5) 0 6px, transparent 6px 12px); }
 .district-line__stop { position: relative; display: flex; align-items: baseline; justify-content: space-between; gap: var(--s-3); }
 .district-line__dot { position: absolute; left: -28px; top: 5px; width: 16px; height: 16px; border-radius: 50%; background: var(--night-deep); box-shadow: inset 0 0 0 2px var(--white-soft); }
-.district-line__stop.is-exit .district-line__dot { background: var(--amber); box-shadow: 0 0 0 4px rgba(245, 184, 61, 0.25); }
+/* Each area's dot is the colour of its sky. */
+.district-line__stop:nth-child(1) { --sky: #7B4BE0; } .district-line__stop:nth-child(2) { --sky: #D9622B; } .district-line__stop:nth-child(3) { --sky: #15909A; }
+.district-line__stop:nth-child(4) { --sky: #C8102E; } .district-line__stop:nth-child(5) { --sky: #5E86B8; } .district-line__stop:nth-child(6) { --sky: #FF9E80; }
+.district-line__dot { background: var(--sky); box-shadow: 0 0 0 2px var(--th-ink), 0 0 0 3px var(--th); }
 .district-line__stop.is-reached .district-line__dot { background: var(--white); }
 .district-line__name { font-family: var(--font-display); font-weight: 800; letter-spacing: -0.01em; padding-top: 0.1em; }
 .district-line__meta { color: var(--white-soft); font-size: var(--t-xs); white-space: nowrap; }
@@ -369,89 +403,28 @@ dialog.sheet[open] { animation: sheet-in var(--dur-ui) var(--ease-out); }
 /* Headings that receive focus programmatically for screen readers need no ring. */
 h1[tabindex="-1"]:focus, h1[tabindex="-1"]:focus-visible { outline: none; }
 
-/* ---------- First-visit offer and tour (both pages) ---------- */
-.tour-offer .sheet__inner { padding-top: var(--s-7); }
-.tour-offer h2 { font-size: var(--t-xl); }
-.tour-offer__lamp { width: 44px; height: 44px; margin-bottom: var(--s-4); border-radius: 50%; display: grid; place-items: center; background: var(--asphalt); box-shadow: inset 0 0 0 1px var(--line); }
-.tour-offer__lamp span { width: 12px; height: 12px; border-radius: 50%; background: var(--amber); box-shadow: 0 0 0 4px rgba(245, 184, 61, 0.2), 0 0 18px 4px rgba(245, 184, 61, 0.5); }
-.tour-offer__line { margin-top: var(--s-2); color: var(--white-soft); max-width: 34ch; }
-.tour-offer__acts { display: grid; justify-items: start; gap: var(--s-3); margin-top: var(--s-6); }
-.tour-offer__acts .btn { width: 100%; }
+/* ---------- The opening ---------- */
+body.is-intro { overflow: hidden; }
+.intro { position: fixed; inset: 0; z-index: 80; }
+.intro:focus { outline: none; }
+.intro::before, .intro::after { content: ""; position: absolute; left: 0; right: 0; height: max(9vh, 44px); background: #000; animation: bar-top 900ms var(--ease-out) both; }
+.intro::before { top: 0; } .intro::after { bottom: 0; animation-name: bar-bottom; }
+@keyframes bar-top { from { transform: translateY(-100%); } } @keyframes bar-bottom { from { transform: translateY(100%); } }
+.intro__skip { position: absolute; z-index: 2; right: calc(var(--gutter) + var(--safe-right)); bottom: calc(max(9vh, 44px) / 2 - 22px + var(--safe-bottom) / 2); min-height: 44px; padding: 0 var(--s-4); border: 0; background: none; color: #fff; font-weight: 600; cursor: pointer; opacity: 0.8; }
+.intro__skip:hover { opacity: 1; }
+.intro__title { position: absolute; inset: 0 0 22vh; display: grid; place-items: center; visibility: hidden; }
+.intro__title span { font-family: var(--font-display); font-weight: 800; letter-spacing: -0.05em; line-height: 0.9; font-size: min(21vw, 15rem); padding: 0.26em 0.3em 0.12em; border-radius: 0.14em; background: var(--amber); color: #17130A; box-shadow: inset 0 0 0 0.035em var(--amber), inset 0 0 0 0.075em #17130A, 0 0.2em 0.6em rgba(0, 0, 0, 0.5); }
+.intro.is-title .intro__title { visibility: visible; }
+.intro.is-title .intro__title span { animation: title-slam 520ms cubic-bezier(0.2, 1.5, 0.35, 1) both; }
+@keyframes title-slam { from { opacity: 0; transform: scale(3.2) rotate(-7deg); } 55% { opacity: 1; } }
+.intro.is-out { opacity: 0; transition: opacity 400ms ease-out; pointer-events: none; }
+/* Until the opening has played, the page behind it stays out of sight. If a script fails, it shows itself. */
+body:is(.is-waiting, .is-intro) :is(main, .topbar) { visibility: hidden; }
+body.is-waiting:not(.is-intro) :is(main, .topbar) { animation: come-back 0s 9s forwards; }
+@keyframes come-back { to { visibility: visible; } }
+@media (prefers-reduced-motion: reduce) { .intro::before, .intro::after, .intro.is-title .intro__title span { animation: none; } }
 
-body.is-touring { overflow: hidden; }
-body.is-touring main, body.is-touring .topbar { visibility: hidden; }
-.tour { position: fixed; inset: 0; z-index: 60; color: var(--white); }
-.tour__shade { position: absolute; inset: 0; background: linear-gradient(to top, rgba(15, 18, 44, 0.82) 0%, rgba(15, 18, 44, 0.35) 38%, rgba(15, 18, 44, 0) 60%), linear-gradient(to bottom, rgba(15, 18, 44, 0.55), rgba(15, 18, 44, 0) 22%); }
-.tour__veil { position: absolute; inset: 0; background: #0F122C; opacity: 0; transition: opacity 240ms ease; pointer-events: none; }
-.tour__veil.is-on { opacity: 1; transition-duration: 200ms; }
-/* Each scene has its own grade over the city, matched to what its caption explains. */
-.tour__grade { position: absolute; inset: 0; opacity: 0; transition: opacity 700ms ease, background 700ms ease; pointer-events: none; }
-.tour[data-scene="crowd"] .tour__grade { opacity: 1; background: radial-gradient(70% 45% at 50% 62%, rgba(255, 70, 80, 0.16), transparent 70%); }
-.tour[data-scene="side"] .tour__grade { opacity: 1; background: radial-gradient(60% 40% at 65% 60%, rgba(245, 184, 61, 0.14), transparent 70%); }
-.tour[data-scene="gridlock"] .tour__grade { opacity: 1; background: radial-gradient(90% 60% at 50% 55%, rgba(230, 40, 60, 0.28), rgba(60, 0, 10, 0.35) 80%); }
-.tour[data-scene="close"] .tour__grade { opacity: 1; background: linear-gradient(90deg, rgba(245, 184, 61, 0.16), transparent 35%, transparent 65%, rgba(245, 184, 61, 0.16)); }
-.tour[data-scene="secret"] .tour__grade { opacity: 1; background: radial-gradient(70% 50% at 50% 30%, rgba(201, 184, 255, 0.24), transparent 72%); }
-.tour[data-scene="dawn"] .tour__grade { opacity: 1; background: linear-gradient(to top, rgba(255, 170, 90, 0.18), transparent 60%); }
-.tour.is-still .tour__grade, .tour.is-still .tour__veil { transition: none; }
-.tour__top {
-  position: absolute; inset: 0 0 auto; z-index: 2;
-  display: flex; align-items: center; gap: var(--s-4);
-  padding: calc(var(--safe-top) + var(--s-4)) calc(var(--gutter) + var(--safe-right)) 0 calc(var(--gutter) + var(--safe-left));
-}
-.tour__steps { flex: 1; display: flex; gap: 6px; }
-.tour__steps li { flex: 1; height: 4px; border-radius: 2px; background: rgba(238, 240, 246, 0.22); overflow: hidden; }
-.tour__steps li span { display: block; height: 100%; width: 100%; background: var(--white); transform: scaleX(0); transform-origin: left; }
-.tour__steps li.is-done span { transform: none; }
-.tour__steps li.is-now span { transform: none; opacity: 0.6; }
-.tour__skip {
-  flex: none; min-height: 44px; padding: 0 var(--s-4); border: 0; border-radius: 22px; cursor: pointer;
-  background: rgba(23, 28, 61, 0.7); color: var(--white); font-weight: 700; font-size: var(--t-sm);
-  box-shadow: inset 0 0 0 1px var(--line-strong);
-}
-.tour__skip:hover { background: rgba(23, 28, 61, 0.95); }
-.tour__stage {
-  position: absolute; inset: 0; z-index: 1; cursor: pointer;
-  display: flex; align-items: flex-end; justify-content: flex-start;
-  padding: 0 calc(var(--gutter) + var(--safe-right)) calc(var(--s-7) + var(--safe-bottom)) calc(var(--gutter) + var(--safe-left));
-}
-.tour-card {
-  width: 100%; max-width: 460px; cursor: default;
-  padding: var(--s-6);
-  border-radius: 14px;
-  background: rgba(23, 28, 61, 0.94);
-  box-shadow: var(--e3), inset 0 0 0 1px var(--line);
-}
-
-.tour-card.is-in { animation: tour-card-in 320ms var(--ease-out); }
-@keyframes tour-card-in { from { opacity: 0; transform: translateY(12px); } }
-.tour.is-still .tour-card.is-in { animation: tour-fade 400ms ease-out; }
-@keyframes tour-fade { from { opacity: 0; } }
-.tour-card__art { margin-bottom: var(--s-4); }
-.tour-card__art .sign { padding: 9px 14px 8px; }
-.tour-card__art .sign__word { font-size: 1.15rem; }
-.tour-card__title { font-size: var(--t-xl); letter-spacing: var(--track-display); line-height: 1.02; padding-top: 0.06em; }
-.tour-card.is-final .tour-card__title { font-size: var(--t-2xl); }
-.tour-card__text { margin-top: var(--s-2); color: var(--white-soft); max-width: 40ch; }
-.tour-card__nav { display: flex; align-items: center; gap: var(--s-4); margin-top: var(--s-5); }
-.tour-card__next { min-width: 8.5rem; }
-.tour-card__back { order: -1; }
-.tour-card__count { margin-left: auto; color: var(--white-faint); font-size: var(--t-xs); }
-.tour-card__acts { display: grid; justify-items: start; gap: var(--s-3); margin-top: var(--s-6); }
-.tour-q {
-  display: inline-block; padding: 10px 14px 8px; border-radius: 8px;
-  background: var(--asphalt); box-shadow: inset 0 -2px 0 rgba(238, 240, 246, 0.4);
-  font-family: var(--font-display); font-weight: 800; font-size: 1.05rem; letter-spacing: -0.01em;
-}
-.tour-secret { --sign-bg: var(--green); box-shadow: inset 0 0 0 2px var(--sign-bg), inset 0 0 0 4px rgba(255, 255, 255, 0.92), 0 0 0 2px var(--secret), 0 0 28px rgba(201, 184, 255, 0.45); }
-.tour.is-out { opacity: 0; transition: opacity 240ms ease-out; }
-@media (min-width: 900px) {
-  .tour__stage { padding-bottom: calc(var(--s-10) + var(--safe-bottom)); }
-  .tour-card { padding: var(--s-7); }
-}
-
-/* How to play: replay the tour */
-.howto-tour { margin-top: var(--s-5); }
-.tour-card:focus, .tour-card:focus-visible { outline: none; }
+.howto-intro { margin-top: var(--s-5); }
 
 /* ---------- Licence plate ---------- */
 .plate {

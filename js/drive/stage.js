@@ -5,9 +5,9 @@ import * as THREE from 'three';
 import '../world/setup.js';
 import { PALETTES, makePalette, mixPalette, DAWN } from '../world/layout.js';
 import { createRng } from '../world/rng.js';
-import { makeUniforms, solid, roadMaterial, towerMaterial, waterMaterial, skyMaterial, glowMaterial, signMaterial, LAMP } from './shade.js';
+import { makeUniforms, solid, roadMaterial, towerMaterial, waterMaterial, skyMaterial, planetMaterial, glowMaterial, signMaterial, wordMaterial, LAMP } from './shade.js';
 import { heroCar, wheelParts, WHEELS, jamCar, lorry, parapet, lampPair, gantryFrame, cube, litCube } from './models.js';
-import { makeFace, letterCells, lettering } from './signs.js';
+import { makeFace, makeWord, letterCells, lettering } from './signs.js';
 
 export const LANES = [-5.4, -1.8, 1.8, 5.4];
 const FAR_AWAY = 9999;
@@ -22,6 +22,24 @@ export const ease = {
 };
 export const TRAFFIC = ['#7d8496', '#2c3140', '#a7adba', '#3b4a6d', '#5a2f3a', '#d8dbe2', '#22364a', '#6d6658'];
 
+// Each area has its own sky, so you can tell where you are from the colour alone.
+const hue = (top, mid, low, fog, near, far) => ({ ...PALETTES[0], skyTop: new THREE.Color(top), skyMid: new THREE.Color(mid), horizon: new THREE.Color(low), fog: new THREE.Color(fog), fogNear: near, fogFar: far });
+const NIGHTS = [
+  hue('#0a0a2e', '#2a2272', '#8a3f9e', '#33246c', 50, 560), // Downtown: violet
+  hue('#170a26', '#4a1c4c', '#d0643c', '#4c2440', 40, 460), // Back Streets: ember
+  hue('#041428', '#0c4460', '#2fa3a0', '#114654', 70, 760), // Overpass: teal
+  hue('#120508', '#451018', '#b32c2a', '#3c1018', 26, 330), // Tunnels: red
+  hue('#0b1424', '#33506c', '#9fb8c6', '#486378', 50, 620), // The Pass: mist
+  PALETTES[5],
+];
+
+const OUTSIDE = [
+  hue('#0a1f3c', '#2a5f8a', '#f0a77c', '#3f7390', 90, 900), // The Coast: dusk over the sea
+  hue('#2a1030', '#8a3a3a', '#f2a24e', '#a45238', 70, 620), // The Desert
+  hue('#04030f', '#160a3a', '#5a2f9e', '#120a2c', 160, 1400), // Outer Space
+  hue('#0b0626', '#3a1a78', '#ff9ad0', '#3a2070', 160, 1400), // The Last Star
+];
+
 /** What this device can manage. The stage also watches its own frame rate and eases off. */
 function budget() {
   const nav = typeof navigator === 'undefined' ? {} : navigator;
@@ -30,7 +48,7 @@ function budget() {
   return { small, weak, ratio: Math.min(devicePixelRatio || 1, small ? (weak ? 1.5 : 2) : 2) };
 }
 
-export async function createStage(canvas, { reduced = false, color = '#F5B83D', name = '', colourblind = false } = {}) {
+export async function createStage(canvas, { reduced = false, color = '#F5B83D', name = '', colourblind = false, sign = null, place = 'city' } = {}) {
   let renderer;
   const can = budget();
   try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' }); } catch { return null; }
@@ -86,6 +104,13 @@ export async function createStage(canvas, { reduced = false, color = '#F5B83D', 
   const lamps = many(lampPair(), solid(U, { instanced: true, own: { uEnd: cut, uGap: gap } }), LAMPS);
   for (let i = 0; i < LAMPS; i++) lamps.setMatrixAt(i, M.makeTranslation(0, 0, (1 - i) * LAMP.gap));
 
+  /* Planets for the far end of Beyond the City. */
+  const planets = new THREE.Group(); planets.visible = false;
+  if (place === 'beyond') for (const [x, y, z, r, a, b, ring] of [[-190, 95, -640, 74, '#ff9a5c', '#7a2a6a', 1], [235, 170, -820, 46, '#8fd8ff', '#23407a', 0], [90, 60, -900, 22, '#ffe9b0', '#a0683a', 0]]) {
+    const m = mesh(new THREE.SphereGeometry(r, 40, 26), planetMaterial(a, b), { order: -5 }); m.position.set(x, y, z); planets.add(m);
+    if (ring) { const o = mesh(new THREE.RingGeometry(r * 1.35, r * 2.05, 70), new THREE.MeshBasicMaterial({ color: '#d8a8c8', transparent: true, opacity: 0.42, side: THREE.DoubleSide, depthWrite: false }), { order: -4 }); o.position.set(x, y, z); o.rotation.set(1.25, 0.32, 0); planets.add(o); }
+  }
+
   /* ---------- soft lights ---------- */
   const glowMat = keep(glowMaterial(U));
   function points(n, mat = glowMat, order = 8) {
@@ -121,7 +146,7 @@ export async function createStage(canvas, { reduced = false, color = '#F5B83D', 
   shell.add(heroBody, bumper, pipe);
   const plateFace = keep(makeFace(0.62, 0.145, 620)); plateFace.plate(name || SITE.name);
   const plate = mesh(new THREE.PlaneGeometry(0.62, 0.145), signMaterial(U, plateFace.tex), { order: 5 });
-  plate.position.set(0, 0.63, 2.05); plate.rotation.x = -0.06; shell.add(plate);
+  plate.position.set(0, 0.6, 2.11); plate.rotation.x = -0.06; shell.add(plate);
   const wheels = WHEELS.map(([x, y, z]) => {
     const hub = new THREE.Group(), roll = new THREE.Group(); hub.position.set(x, y, z);
     const t = mesh(wheel.tyre, heroMat, { order: 4 }), r = mesh(wheel.rim, heroMat, { order: 4 }); roll.add(t, r); hub.add(roll); root.add(hub);
@@ -140,16 +165,22 @@ export async function createStage(canvas, { reduced = false, color = '#F5B83D', 
   const jamGlow = points(JAM * 2 + 12);
   const jamCars = []; // { x, z, y, turn, kind }
   const tint = new THREE.Color(), Q = new THREE.Quaternion(), E3 = new THREE.Euler(), V1 = new THREE.Vector3(), V2 = new THREE.Vector3(1, 1, 1);
+  // A lit box on every roof in the queue, all saying the same thing.
+  const tagFace = keep(makeFace(2.1, 0.56, 150)); const tags = new THREE.InstancedMesh(keep(new THREE.BoxGeometry(2.1, 0.56, 0.3)), keep(signMaterial(U, tagFace.tex)), JAM);
+  tags.frustumCulled = false; tags.renderOrder = 4; tags.count = 0; keep(tags); const tag = { on: 0, text: '' };
+  /** Lights up `share` of the roofs with a word. Pass nothing to turn them off. */
+  function tagJam(text = '', { share = 1, face = 'bad' } = {}) { if (text && text !== tag.text) tagFace.tag(text, { face: colourblind && face === 'bad' ? 'badcb' : face }); tag.text = text; tag.on = text ? share : 0; writeJam(); }
   function writeJam() {
-    let a = 0, b = 0, g = 0;
+    let a = 0, b = 0, g = 0, r = 0;
     for (const c of jamCars) {
       M.compose(V1.set(c.x, c.y || 0, c.z), Q.setFromEuler(E3.set(c.tip || 0, c.turn || 0, 0)), V2.set(1, 1, 1));
       if (c.kind === 'lorry') { lorries.setMatrixAt(b++, M); } else { jam.setMatrixAt(a, M); jam.setColorAt(a++, tint.set(c.color)); }
+      if (tag.on && c.kind !== 'lorry' && (r + 0.5) / jamCars.length < tag.on) { M.compose(V1.set(c.x, (c.y || 0) + 1.74, c.z + 0.1), Q, V2); tags.setMatrixAt(r++, M); }
       const back = c.kind === 'lorry' ? 3.3 : 2.25, w = c.kind === 'lorry' ? 0.9 : 0.6, y = c.kind === 'lorry' ? 0.7 : 0.78;
       for (const s of [-1, 1]) if (g < JAM * 2 + 12) jamGlow.set(g++, c.x + s * w, y + (c.y || 0), c.z + back, U.uRed.value, 1.5, 0.8);
     }
     for (let i = g; i < JAM * 2 + 12; i++) jamGlow.fade(i, 0);
-    jam.count = a; lorries.count = b;
+    jam.count = a; lorries.count = b; tags.count = r; tags.instanceMatrix.needsUpdate = true;
     jam.instanceMatrix.needsUpdate = lorries.instanceMatrix.needsUpdate = true; if (jam.instanceColor) jam.instanceColor.needsUpdate = true;
     jamGlow.done();
   }
@@ -166,6 +197,39 @@ export async function createStage(canvas, { reduced = false, color = '#F5B83D', 
   }
   function plainFill() { return new THREE.MeshBasicMaterial({ color: '#1a1e2e' }); }
   const ask = gantry(), verdict = gantry(13.4, 3.2, 6.6);
+
+  /* ---------- the word you're typing, across the road ---------- */
+  const wordFace = keep(makeWord()); const wordMat = wordMaterial(U, wordFace.tex);
+  const wordMesh = mesh(new THREE.PlaneGeometry(1, 1, 8, 14).rotateX(-Math.PI / 2), wordMat, { order: 3 }); wordMesh.visible = false;
+  const word = {
+    text: '', ahead: 4.6, wide: 7.7, long: 13, tilt: 0, base: 0, hint: 'Type here', riding: true, on: false,
+    /** Shows what's in the box. It rides ahead of the car until set() leaves it behind. */
+    type(text) {
+      const grew = text.trim().length > word.text.trim().length; word.text = text; word.on = word.riding = true; wordMesh.visible = true;
+      const at = wordFace.write(text, { hint: word.hint }); const u = wordMat.uniforms; u.uSet.value = 0; u.uShow.value = 1; u.uInk.value.set('#ffffff');
+      u.uNew.value.set(at.from - 0.004, at.to + 0.004, grew ? 1 : 0); word.lines = at.lines;
+    },
+    /** Paints it onto the tarmac, to be driven over. */
+    set() { if (!word.on) return; if (!word.text.trim()) { word.hide(); return; } word.riding = false; wordMat.uniforms.uSet.value = 1; },
+    ink(hex) { wordMat.uniforms.uInk.value.set(hex); },
+    /** Puts a word on the road at z, for the cutscene. */
+    paint(text, z, { ink = '#ffffff', x = 0, wide = word.wide, long = word.long } = {}) { wordFace.write(text); word.text = text; word.on = true; word.riding = false; const u = wordMat.uniforms; u.uSet.value = 1; u.uShow.value = 1; u.uNew.value.set(0, 0, 0); u.uInk.value.set(ink); wordMesh.visible = true; wordMesh.position.set(x, 0.03, z); wordMesh.scale.set(wide, 1, long); },
+    /** Not on the list: it breaks up and blows away. */
+    smash() {
+      if (!word.on || !word.text.trim() || reduced) { word.hide(); return; }
+      const { x, y, z } = wordMesh.position; const wide2 = word.wide / 2, long2 = Math.cos(word.tilt) * word.long / 2, tall = Math.sin(word.tilt) * word.long / 2;
+      for (let i = 0; i < 90; i++) { const v = R(-0.7, 0.7); toss({ x: x + R(-wide2, wide2) * 0.9, y: y + 0.1 + v * tall, z: z + v * long2, vx: R(-5, 5), vy: R(2, 8), vz: -car.speed * R(0.2, 0.8), sx: R(0.1, 0.4), sy: 0.05, sz: R(0.1, 0.5), color: '#f4f5fb', life: 1.6 }); }
+      word.hide();
+    },
+    /** Where and how it lies: flat on the road, or standing up for someone sitting in the car. */
+    shape(o = {}) { Object.assign(word, { ahead: 4.6, wide: 7.7, long: 13, tilt: 0, base: 0, hint: 'Type here' }, o); },
+    hide() { word.on = false; word.text = ''; wordMesh.visible = false; },
+    update(dt) {
+      const gapU = deck.material.uniforms.uWord.value; if (!word.on) { gapU.z = 0; return; } const n = wordMat.uniforms.uNew.value; n.z = Math.max(0, n.z - dt * 3.4);
+      if (word.riding) { const grow = 1 + n.z * n.z * 0.05; wordMesh.rotation.x = word.tilt; wordMesh.position.set(cam.x * (word.tilt ? 1 : 0.9), ground.y + 0.03 + word.base + Math.sin(word.tilt) * word.long / 2, car.z - word.ahead - Math.cos(word.tilt) * word.long / 2); wordMesh.scale.set(word.wide * grow, 1, word.long * grow); if (!word.text.trim()) wordMat.uniforms.uShow.value = reduced ? 0.8 : 0.72 + Math.sin(clock * 4.5) * 0.28; } else if (wordMesh.position.z > car.z + 24) word.hide();
+      const half = wordMesh.scale.z * 0.46, lie = word.tilt ? 0 : 1; gapU.set(wordMesh.position.z - half, wordMesh.position.z + half, lie);
+    },
+  };
 
   /* ---------- sparks, smoke and loose bits ---------- */
   const SPARKS = can.weak ? 260 : 420, SMOKES = 60, BITS = 420;
@@ -230,28 +294,34 @@ export async function createStage(canvas, { reduced = false, color = '#F5B83D', 
     if (any) m.instanceMatrix.needsUpdate = true;
   }
 
-  scene.add(sky, ...towers, water, deck, other, edges, lamps, lampGlow.m, stream.m, root, carGlow.m, jam, lorries, jamGlow.m, sparkPts.m, smokePts.m, bits, glows);
+  scene.add(planets, sky, ...towers, water, deck, other, edges, lamps, lampGlow.m, stream.m, root, carGlow.m, jam, lorries, tags, jamGlow.m, wordMesh, sparkPts.m, smokePts.m, bits, glows);
 
   /* ---------- colours of the night ---------- */
   const pal = makePalette(), from = makePalette(), to = makePalette(); let palT = 1, sun = 0;
   // The bridge stays in the open, so the tunnel's near-black fog is swapped for the storm's.
-  const nights = [PALETTES[0], PALETTES[1], PALETTES[2], PALETTES[4], PALETTES[4], PALETTES[5]];
+  const nights = place === 'beyond' ? OUTSIDE : NIGHTS;
   mixPalette(to, nights[0], nights[0], 0); mixPalette(from, to, to, 0);
-  function setNight(i, instant = false) { mixPalette(from, pal, pal, 0); const n = nights[clamp(i, 0, 5)]; mixPalette(to, n, n, 0); palT = instant ? 1 : 0; }
+  /** What stands beside the road: the city, open sea, desert rock, or nothing but stars. */
+  function scenery(i) {
+    if (place !== 'beyond') return; const space = i >= 2;
+    towers.forEach((t) => { t.visible = i === 1; t.material.uniforms.uRock.value = 1; }); towers[1].visible = false;
+    water.visible = !space; water.material.uniforms.uSand.value = i === 1 ? 1 : 0; sky.material.uniforms.uStars.value = space ? 1 : 0; planets.visible = space; other.visible = stream.m.visible = !space && i !== 1;
+  }
+  function setNight(i, instant = false) { mixPalette(from, pal, pal, 0); const n = nights[clamp(i, 0, nights.length - 1)]; scenery(i); mixPalette(to, n, n, 0); palT = instant ? 1 : 0; }
 
   /* ---------- camera ---------- */
   // back, up: where it sits behind the car. ahead, aimY: what it looks at. swing: angle around the car. follow: how much it goes along sideways. pull: how far it looks back to the middle.
   const cam = { back: 8.6, up: 2.7, ahead: 14, aimY: 2.3, swing: 0, follow: 0.72, pull: 0, zoom: 1, roll: 0, x: car.x, hold: null };
   const shake = { a: 0 };
   const jolt = (a) => { if (!reduced) shake.a = Math.max(shake.a, a); };
-  let frame = { top: 0, bottom: 0 }; // the part of the screen that's free for the road, in px from each edge
+  let frame = { top: 0, bottom: 0, right: 0 }; // the part of the screen that's free for the road, in px from each edge
   let W = 1, H = 1, ratio = can.ratio;
   function lens() {
-    const h = Math.max(120, H - frame.top - frame.bottom), aspect = W / h;
+    const h = Math.max(120, H - frame.top - frame.bottom), w = Math.max(120, W - frame.right), aspect = w / h;
     const across = THREE.MathUtils.degToRad(34 * cam.zoom), tall = THREE.MathUtils.degToRad(33 * cam.zoom);
     const v = Math.max(tall, 2 * Math.atan(Math.tan(across / 2) / aspect));
     camera.fov = THREE.MathUtils.radToDeg(v); camera.aspect = aspect;
-    camera.setViewOffset(W, h, 0, -frame.top, W, H);
+    camera.setViewOffset(w, h, 0, -frame.top, W, H);
     U.uPx.value = (h * ratio) / (2 * Math.tan(v / 2));
   }
   function size() { W = Math.max(1, canvas.clientWidth); H = Math.max(1, canvas.clientHeight); renderer.setPixelRatio(ratio); renderer.setSize(W, H, false); lens(); }
@@ -325,6 +395,7 @@ export async function createStage(canvas, { reduced = false, color = '#F5B83D', 
 
     // camera
     for (const g of [ask, verdict]) if (g.hold !== null) g.place(car.z - g.hold);
+    word.update(dt);
     cam.x = damp(cam.x, car.x * cam.follow, 5, dt);
     if (cam.hold?.update) cam.hold.update(dt);
     if (cam.hold) { eye.copy(cam.hold.eye); aim.copy(cam.hold.aim); } else {
@@ -337,7 +408,7 @@ export async function createStage(canvas, { reduced = false, color = '#F5B83D', 
     camera.position.copy(eyeNow); camera.lookAt(aim); camera.rotateZ(cam.roll + (shake.a > 0.002 ? Math.sin(t * 57) * shake.a * 0.03 : 0)); lens();
     U.uCam.value.copy(eyeNow);
     U.uBend.value.set(reduced ? 0.00012 : Math.sin(car.z * 0.0021) * 0.0003, -0.00011);
-    sky.position.copy(eyeNow);
+    sky.position.copy(eyeNow); planets.position.set(eyeNow.x, 0, eyeNow.z);
 
     // the road goes on for ever: slide the repeating parts along with the car
     deck.position.z = other.position.z = Math.round(car.z / 3) * 3 + 0; water.position.z = car.z - (turned ? -500 : 500);
@@ -397,11 +468,11 @@ export async function createStage(canvas, { reduced = false, color = '#F5B83D', 
     Object.assign(car, { x: LANES[1], aim: LANES[1], vx: 0, y: 0, speed: 22, want: 22, grip: 3.2, turn: 0, pitch: 0, brake: 0, wobble: 0, tilt: 0, nose: 0, heave: 0, free: true, hazard: false, headlights: 1, flicker: 0, scrape: 0, drop: [0, 0, 0, 0], burst: [false, false, false, false] });
     Object.assign(cam, { back: 8.6, up: 2.7, ahead: 14, aimY: 2.3, swing: 0, follow: 0.72, pull: 0, zoom: 1, roll: 0, hold: null });
     bumper.visible = pipe.visible = true; for (const p of [bumper, pipe]) p.rotation.set(0, 0, 0); bumper.position.set(0, 0, 0); plate.rotation.z = 0;
-    ask.hide(); verdict.hide(); clearJam(); dropLetter(); Object.assign(ground, { x: 0, y: 0, slope: 0 }); cut.value = -1e7; gap.value.set(1e7, 1e7); U.uChase.value.set(0, 0, 0); faceBack(false); rear.live = false;
+    ask.hide(); verdict.hide(); word.hide(); word.shape(); wordMesh.rotation.x = 0; clearJam(); dropLetter(); Object.assign(ground, { x: 0, y: 0, slope: 0 }); cut.value = -1e7; gap.value.set(1e7, 1e7); U.uChase.value.set(0, 0, 0); faceBack(false); rear.live = false;
   }
 
   /* ---------- traffic ---------- */
-  const clearJam = () => { jamCars.length = 0; U.uJam.value.set(0, 0, -FAR_AWAY, 0); writeJam(); };
+  const clearJam = () => { jamCars.length = 0; tag.on = 0; tag.text = ''; U.uJam.value.set(0, 0, -FAR_AWAY, 0); writeJam(); };
   /** Fill the road from z onwards. `lanes`: where each column of cars sits. */
   function setJam(z, { lanes = LANES, rows = 10, lorryAt = null } = {}) {
     jamCars.length = 0;
@@ -417,8 +488,8 @@ export async function createStage(canvas, { reduced = false, color = '#F5B83D', 
   }
 
   const stage = {
-    cb: colourblind,
-    THREE, U, scene, camera, car, cam, root, shell, wheels, parts: { bumper, pipe, plate, body: heroBody }, ask, verdict, jamCars, each, cycle, reduced, small: can.small,
+    cb: colourblind, look: sign ? { back: sign.sign, edge: sign.ink, ink: sign.ink } : 'plain',
+    THREE, U, scene, camera, car, cam, root, shell, wheels, parts: { bumper, pipe, plate, body: heroBody }, ask, verdict, word, jamCars, each, cycle, reduced, small: can.small,
     ground, points, glowMat, rear, faceBack, solidMat: plainSolid, eye, aim, HEADC,
     /** Where the bridge stops (z), and the hole in its left edge (from z, to z). */
     cutAt(z = -1e7) { cut.value = z; }, openEdge(a = 1e7, b = 1e7) { gap.value.set(a, b); },
@@ -431,13 +502,13 @@ export async function createStage(canvas, { reduced = false, color = '#F5B83D', 
     /** The lowest bit of screen the road has, in px from the top. */
     get floor() { return H - frame.bottom; },
     get wide() { return W / Math.max(120, H - frame.top - frame.bottom); },
-    tween, wait, until, move, slowMo, jolt, ease, sparks, smoke, toss, standLetter, burstLetter, dropLetter, setJam, writeJam, clearJam, setNight, gantry, reset, R,
+    tween, wait, until, move, slowMo, jolt, ease, sparks, smoke, toss, standLetter, burstLetter, dropLetter, setJam, tagJam, writeJam, clearJam, setNight, gantry, reset, R,
     get letter() { return letter; },
     /** How far ahead a sign hangs while you think: nearer when the keyboard leaves a wide, short view. */
     get signAt() { return W / Math.max(120, H - frame.top - frame.bottom) > 1 ? 23 : 30; },
     flash(a = 0.5) { if (!reduced) U.uFlash.value = a; },
     /** The road shows between `top` and `bottom` px from the edges; the keyboard and words have the rest. */
-    setFrame(top, bottom, ms = 260) { const a = { ...frame }; return tween(ms, (k) => { frame = { top: mix(a.top, top, k), bottom: mix(a.bottom, bottom, k) }; }, ease.out); },
+    setFrame(top, bottom, ms = 260, right = 0) { const a = { ...frame }; return tween(ms, (k) => { frame = { top: mix(a.top, top, k), bottom: mix(a.bottom, bottom, k), right: mix(a.right, right, k) }; }, ease.out); },
     setSun(k) { sun = k; }, get sun() { return sun; },
     setPaint(hex) { try { heroMat.uniforms.uTint.value.set(hex); } catch { /* keep the old paint */ } },
     setPlate(text) { plateFace.plate(text || SITE.name); },
@@ -453,6 +524,6 @@ export async function createStage(canvas, { reduced = false, color = '#F5B83D', 
     takeSideStreet: () => Promise.resolve(), deadEnd() {}, crash() {}, gridlock: () => Promise.resolve(), recover: () => Promise.resolve(), escape: () => Promise.resolve(),
     setDim() {}, setScroll() {}, setPointer() {}, setHeadColor(hex) { stage.setPaint(hex); },
   };
-  reset(); go();
+  reset(); setNight(0, true); go();
   return stage;
 }

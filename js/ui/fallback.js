@@ -106,21 +106,3 @@ export function createFallbackWorld(host, { mode = 'home', reducedMotion = false
   if (mode === 'home') api.setScroll(0);
   return api;
 }
-
-/**
- * Load the real world, or fall back. Never throws.
- * Returns { world, canvas } where world always exists.
- */
-export async function loadWorld(canvas, opts) {
-  let world = null;
-  try {
-    const mod = await import(opts?.mode === 'beyond' ? '../world/beyond.js' : '../world/world.js');
-    world = await mod.createWorld(canvas, opts);
-  } catch (err) {
-    console.warn('3D scene unavailable, using fallback scene.', err);
-    world = null;
-  }
-  if (world) return world;
-  canvas.hidden = true;
-  return createFallbackWorld(canvas.parentElement, opts);
-}

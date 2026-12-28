@@ -12,7 +12,7 @@ import { createStore } from './game/storage.js';
 import { shareText } from './game/share.js';
 import { estimatePercentile } from './game/percentile.js';
 import { mountChrome, safeCall, esc, playedRuns } from './ui/chrome.js';
-import { loadWorld } from './ui/fallback.js';
+import { createFallbackWorld } from './ui/fallback.js';
 import { prefersReducedMotion, wait } from './ui/motion.js';
 import { announce } from './ui/announce.js';
 import { sound, bonk, startHum, stopHum, scareQuiet, scareHit } from './ui/sound.js';
@@ -22,15 +22,15 @@ import { startCountdown } from './ui/countdown.js';
 import { routeMapSVG, roadLegendHTML, roadStripHTML } from './ui/route.js';
 import { mountScores } from './ui/scores.js';
 import { icons, roadIcons, ROAD_COPY, sized } from './ui/icons.js';
-import { isBrandNew } from './ui/tour.js';
+import { isBrandNew } from './ui/intro.js';
 import { plateFor, plateShareLine } from './game/plate.js';
 import { plateHTML, openNameSheet } from './ui/plate.js';
 import { carColor } from './ui/city.js';
-import { modeById, modeState } from './game/modes.js';
+import { modeById, modeState, signFor } from './game/modes.js';
 import { earnedBy, CARS, BADGES } from './game/unlocks.js';
 import { setupAds, mountResultsAd, gameBreak } from './ui/ads.js';
 import { mountLegal } from './ui/legal.js';
-import { DRIVEN, loadDrive } from './ui/drive.js';
+import { loadDrive } from './ui/drive.js';
 import { GAME_IDS, createGame, gameShare, memory } from './ui/games.js';
 
 const reducedMotion = prefersReducedMotion();
@@ -71,6 +71,9 @@ let chrome = { refresh() {} };
 const savedDaily = () => state?.daily?.summary || null;
 const redemptionOpen = () => !!state?.redemption?.open;
 
+/* The page wears its game's sign colours. */
+{ const t = signFor(MODE, params.get('kind')); document.documentElement.style.setProperty('--th', t.sign); document.documentElement.style.setProperty('--th-ink', t.ink); }
+
 /* ---------- Elements ---------- */
 const $ = (id) => document.getElementById(id);
 const screens = {
@@ -92,17 +95,18 @@ const el = {
 };
 
 let world = null;
-/** Modes that happen on the close-up road load that instead of the city. Without 3D they fall back to the plain screen. */
+/** The 3D road. Without it, the questions are played on a plain screen. */
 let drive = null;
 const worldReady = (async () => {
-  if (DRIVEN.includes(MODE)) {
+  {
     drive = await loadDrive(MODE, $('world'), {
       reduced: reducedMotion, store, sound, scares: () => !reducedMotion && (safeCall(() => store.getSettings(), {}) || {}).scares !== false,
-      scare: { quiet: scareQuiet, hit: scareHit },
+      scare: { quiet: scareQuiet, hit: scareHit }, sign: signFor(MODE, params.get('kind')),
     });
     if (drive) { drive.attach(el); return drive.stage; }
   }
-  return loadWorld($('world'), { mode: beyond ? 'beyond' : 'game', reducedMotion });
+  $('world').hidden = true;
+  return createFallbackWorld($('world').parentElement, { mode: beyond ? 'beyond' : 'game', reducedMotion });
 })().then((w) => {
   world = w;
   safeCall(() => w.goToDistrict(0, { instant: true }));
@@ -169,7 +173,7 @@ function renderStars(stars, gold, { bump = null } = {}) {
 }
 
 function hudCount(s) {
-  const n = `Question ${s.index + 1} of ${s.total || TOTAL}`;
+  const n = drive ? `${s.index + 1} of ${s.total || TOTAL}` : `Question ${s.index + 1} of ${s.total || TOTAL}`;
   if (game) return game.count ? game.count(s) : n;
   if (redemption) return `<span class="q__mode">Extra try</span> ${n}`;
   if (beyond) return `<span class="q__mode">Beyond the City</span> ${n}`;
@@ -194,6 +198,9 @@ function lockInput(locked) {
   el.input.disabled = locked;
   el.go.disabled = locked;
 }
+
+/** Empties the box, and the word on the road with it. */
+function clearBox() { el.input.value = ''; drive?.clear(); }
 
 function focusInput() {
   el.input.focus({ preventScroll: true });
@@ -345,10 +352,12 @@ const TUT_STEPS = [
 
 let tut = null;
 
-function startTutorial() {
+async function startTutorial() {
+  if (drive) focusInput(); else await worldReady;
   stopRunUI();
-  tut = { step: 0 };
+  tut = { step: 0, busy: false };
   show('question');
+  if (drive) { drive.begin(0); drive.question(PRACTICE.prompt, 0); drive.write(true); }
   el.district.textContent = 'Practice';
   el.count.textContent = '';
   renderStars(0, 0);
@@ -374,10 +383,12 @@ function setCallout(html) {
 }
 
 async function tutorialSubmit(value) {
+  if (tut.busy) return;
   const res = classifyAnswer(value, PRACTICE);
   const want = TUT_STEPS[tut.step]?.want;
   if (res.result === 'empty') { shake(); focusInput(); return; }
-  if (res.result === 'safe') {
+  if (drive && (res.result === 'safe' || res.result === 'banned')) { await tutorialDrive(res); if (!tut) return; }
+  else if (res.result === 'safe') {
     const road = res.road || 'side';
     el.feedback.innerHTML = safeSignHTML(res.answer, road);
     announce(`Safe. ${res.answer}. ${ROAD_COPY[road].say}`);
@@ -393,7 +404,7 @@ async function tutorialSubmit(value) {
     announce('Not on our list. Try another answer.');
     crash();
   }
-  el.input.value = '';
+  clearBox();
   if (res.result !== want) {
     focusInput();
     return;
@@ -406,7 +417,7 @@ async function tutorialSubmit(value) {
     return;
   }
   // Done: dead end seen.
-  lockInput(true);
+  if (drive) { drive.write(false); el.form.hidden = true; } else lockInput(true);
   el.skip.hidden = true;
   el.callout.classList.add('is-final');
   el.calloutText.innerHTML = endless
@@ -421,11 +432,33 @@ async function tutorialSubmit(value) {
   btn.focus();
 }
 
+/** Practice happens on the road too: a safe answer gets you through the traffic, a top 3 answer doesn't. */
+async function tutorialDrive(res) {
+  const road = res.road || 'side'; const safe = res.result === 'safe';
+  tut.busy = true;
+  lockInput(true);
+  await drive.answer({ ...res, road }, () => {
+    const sign = slam(titleCase(res.answer), safe ? SLAM_NOTE[road] : `The number ${res.rank} answer`, safe ? 'safe' : 'bad', road === 'close' ? icons.star : '');
+    setTimeout(() => sign.remove(), safe ? 1700 : 3800);
+    if (!safe) { announce(`${res.answer} is the number ${res.rank} answer.`); return; }
+    announce(`Safe. ${res.answer}. ${ROAD_COPY[road].say}`);
+    if (road === 'close') { sound.star(1); renderStars(starState.stars + 1, 0, { bump: 'star' }); } else if (road === 'secret') sound.secret(); else sound.safe(1);
+  });
+  if (!tut) return;
+  tut.busy = false;
+  lockInput(false);
+  if (!safe) drive.begin(0);
+  drive.question(PRACTICE.prompt, 0);
+  el.input.value = '';
+  drive.write(true);
+}
+
 function finishTutorial() {
   safeCall(() => store.markTutorialSeen());
   tut = null;
   el.callout.hidden = true;
   el.callout.querySelectorAll('.btn').forEach((b) => b.remove());
+  el.form.hidden = false;
 }
 
 el.skip.addEventListener('click', () => { finishTutorial(); showStart(); });
@@ -549,9 +582,9 @@ async function beginRun() {
   if (starting) return;
   starting = true;
   $('start-go').disabled = true;
-  if (DRIVEN.includes(MODE)) {
+  {
     // Phones only open the keyboard during the tap itself, so the box is focused before anything loads.
-    if (drive && !game.tapped) { setPrompt(''); el.count.textContent = ''; el.district.textContent = game.title; el.feedback.innerHTML = ''; el.input.value = ''; show('question'); lockInput(false); focusInput(); }
+    if (drive && !game?.tapped) { setPrompt(''); el.count.textContent = ''; el.district.textContent = game ? game.title : modeTitle(); el.feedback.innerHTML = ''; el.input.value = ''; show('question'); lockInput(false); focusInput(); }
     await worldReady;
   }
   stopRunUI();
@@ -585,13 +618,13 @@ async function nextQuestion() {
   if (run.summary) { finishRun(run); return; } // time ran out while the player was away
   show('question');
   if (data.offer || data.trapFor) {
-    el.district.textContent = drive ? game.title : districtObj(districtOf(run.safeCount)).name;
+    el.district.textContent = drive && game ? game.title : districtObj(districtOf(run.safeCount)).name;
     el.count.innerHTML = hudCount(run);
     renderProgress(run.safeCount, run.index, run.roads);
     el.feedback.innerHTML = '';
     el.input.value = '';
     clock(false);
-    if (drive) lockInput(false);
+    if (drive) { lockInput(false); drive.write(false); }
     if (data.offer) game.offer(run); else game.trapFor(data.trapFor, run);
     return;
   }
@@ -599,7 +632,7 @@ async function nextQuestion() {
   crashesThisQuestion = 0;
   ranDry = false;
   const area = districtObj(districtOf(run.safeCount));
-  el.district.textContent = drive ? game.title : area.name;
+  el.district.textContent = drive && game ? game.title : area.name;
   safeCall(() => startHum(area.id));
   el.count.innerHTML = hudCount(run);
   setPrompt(prompt);
@@ -607,6 +640,8 @@ async function nextQuestion() {
   el.input.value = '';
   lockInput(false);
   renderProgress(run.safeCount, run.index, run.roads);
+  if (drive && !game) drive.question(prompt, run.index);
+  drive?.write(!game?.tapped);
   if (game) {
     typing(!game.tapped);
     clock(limit !== null);
@@ -662,7 +697,7 @@ async function runSubmit(value, as) {
     sound.deadend();
     shake();
     W((w) => w.deadEnd());
-    el.input.value = '';
+    clearBox();
     if (!dryNow()) focusInput();
     return;
   }
@@ -672,7 +707,7 @@ async function runSubmit(value, as) {
     el.feedback.innerHTML = signHTML('deadend', line);
     announce(line);
     shake();
-    el.input.value = '';
+    clearBox();
     if (!dryNow()) focusInput();
     return;
   }
@@ -684,7 +719,7 @@ async function runSubmit(value, as) {
     el.feedback.innerHTML = signHTML('deadend', 'Not on our list', 'Try another answer.');
     announce('Not on our list. Try another answer.');
     crash();
-    el.input.value = '';
+    clearBox();
     if (!dryNow()) focusInput();
     return;
   }
@@ -738,18 +773,36 @@ async function runSubmit(value, as) {
   await moveOn();
 }
 
+/** The answer again, as big as the screen allows, green or red. */
+function slam(word, note, kind, star = '') {
+  document.querySelector('.slam')?.remove();
+  const d = document.createElement('div');
+  d.className = `slam slam--${kind}`;
+  d.setAttribute('aria-hidden', 'true');
+  d.style.setProperty('--n', Math.max(4, ...String(word).split(/\s+/).map((w) => w.length)));
+  d.innerHTML = `<p class="slam__word">${esc(word)}</p><p class="slam__note">${star}${esc(note)}</p>`;
+  screens.question.append(d);
+  return d;
+}
+const SLAM_NOTE = { side: 'Safe', close: 'Just outside the top 3', alley: 'Safe', secret: 'Hardly anyone says this' };
+
 /** On the close-up road the traffic gives the verdict: you get through it, or you don't. */
 async function driveOn(res) {
   const banned = res.result === 'banned';
   const road = ROAD_COPY[res.road] ? res.road : 'side';
+  let sign = null;
   await drive.answer({ ...res, answer: titleCase(res.answer), road }, () => {
+    if (!game?.tapped) sign = slam(titleCase(res.answer), banned ? `The number ${res.rank} answer. You're out.` : road === 'secret' && res.odds ? `Only ${res.odds} players say this${res.oddsReal ? '' : ' (estimated)'}` : SLAM_NOTE[road], banned ? 'bad' : road === 'secret' ? 'secret' : 'safe', road === 'secret' ? icons.goldStar : road === 'close' ? icons.star : '');
     if (banned) { announce(`${res.answer} is the number ${res.rank} answer. You're out.`); return; }
     announce(`Safe. ${res.answer}. ${ROAD_COPY[road].say} ${run.safeCount} so far.`);
     if (road === 'secret') sound.secret(); else if (road === 'close') sound.star(run.safeCount); else sound.safe(run.safeCount);
-    if (!el.stars.hidden) renderStars(game.stars(run), run.goldStars, { bump: 'star' });
+    if (!el.stars.hidden) renderStars(game ? game.stars(run) : run.stars, run.goldStars, { bump: road === 'secret' ? 'gold' : road === 'close' || game ? 'star' : null });
+    if (endless) el.count.innerHTML = hudCount(run);
     renderProgress(run.safeCount, -1, run.roads);
-  }, game.fate?.(res, run));
-  if (banned) { finishRun(run); return; }
+  }, game?.fate?.(res, run));
+  if (banned) { await wait(reducedMotion ? 600 : 900); sign?.remove(); finishRun(run); return; }
+  sign?.classList.add('is-out');
+  setTimeout(() => sign?.remove(), 260);
   await moveOn();
 }
 
@@ -770,14 +823,14 @@ async function moveOn() {
   }
   const d = districtObj(districtOf(sc));
   // Tapped games have their own rhythm, so they skip the "Entering" moment.
-  if (!game?.tapped && !drive && sc && el.district.textContent !== d.name) {
+  if (!game && sc && el.district.textContent !== d.name) {
     const p = Promise.resolve(W((w) => w.goToDistrict(districtIndex(d))));
     el.district.textContent = d.name;
     // Endless loops back from The Pass to Downtown.
     const looped = endless && d.index === 0;
     await Promise.all([districtMoment(d.name, looped ? 'Back to' : 'Entering'), p]);
   }
-  if (drive) W((w) => w.goToDistrict(districtIndex(d)));
+  else if (drive) W((w) => w.goToDistrict(districtIndex(d)));
   busy = false;
   nextQuestion();
 }
@@ -814,7 +867,7 @@ function askDidYouMean(value, candidates, pausing) {
     lockInput(false);
     // They meant what they typed. Tell the server in the background, in case it's a word we're missing.
     sendAnswer(run.id, { input: value, index: run.index, none: true }).catch(() => {});
-    el.input.value = '';
+    clearBox();
     focusInput();
   }, { once: true });
   // On the road the box stays open, so a phone's keyboard doesn't drop and move everything.
@@ -1176,7 +1229,7 @@ function showResults(view, { justPlayed = false, redemptionSummary = null, justR
     ${unlocksHTML()}
     ${secretsHTML()}
 
-    <section class="r-panel" aria-labelledby="r-ans-h">
+    <section class="r-panel r-answers-panel" aria-labelledby="r-ans-h">
       <h2 class="r-h" id="r-ans-h">Your answers</h2>
       ${answerRows(summary)}
       ${redSummary ? `<details class="r-more"${justRedeemed ? ' open' : ''}><summary>Your extra try's answers</summary>${answerRows(redSummary)}</details>` : ''}
@@ -1298,7 +1351,7 @@ function showSideResults(view, { justPlayed = false } = {}) {
     ${unlocksHTML()}
     ${beyond ? '' : secretsHTML()}
 
-    <section class="r-panel" aria-labelledby="r-ans-h">
+    <section class="r-panel r-answers-panel" aria-labelledby="r-ans-h">
       <h2 class="r-h" id="r-ans-h">Your answers</h2>
       ${answerRows(summary)}
     </section>
@@ -1365,7 +1418,7 @@ function showEndlessResults(view) {
     ${unlocksHTML()}
     ${secretsHTML()}
 
-    <section class="r-panel" aria-labelledby="r-ans-h">
+    <section class="r-panel r-answers-panel" aria-labelledby="r-ans-h">
       <h2 class="r-h" id="r-ans-h">Your answers</h2>
       ${answerRows(summary)}
     </section>
@@ -1401,7 +1454,7 @@ function showGameResults(view) {
       <p class="r-est-note">This doesn't count for your streak or today's score.</p>
     </section>
     ${MODE === 'same' ? '' : caughtHTML(view)}
-    <section class="r-panel" aria-labelledby="r-ans-h">
+    <section class="r-panel r-answers-panel" aria-labelledby="r-ans-h">
       <h2 class="r-h" id="r-ans-h">${view.summary.answers.length > 1 ? 'Your answers' : 'Your answer'}</h2>
       ${answerRows(view.summary)}
     </section>
@@ -1651,14 +1704,14 @@ applyCar();
 addEventListener('detour:car', (e) => applyCar(e.detail));
 
 worldReady.finally(() => {});
-const firstVisit = isBrandNew();
+const firstVisit = isBrandNew() && !reducedMotion;
 chrome = mountChrome({ store, districts: DISTRICTS, runNumber });
 if (!firstVisit) reload();
 
-// Brand-new visitors see the tour first, over the home page's city. Its Skip button comes straight back here.
+// Brand-new visitors see the opening first, on the home page's road, then come straight back here.
 // It carries the kind of drive along, so someone who asked for Endless still gets Endless.
 if (firstVisit) {
-  const to = new URLSearchParams({ tour: '1', from: 'play' });
+  const to = new URLSearchParams({ intro: '1', from: 'play' });
   for (const k of ['mode', 'run', 'kind']) if (params.has(k)) to.set(k, params.get(k));
   location.replace(`./index.html?${to}`);
 }

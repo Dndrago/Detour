@@ -20,8 +20,11 @@
 .screen--start { display: grid; align-items: end; padding: calc(var(--topbar-h) + var(--safe-top) + var(--s-6)) var(--gutter) calc(var(--s-10) + var(--safe-bottom)); }
 .screen--start::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none; background: linear-gradient(to top, rgba(15, 18, 44, 0.92) 0%, rgba(15, 18, 44, 0.7) 45%, rgba(15, 18, 44, 0.15) 80%); }
 .start { max-width: 560px; }
-.start__date { color: var(--white-soft); font-weight: 500; }
-.start__title { margin-top: var(--s-2); font-size: var(--t-3xl); letter-spacing: var(--track-display); line-height: 0.9; padding-top: 0.08em; }
+.start__date { margin-top: var(--s-2); color: var(--white-soft); max-width: 40ch; }
+.start__title {
+  display: inline-block; padding: 0.3em 0.42em 0.2em; border-radius: 0.2em; background: var(--th); color: var(--th-ink);
+  box-shadow: inset 0 0 0 0.05em var(--th), inset 0 0 0 0.095em var(--th-ink), var(--e3); font-size: clamp(2.7rem, 2rem + 4vw, 4.6rem); letter-spacing: var(--track-display); line-height: 0.95; text-wrap: balance;
+}
 .start__line { margin-top: var(--s-4); font-size: var(--t-lg); line-height: 1.35; max-width: 28ch; }
 /* How you lose, under the rule. */
 .start__lose { margin-top: var(--s-2); max-width: 34ch; color: var(--white-soft); }
@@ -275,13 +278,28 @@
 .r-panel {
   padding: var(--s-6);
   border-radius: 14px;
-  background: rgba(23, 28, 61, 0.92);
-  box-shadow: var(--e2), inset 0 0 0 1px var(--line);
+  background: rgba(var(--ground), 0.94);
+  box-shadow: var(--e2);
 }
-.r-head { padding-top: var(--s-2); }
+/* Each part of the results has its own sign colour. */
+.r-caught { --th: #C8102E; --th-ink: #fff; --ground: 58, 12, 24; }
+.r-redeem, .r-answers-panel { --th: #1D5FB8; --th-ink: #fff; --ground: 13, 34, 78; }
+.r-unlocks { --th: #80491B; --th-ink: #fff; --ground: 48, 27, 12; }
+.r-secrets { --th: #6B2DB3; --th-ink: #fff; --ground: 40, 18, 74; }
+.r-thought { --th: #F2811D; --th-ink: #1B1005; --ground: 66, 28, 10; }
+.results :is(.compare, .board) { --th: #0E8C8F; --th-ink: #fff; --ground: 6, 48, 54; }
+.r-next { --ground: 14, 15, 26; }
+/* Room under each small sign. */
+.r-panel .r-h + * { margin-top: var(--s-4); }
+.r-head .plate-btn, .r-head .plate { margin-top: var(--s-4); }
+/* The score is the sign for the game you just played. */
+.r-head { --ground: 14, 13, 34; padding-top: var(--s-6); }
 .r-run { color: var(--white-soft); font-weight: 500; }
 .r-run strong { font-family: var(--font-display); font-weight: 800; color: var(--amber); }
-.r-title { margin-top: var(--s-2); font-size: var(--t-2xl); letter-spacing: var(--track-display); line-height: 0.98; }
+.r-title {
+  margin-top: var(--s-3); padding: 0.4em 0.44em 0.28em; border-radius: 0.2em; background: var(--th); color: var(--th-ink); box-shadow: inset 0 0 0 0.06em var(--th), inset 0 0 0 0.115em var(--th-ink);
+  font-size: clamp(2.7rem, 2rem + 3.6vw, 4.4rem); letter-spacing: var(--track-display); line-height: 0.95; text-wrap: balance;
+}
 .r-rank { margin-top: var(--s-3); font-size: var(--t-md); color: var(--white); }
 .r-rank strong { font-family: var(--font-display); font-weight: 800; }
 .r-rank__stars { font-family: var(--font-display); font-weight: 800; color: var(--amber); }
@@ -320,7 +338,6 @@
 .r-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-3) var(--s-4); margin-top: var(--s-6); }
 .r-copied { color: var(--white); font-weight: 700; font-size: var(--t-sm); opacity: 0; transition: opacity var(--dur-ui) var(--ease-out); }
 .r-copied.is-on { opacity: 1; }
-.r-h { font-size: var(--t-lg); }
 .r-sub { color: var(--white-soft); font-size: var(--t-sm); margin-top: 4px; }
 .r-caught__q { margin-top: var(--s-2); font-family: var(--font-display); font-weight: 800; font-size: var(--t-xl); letter-spacing: var(--track-tight); line-height: 1.05; }
 .r-caught__you { margin-top: var(--s-4); }

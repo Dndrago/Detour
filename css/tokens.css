@@ -18,6 +18,12 @@
   --line: rgba(238, 240, 246, 0.16);
   --line-strong: rgba(238, 240, 246, 0.32);
 
+  /* The page's or section's sign: its background and lettering. Yellow unless a section says otherwise. */
+  --th: #F5B83D;
+  --th-ink: #17130A;
+  --ground: 23, 28, 61;     /* the dark shade the section sits on */
+  --heart: #FF7FB2;          /* supporters: only ever a small corner */
+
   /* Type */
   --font-display: "Overpass", "Arial Narrow", system-ui, sans-serif;
   --font-text: "Figtree", system-ui, -apple-system, "Segoe UI", sans-serif;

@@ -69,7 +69,7 @@ css/base.css          reset, buttons, signs, focus, top bar (shared)
 css/home.css, css/play.css
 js/data/questions.js  questions and day schedule (content)
 js/game/*.js          pure game logic, no DOM (tested with node --test)
-js/world/world.js     the 3D city (createWorld) + helpers in js/world/
+js/drive/             the 3D road (see Updates 7 and 11); js/world/ keeps its shared palettes and layout
 js/ui/*.js            shared UI helpers (top bar, settings, fallback scene)
 js/home.js, js/play.js page controllers
 tests/*.test.js       node:test unit tests for js/game and js/data
@@ -142,7 +142,7 @@ top three dominate and the safe list is short, so leaving the city is rare.
 
 Testing aid: `play.html?replay=1` ignores today's saved result; `?day=N` forces a day index.
 
-### `js/world/world.js`
+### `js/world/world.js` (removed in Update 11, kept here as history)
 
 ```js
 export async function createWorld(canvas, { mode = 'home' | 'game', reducedMotion = false } = {})
@@ -301,17 +301,7 @@ The first run of the day is the only one that counts: streak, stars, percentile,
 
 ### First-visit tour
 
-- The first time someone opens any Detour page in a browser (storage has never seen them), a small dialog asks:
-  "New here? Watch the 30-second tour" with "Watch the tour" and "Skip, take me to the game". Returning players never
-  see it.
-- The tour is a cutscene over the 3D world: the camera flies the home route automatically (world.setScroll animated
-  0 to 1 over about 25 seconds) while short caption cards explain, one at a time: the main roads are everyone's
-  answers; say something others said, not what everyone said; top three means gridlock; close calls earn stars;
-  secret answers open secret roads; one daily run, a redemption if you're caught, yesterday's run and endless. It ends on
-  "Play today's run". Tap or Space advances, Escape or "Skip" ends it. Reduced motion: still frames with fades. Without
-  WebGL it plays over the fallback scene.
-- Marks the tutorial as seen, so the practice question on play.html is not forced afterwards (still reachable from
-  "Practise first" and How to play, which also gets a "Watch the tour again" button).
+Replaced by the opening in Update 11.
 
 ## Update 7: More roads and six game modes (2026-12-27)
 
@@ -392,3 +382,16 @@ are the only things laid over it.
 - "Support the game" is a donation link. It only shows once `TIP_URL` is set.
 - The home page opens in two halves: today's game, and the newest mode with a countdown to the next.
 - No buy button on the losing screen, and no countdown on anything that costs money.
+
+## Update 11: words on the road, an opening and a colour for each part (2026-12-28)
+
+- Every game, the daily one included, is now played on the 3D road (`js/drive/daily.js`). The old city is gone. What you
+  type is painted across the road as you type it, and the result is a full-width sign.
+- `js/drive/intro.js` is the opening: five shots, about 17 seconds, no captions, always with a Skip button. It plays once
+  for someone new, and again from How to play (`/?intro=1`). Practice then teaches the rules by playing. With reduced
+  motion it's still pictures, and only plays if asked for.
+- `js/drive/home.js` is the road behind the home page. Each section has its own camera and sky.
+- Colours come from road signs. Each mode has a `sign` and `ink` colour in `js/game/modes.js`; pages and sections set
+  `--th` (sign), `--th-ink` (lettering) and `--ground` (the dark shade behind). `.roadsign` is the big heading and
+  `.btn--sign` its button. Green and red are kept for safe and top 3 answers, so no section uses them as a theme.
+- Paid things are marked only by a small pink heart or padlock in a corner.

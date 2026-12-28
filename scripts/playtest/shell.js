@@ -32,7 +32,7 @@ async function serve({ path, method, body }) {
 }
 
 let frame;
-// The first-visit tour and practice play once, for the free player. Switching to the supporter skips them.
+// The opening and practice play once, for the free player. Switching to the supporter skips them.
 const storeOf = () => (settings.stores[settings.who] ||= settings.who === 'supporter' ? { 'detour:tour': 'skipped', 'detour:v1': '{"tutorialSeen":true}' } : {});
 function open(path) {
   const [file, rest = ''] = path.replace(/^\.?\//, '').split(/(?=[?#])(.*)/s);

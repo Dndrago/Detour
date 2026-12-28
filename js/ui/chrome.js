@@ -39,7 +39,7 @@ export function applySettings(settings) {
  * mountChrome({ store, districts, home: bool })
  * Returns { refresh(), openHowTo() }.
  */
-export function mountChrome({ store, districts = [], homeHref = './', runNumber, onTour = null } = {}) {
+export function mountChrome({ store, districts = [], homeHref = './', runNumber, onIntro = null } = {}) {
   applySettings(safeCall(() => store.getSettings(), {}));
   unlockOnFirstGesture();
   // A chunky press sound on every button (the answer button has its own thunk).
@@ -75,7 +75,7 @@ export function mountChrome({ store, districts = [], homeHref = './', runNumber,
       <li><span class="rule-ico" aria-hidden="true">${icons.loop}</span><span><strong>Extra try.</strong> If you lose, you can try the same questions again. It won't change your score.</span></li>
     </ul>
     <p style="margin-top:20px;color:var(--white-soft);font-size:var(--t-sm)">10 questions a day, the same for everyone.</p>
-    <a class="btn btn--quiet howto-tour" href="/?tour=1" data-tour-again><span>Watch the tour again</span></a>`);
+    <a class="btn btn--quiet howto-intro" href="/?intro=1" data-intro-again><span>Watch the intro</span></a>`);
 
   const settings = dialog('settings', `
     <div class="sheet__head"><h2 id="settings-title">Settings</h2>${closeBtn}</div>
@@ -105,12 +105,12 @@ export function mountChrome({ store, districts = [], homeHref = './', runNumber,
 
   const dialogs = { howto, settings, streak };
 
-  // On the home page the tour plays in place; elsewhere the link opens it on the home page.
-  howto.querySelector('[data-tour-again]').addEventListener('click', (e) => {
-    if (!onTour) return;
+  // On the home page the opening plays in place; elsewhere the link opens it on the home page.
+  howto.querySelector('[data-intro-again]').addEventListener('click', (e) => {
+    if (!onIntro) return;
     e.preventDefault();
     howto.close();
-    onTour();
+    onIntro();
   });
 
   // "Your collection": the map, cars and badges. Any [data-city] button opens it (optionally at a tab).

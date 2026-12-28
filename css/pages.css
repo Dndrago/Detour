@@ -2,16 +2,17 @@
 .page main { min-height: 100svh; display: flex; flex-direction: column; }
 .page .legal { margin-top: auto; padding-top: var(--s-8); }
 .wrap { grid-template-columns: minmax(0, 1fr); width: min(980px, 100%); margin: 0 auto; padding: var(--s-7) var(--gutter) 0; display: grid; gap: var(--s-7); }
+body.page { background: rgb(var(--ground)); }
 .soft { color: var(--white-soft); font-size: var(--t-sm); }
 .page h2 { font-size: var(--t-xl); }
 .page h2:focus { outline: none; }
-.card { padding: var(--s-6); border-radius: 16px; background: var(--night-deep); box-shadow: inset 0 0 0 1px var(--line); display: grid; gap: var(--s-4); align-content: start; justify-items: start; }
+.card { padding: var(--s-6); border-radius: 16px; background: rgba(8, 9, 22, 0.42); display: grid; gap: var(--s-4); align-content: start; justify-items: start; }
 
 .supporter-hero { position: relative; min-height: clamp(320px, 52svh, 520px); display: grid; align-items: end; overflow: hidden; }
 .supporter-hero__art { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 58% 40%; }
-.supporter-hero::after { content: ""; position: absolute; inset: 0; background: linear-gradient(to top, var(--night) 2%, rgba(35, 42, 86, 0.82) 26%, rgba(35, 42, 86, 0.1) 62%, transparent 80%); }
+.supporter-hero::after { content: ""; position: absolute; inset: 0; background: linear-gradient(to top, rgb(var(--ground)) 2%, rgba(var(--ground), 0.82) 26%, rgba(var(--ground), 0.1) 62%, transparent 80%); }
 .supporter-hero__copy { position: relative; z-index: 1; width: min(980px, 100%); margin: 0 auto; padding: 0 var(--gutter) var(--s-4); }
-.supporter-hero h1 { font-size: var(--t-3xl); letter-spacing: var(--track-display); }
+.supporter-hero h1 { font-size: clamp(2.3rem, 1.5rem + 4vw, 4.4rem); }
 .supporter-hero p { margin-top: var(--s-3); font-size: var(--t-lg); line-height: 1.35; }
 
 .supporter-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s-7); }
@@ -48,6 +49,7 @@
 
 .words { width: min(720px, 100%); margin: 0 auto; padding: calc(var(--topbar-h) + var(--s-8)) var(--gutter) 0; }
 .words h1 { font-size: var(--t-2xl); }
+.words .card > h2 { background: none; color: inherit; box-shadow: none; padding: 0; }
 .words h2 { font-size: var(--t-lg); margin-top: var(--s-7); }
 .words p, .words ul { margin-top: var(--s-3); }
 .words ul { list-style: disc; padding-left: 1.2em; }

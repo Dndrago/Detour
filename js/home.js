@@ -3,12 +3,12 @@
 import { LAUNCH_DATE } from './data/catalog.js';
 import { runNumberOn, msUntilNextRun } from './game/daily.js';
 import { SUPPORTER_MODE, accessTo, newestFor, nextFree } from './game/releases.js';
-import { modeById } from './game/modes.js';
+import { modeById, DAILY_SIGN } from './game/modes.js';
 import { getState } from './net.js';
 import { DISTRICTS } from './game/districts.js';
 import { createStore } from './game/storage.js';
 import { mountChrome, safeCall, playedRuns } from './ui/chrome.js';
-import { loadWorld } from './ui/fallback.js';
+import { loadRoad } from './ui/drive.js';
 import { prefersReducedMotion, wait } from './ui/motion.js';
 import { startCountdown, formatHMS } from './ui/countdown.js';
 import { sceneHTML, playScene } from './ui/scenes.js';
@@ -18,13 +18,13 @@ import { carColor } from './ui/city.js';
 import { roadIcons } from './ui/icons.js';
 import { setupAds } from './ui/ads.js';
 import { mountLegal } from './ui/legal.js';
-import { isBrandNew, playTour, markTourAsked } from './ui/tour.js';
+import { isBrandNew, markIntroSeen, showIntro } from './ui/intro.js';
 
 const reducedMotion = prefersReducedMotion();
 const store = safeCall(() => createStore(), null) || memoryStore();
 const runNumber = runNumberOn(new Date(), LAUNCH_DATE);
 
-const chrome = mountChrome({ store, districts: DISTRICTS, runNumber, onTour: () => startTour() });
+const chrome = mountChrome({ store, districts: DISTRICTS, runNumber, onIntro: () => playOpening() });
 
 /* ---------- The two halves: today's game, and the newest mode ---------- */
 const streak = safeCall(() => store.streak(runNumber), 0) || 0;
@@ -75,11 +75,13 @@ function showNewest(today, supporter) {
     : next ? `Next: <strong>${modeById(next.id).name}</strong>, free in ${untilHTML}` : '';
   const box = document.getElementById('newest');
   box.style.setProperty('--neon', m.neon);
+  box.style.setProperty('--th', m.sign);
+  box.style.setProperty('--th-ink', m.ink);
   box.innerHTML = `${sceneHTML(m.id)}
     <div class="newest__copy">
       <h2 class="newest__name">${m.name}</h2>
       <p class="newest__rule">${m.rule}</p>
-      <a class="btn btn--quiet btn--block" href="${m.href}"><span>Play ${m.name}</span></a>
+      <a class="btn btn--sign btn--block" href="${m.href}"><span>Play ${m.name}</span></a>
       ${when ? `<p class="newest__when">${when}</p>` : ''}
       <p class="newest__more">${taster ? `<a class="link-btn" href="${taster.href}">Try ${taster.name}</a>` : ''}<a class="link-btn" href="/roads">More game modes</a></p>
     </div>`;
@@ -103,10 +105,10 @@ document.getElementById('route-line').innerHTML = districtLineHTML(DISTRICTS);
 /* ---------- The Pass: how people do, and today's leaderboard ---------- */
 mountScores({ compare: document.getElementById('compare'), board: document.getElementById('board'), districts: DISTRICTS });
 
-/* ---------- The 3D city ---------- */
+/* ---------- The road behind the page ---------- */
 const canvas = document.getElementById('world');
 let world = null;
-let touring = false; // the tour drives the camera while it plays
+let playing = false; // the opening has the camera while it plays
 const stops = [...document.querySelectorAll('[data-stop]')];
 const tunnels = document.querySelector('.stop--tunnels');
 let anchors = [];
@@ -143,7 +145,7 @@ function onScroll() {
     ticking = false;
     const y = scrollY;
     const p = progressFor(y);
-    if (world && !touring) world.setScroll(p);
+    if (world && !playing) world.setScroll(p);
     document.body.classList.toggle('is-past-hero', y > innerHeight * 0.55);
     // Tunnels: the second line arrives as you sink in.
     const r = tunnels.getBoundingClientRect();
@@ -180,11 +182,29 @@ function touch(e) {
   world.setPointer(nx, ny);
 }
 
-const worldReady = loadWorld(canvas, { mode: 'home', reducedMotion }).then((w) => {
+/** The free part of the screen at the top of the page: above the words on a phone, left of the mode on a computer. */
+function frameRoad() {
+  if (!world || !world.stage || playing) return;
+  const past = scrollY > innerHeight * 0.5;
+  const newest = document.getElementById('newest').getBoundingClientRect();
+  const wide = innerWidth >= 1000;
+  if (past) world.stage.setFrame(0, 0, 500);
+  else if (wide) world.stage.setFrame(40, innerHeight * 0.4, 500, Math.max(0, innerWidth - newest.left));
+  else {
+    const y = (sel) => document.querySelector(sel).getBoundingClientRect();
+    world.stage.setFrame(Math.max(0, y('.today__mark').bottom + scrollY), Math.max(0, innerHeight - y('.today__pitch').top - scrollY) + 40, 500);
+  }
+}
+let wasPast = null;
+addEventListener('scroll', () => { const past = scrollY > innerHeight * 0.5; if (past !== wasPast) { wasPast = past; frameRoad(); } }, { passive: true });
+addEventListener('resize', frameRoad);
+
+const worldReady = loadRoad(canvas, { reduced: reducedMotion, store, sign: DAILY_SIGN }).then((w) => {
   world = w;
   document.body.classList.toggle('is-fallback', !!w.isFallback);
   measure();
   world.setScroll(progressFor(scrollY));
+  frameRoad();
   return w;
 });
 
@@ -196,29 +216,33 @@ function applyCar(id) {
 applyCar();
 addEventListener('detour:car', (e) => applyCar(e.detail));
 
-/* ---------- First-visit tour ---------- */
-// Starts by itself the first time someone opens the game in this browser (Skip is always on screen).
-async function startTour({ skipHref = null, playHref } = {}) {
-  if (touring) return;
-  touring = true;
-  markTourAsked('watched');
+/* ---------- The opening ---------- */
+// Plays by itself the first time someone opens the game in this browser. Skip is always on screen.
+async function playOpening({ next = null } = {}) {
+  if (playing) return;
+  playing = true;
+  markIntroSeen();
   scrollTo(0, 0);
-  await worldReady;
-  await playTour({ world, skipHref, playHref });
-  touring = false;
-  scrollTo(0, 0);
-  if (world) { safeCall(() => world.reset()); world.setScroll(progressFor(scrollY)); }
+  const w = await worldReady;
+  if (w.stage) await showIntro(w.stage);
+  playing = false;
+  if (next) { location.href = next; return; }
+  document.body.classList.remove('is-waiting');
+  w.start?.();
+  world.setScroll(progressFor(scrollY));
+  frameRoad();
 }
-const tourParams = new URLSearchParams(location.search);
-if (tourParams.get('tour') === '1') {
-  const fromPlay = tourParams.get('from') === 'play';
+const introParams = new URLSearchParams(location.search);
+if (introParams.get('intro') === '1') {
+  const fromPlay = introParams.get('from') === 'play';
   history.replaceState(null, '', location.pathname);
   const to = new URLSearchParams();
-  for (const k of ['mode', 'run', 'kind']) if (tourParams.has(k)) to.set(k, tourParams.get(k));
-  const playHref = `./play.html${to.size ? `?${to}` : ''}`;
-  startTour({ skipHref: fromPlay ? playHref : null, playHref });
-} else if (isBrandNew()) {
-  setTimeout(() => startTour(), reducedMotion ? 200 : 700);
+  for (const k of ['mode', 'run', 'kind']) if (introParams.has(k)) to.set(k, introParams.get(k));
+  document.body.classList.add('is-waiting');
+  playOpening({ next: fromPlay ? `./play.html${to.size ? `?${to}` : ''}` : null });
+} else if (isBrandNew() && !reducedMotion) {
+  document.body.classList.add('is-waiting');
+  playOpening();
 }
 
 /* ---------- The rule, shown on the billboard ---------- */

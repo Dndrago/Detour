@@ -1,6 +1,7 @@
 // Lying Sat Nav, from the driver's seat. The thing on your dashboard has eyes, a line on the road, and one lie in it.
 import { LANES } from './stage.js';
 import { makeTraffic } from './traffic.js';
+import { HUD } from './mirror.js';
 import { makeCockpit } from './cockpit.js';
 import { Kit } from './models.js';
 import { signMaterial } from './shade.js';
@@ -95,7 +96,7 @@ export function createSatnav(S, { sound, scares }) {
     road,
     /** The start screen: three answers, and the third one is the lie. */
     idle() { start(); waiting = true; seat.enter(); Object.assign(seat.seat, lookHome); car.speed = car.want = 24; S.cycle([[2, () => say('Say olives.')], [2, () => say('Say ham.')], [2, () => say('Say pepperoni.')], [2.2, () => say('I lied.', 'lie')]]); },
-    begin() { start(); waiting = false; seat.enter(); Object.assign(seat.seat, lookHome); car.speed = car.want = 25; },
+    begin() { start(); waiting = false; seat.enter(); S.word.shape({ ...HUD, hint: '' }); Object.assign(seat.seat, lookHome); car.speed = car.want = 25; },
     question(prompt, line1, says) {
       if (!seat.on) seat.enter(); Object.assign(seat.seat, lookHome); asking = true; word = says; route = null; lineMat.uniforms.uTone.value.set(BLUE); lineMat.uniforms.uOn.value = 1; say(line1, 'calm', { button: true }); face.look = 0; face.blink = face.t; road.askOnSign(prompt);
       if (!S.reduced) S.tween(260, (q) => { bump = 0.06 * Math.sin(Math.PI * q); });
