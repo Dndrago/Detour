@@ -128,3 +128,4 @@
 @media (forced-colors: active) { .flap, .r-stop { border: 1px solid CanvasText; } }
 /* Orange and amber sit close together, so a lost question is crossed out as well. */
 .cb .r-stop--bad { text-decoration: line-through; text-decoration-thickness: 3px; }
+.r-best-badge { display: inline-block; margin-left: 6px; padding: 2px 8px 1px; border-radius: 6px; background: var(--amber); color: var(--amber-ink); font-family: var(--font-display); font-weight: 800; font-size: var(--t-xs); }

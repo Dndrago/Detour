@@ -1036,7 +1036,9 @@ async function finishRun(view) {
 /** After a player's first run, offer them a plate name once. They can skip and pick one later. */
 function askForPlateName() {
   if (safeCall(() => store.usernameAsked(), true) || safeCall(() => store.getUsername(), null)) return;
-  setTimeout(() => { if (!screens.results.hidden && !document.querySelector('dialog[open]')) editPlate({ first: true }); }, reducedMotion ? 1500 : 4000);
+  // Only on the page with the number plate, and once they've scrolled to it, so the box never covers the score or the answers.
+  const plate = el.results.querySelector('.r-plate');
+  if (plate) whenSeen(plate, () => setTimeout(() => { if (!screens.results.hidden && !document.querySelector('dialog[open]')) editPlate({ first: true }); }, 500), 0.9);
 }
 
 /** Daily and redemption both land on today's daily results; the other runs have their own. */
