@@ -1,12 +1,15 @@
-/* Detour design tokens. Amber is you, red is the crowd, green is safe. */
+/* Design tokens: a dark city, the logo's orange on buttons and the yellow of its road for you and the timer.
+   Red is the crowd, green is safe. */
 :root {
   /* Colour roles */
-  --night: #232A56;          /* page base */
-  --night-deep: #171C3D;     /* lower sky, dialogs */
-  --night-raise: #2C3466;    /* raised surface on the sky */
+  --night: #0E1024;          /* page base */
+  --night-deep: #12142B;     /* lower sky, dialogs */
+  --night-raise: #23264A;    /* raised surface on the sky */
   --asphalt: #191B24;        /* roads and the answer box only */
-  --amber: #F5B83D;          /* you, primary actions */
-  --amber-ink: #1D1607;      /* text on amber */
+  --orange: #FF7A1A;         /* buttons, from the logo */
+  --orange-ink: #1E2024;     /* text on orange */
+  --amber: #FFD21F;          /* you, stars, the timer */
+  --amber-ink: #1E2024;      /* text on amber */
   --red: #E5323F;            /* top three, gridlock */
   --green: #1E6B47;          /* safe signs, white text */
   --warn: #F2C94C;           /* dead-end sign border */
@@ -18,8 +21,13 @@
   --line: rgba(238, 240, 246, 0.16);
   --line-strong: rgba(238, 240, 246, 0.32);
 
+  /* The page's or section's soft colour. Only ever small: a heading, a mark. */
+  --th: #FFC48F;
+  --ground: 25, 27, 56;     /* the dark glass that words sit on */
+  --heart: #FF7FB2;          /* supporters: only ever a small corner */
+
   /* Type */
-  --font-display: "Overpass", "Arial Narrow", system-ui, sans-serif;
+  --font-display: "Rubik", system-ui, sans-serif;  /* the logo's letters */
   --font-text: "Figtree", system-ui, -apple-system, "Segoe UI", sans-serif;
   --t-xs: 0.8125rem;   /* 13 */
   --t-sm: 0.9375rem;   /* 15 */
@@ -38,8 +46,9 @@
   --measure: 62ch;
 
   /* Shape and depth */
-  --radius-sign: 10px;
-  --radius-s: 6px;
+  --radius-sign: 18px;
+  --radius-panel: 28px;
+  --radius-s: 12px;
   --e1: 0 1px 2px rgba(8, 10, 30, 0.35), 0 4px 10px rgba(8, 10, 30, 0.25);
   --e2: 0 2px 4px rgba(8, 10, 30, 0.35), 0 12px 28px rgba(8, 10, 30, 0.35);
   --e3: 0 6px 12px rgba(8, 10, 30, 0.4), 0 28px 60px rgba(8, 10, 30, 0.45);
@@ -66,4 +75,5 @@
 :root.cb {
   --red: #F07A1A;
   --green: #1F5FA8;
+  --orange: #FFD21F;       /* orange means a top 3 answer here, so buttons go yellow */
 }
