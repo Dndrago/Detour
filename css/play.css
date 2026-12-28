@@ -552,3 +552,8 @@
 .escape--space .escape__copy { color: var(--white); }
 .escape--space .escape__copy * { color: inherit; }
 .escape--space .btn span { color: var(--amber-ink); }
+
+/* The quick question after today's game */
+.r-thought__row { display: flex; gap: var(--s-3); margin-top: var(--s-4); align-items: stretch; }
+.r-thought__row .name-sheet__input { flex: 1; min-width: 0; margin: 0; }
+.r-thought:focus { outline: none; }

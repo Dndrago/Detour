@@ -7,6 +7,8 @@ import { secretOdds, formatOdds } from '../js/game/odds.js';
 import { ApiError, randomHex, log } from './http.js';
 import { GAMES } from './modes.js';
 import { accessTo, inDays } from '../js/game/releases.js';
+import { learnedFor } from './learned.js';
+import { scoreOf, realOdds, addRealOdds } from './scores.js';
 import { runNumberFor, dailyIds, pastRuns, spoilsDaily, endlessIds, rushQuestion, questionsFor, beyondIds, beyondOut } from './content.js';
 
 export const FREE_REDEMPTIONS = 1;
@@ -41,14 +43,15 @@ async function ownRun(db, device, id) {
   return row;
 }
 
-function questionsOf(row) {
-  const list = questionsFor(JSON.parse(row.question_ids));
+/** `learned`: the question on screen with players' own answers added, when there's an answer to judge. */
+function questionsOf(row, learned) {
+  const list = questionsFor(JSON.parse(row.question_ids)).map((q) => (q.id === learned?.id ? learned : q));
   return row.variant === 'rush' ? list.map(rushQuestion) : list;
 }
 
 /** Rebuilds the game's own state machine from a saved row. */
-function revive(row, { blocked = {}, now } = {}) {
-  const questions = questionsOf(row);
+function revive(row, { blocked = {}, now, learned } = {}) {
+  const questions = questionsOf(row, learned);
   const run = createRun({
     questions, blocked, now: () => now, mode: engineMode(row.mode), timeLimit: timersFor(row.mode, row.variant),
     resume: { state: JSON.parse(row.state), questionStartedAt: row.asked_at === null ? now : row.asked_at + (row.pause_used ? PAUSE_MS : 0) },
@@ -56,21 +59,25 @@ function revive(row, { blocked = {}, now } = {}) {
   return { run, questions };
 }
 
+/** The question on screen, with the answers players had added by the time it was asked. */
+const learnedNow = (db, row, before) => learnedFor(db, questionsFor([JSON.parse(row.question_ids)[JSON.parse(row.state).index]])[0], before);
+
 /** Writes a run back only if nobody else changed it first (a double tap, or two tabs). */
 async function save(db, row, patch) {
   const next = { ...row, ...patch };
   const res = await db.prepare(
-    `UPDATE runs SET state = ?, status = ?, asked_at = ?, pause_used = ?, revealed = ?, ended_at = ?, extra = ?, version = version + 1
+    `UPDATE runs SET state = ?, status = ?, asked_at = ?, pause_used = ?, revealed = ?, ended_at = ?, extra = ?, score = ?, version = version + 1
      WHERE id = ? AND version = ?`,
-  ).bind(next.state, next.status, next.asked_at, next.pause_used, next.revealed, next.ended_at, next.extra, row.id, row.version).run();
-  if (res.meta.changes !== 1) throw new ApiError(409, 'run_moved_on', 'That game moved on in another tab.');
+  ).bind(next.state, next.status, next.asked_at, next.pause_used, next.revealed, next.ended_at, next.extra, next.score ?? null, row.id, row.version).run();
+  // More than one is fine: D1 also counts the row a trigger writes when a daily run ends.
+  if (!res.meta.changes) throw new ApiError(409, 'run_moved_on', 'That game moved on in another tab.');
   return { ...next, version: row.version + 1 };
 }
 
 function finishedPatch(run, now) {
   const s = run.state;
   const ended = s.status !== 'playing';
-  return { state: JSON.stringify(s), status: s.status, asked_at: null, pause_used: 0, ended_at: ended ? now : null };
+  return { state: JSON.stringify(s), status: s.status, asked_at: null, pause_used: 0, ended_at: ended ? now : null, score: scoreOf(run) };
 }
 
 const extraOf = (row) => JSON.parse(row.extra);
@@ -147,7 +154,7 @@ async function mustHide(db, row, supporter) {
 
 async function present(db, row, supporter, now) {
   const { run, questions } = revive(row, { now });
-  return view(row, run, questions, { hide: await mustHide(db, row, supporter) });
+  return addRealOdds(db, view(row, run, questions, { hide: await mustHide(db, row, supporter) }));
 }
 
 /* ---------- Commands ---------- */
@@ -286,7 +293,8 @@ function revealFor(q, res) {
   return { top, rank, rows: rank ? names.slice(0, Math.max(rank + 1, 8)) : top };
 }
 
-export async function answer(db, device, id, body, now) {
+/** `onNew({ questionId, input })` hears about a word that's on no list, so it can be checked for next time. */
+export async function answer(db, device, id, body, now, { onNew = () => {} } = {}) {
   let row = await ownRun(db, device, id);
   const supporter = await isSupporter(db, device);
   const input = body.input;
@@ -298,8 +306,13 @@ export async function answer(db, device, id, body, now) {
     return { result: 'late', run: await present(db, row, supporter, now) };
   }
 
-  const { run, questions } = revive(row, { blocked: await blockedFor(db, row), now });
+  const { run, questions } = revive(row, { blocked: await blockedFor(db, row), now, learned: await learnedNow(db, row, row.asked_at) });
   const q = run.current();
+  if (body.none === true) {
+    // "Did you mean…?" No, they meant what they typed. Nothing is lost, but it may be a word we're missing.
+    if (matchAnswer(input, q).result === 'unclear') onNew({ questionId: q.id, input });
+    return { result: 'noted' };
+  }
   const game = GAMES[row.mode];
   const extra = extraOf(row);
   if (game?.judge) {
@@ -339,16 +352,18 @@ export async function answer(db, device, id, body, now) {
   if (res.result === 'blocked') return { result: 'blocked', answer: res.answer };
   if (res.result === 'deadend') {
     await save(db, row, { state: JSON.stringify(run.state), ...(game?.crash ? { extra: JSON.stringify({ ...extra, ...game.crash(extra) }) } : {}) });
+    onNew({ questionId: q.id, input });
     return { result: 'deadend' };
   }
 
   if (game?.after) row = { ...row, extra: JSON.stringify({ ...extra, ...game.after({ res, extra, index: run.state.index, spent: now - row.asked_at - (row.pause_used ? PAUSE_MS : 0) }) }) };
   row = await save(db, row, finishedPatch(run, now));
   logEnd(row, run);
-  const odds = res.road === 'secret' ? formatOdds(secretOdds(q, res.answer)) : null;
+  const real = res.road === 'secret' ? await realOdds(db, q.id, res.answer) : null;
+  const odds = res.road === 'secret' ? formatOdds(real?.odds ?? secretOdds(q, res.answer)) : null;
   return {
-    result: res.result, answer: res.answer, rank: res.rank, road: res.road, odds,
-    reveal: revealFor(q, res), run: view(row, run, questions, { hide: await mustHide(db, row, supporter) }),
+    result: res.result, answer: res.answer, rank: res.rank, road: res.road, odds, oddsReal: !!real,
+    reveal: revealFor(q, res), run: await addRealOdds(db, view(row, run, questions, { hide: await mustHide(db, row, supporter) })),
   };
 }
 
@@ -379,7 +394,7 @@ export async function setTrap(db, device, id, body, now) {
   const extra = extraOf(row);
   if (row.status !== 'playing' || !GAMES[row.mode]?.needsTrap || extra.trap || row.asked_at !== null || body.index !== JSON.parse(row.state).index) throw new ApiError(409, 'run_moved_on', 'That game moved on in another tab.');
   if (typeof body.input !== 'string' || body.input.length > 80) throw new ApiError(400, 'bad_request', 'That word is too long.');
-  const { run, questions } = revive(row, { now });
+  const { run, questions } = revive(row, { now, learned: await learnedNow(db, row, now) });
   const m = body.as === undefined ? matchAnswer(body.input, run.current()) : null;
   let word = m?.result === 'safe' ? m.answer : null;
   if (!m) word = (matchAnswer(body.input, run.current()).candidates || []).find((c) => c.answer === body.as && !c.banned)?.answer ?? null;
@@ -439,7 +454,7 @@ export async function tidy(db, now) {
   const DAY = 24 * 60 * 60 * 1000;
   const res = await db.batch([
     db.prepare("DELETE FROM runs WHERE mode NOT IN ('daily', 'redemption', 'past', 'beyond') AND created_at < ?").bind(now - 7 * DAY),
-    db.prepare('DELETE FROM runs WHERE created_at < ?').bind(now - 395 * DAY),
+    db.prepare('DELETE FROM runs WHERE created_at < ?').bind(now - 30 * DAY),
     db.prepare("DELETE FROM purchases WHERE status = 'pending' AND created_at < ?").bind(now - 7 * DAY),
   ]);
   log('tidied', { endless: res[0].meta.changes, runs: res[1].meta.changes, checkouts: res[2].meta.changes });

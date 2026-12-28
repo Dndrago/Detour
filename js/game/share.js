@@ -21,9 +21,9 @@ function roadEmoji(summary) {
 const starCount = (summary) => (Number(summary?.stars) || 0) + (Number(summary?.goldStars) || 0);
 
 /**
- * Daily:   'Swerved #3\n🟧🟩⭐🟥\n3 out of 10 · 3★ · Beat 72% of players[ · Streak N]'
- * Endless: 'Swerved Endless\n🟧🟩…(max 20)+N🟥\n14 in a row · 3★'
- * Redemption: 'Swerved #3 redemption\n…\n3 out of 10 · 3★'; yesterday: 'Swerved #2, played a day late\n…'.
+ * Daily:   'Swerve #3\n🟧🟩⭐🟥\n3 out of 10 · 3★ · Beat 72% of players[ · Streak N]'
+ * Endless: 'Swerve Endless\n🟧🟩…(max 20)+N🟥\n14 in a row · 3★'
+ * Redemption: 'Swerve #3 redemption\n…\n3 out of 10 · 3★'; yesterday: 'Swerve #2, played a day late\n…'.
  * `percentile` overrides the estimate (pass the same number the results screen shows).
  */
 export function shareText({ runNumber, summary, streak, percentile } = {}) {

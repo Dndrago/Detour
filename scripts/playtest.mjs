@@ -13,7 +13,7 @@ const out = await mkdtemp(join(tmpdir(), 'drive-'));
 await mkdir(join(out, 'server'), { recursive: true });
 for (const d of ['css', 'fonts', 'vendor', 'js']) await cp(join(root, 'dist', d), join(out, d), { recursive: true });
 for (const f of ['questions', 'beyond']) await cp(join(root, `js/data/${f}.js`), join(out, `js/data/${f}.js`));
-for (const f of ['runs', 'modes', 'content', 'http']) await cp(join(root, `server/${f}.js`), join(out, `server/${f}.js`));
+for (const f of ['runs', 'modes', 'content', 'http', 'learned', 'scores']) await cp(join(root, `server/${f}.js`), join(out, `server/${f}.js`));
 await cp(join(root, 'scripts/playtest'), join(out, 'garage'), { recursive: true });
 await writeFile(join(out, 'garage/ready.js'), `export const READY = ${JSON.stringify(ready)};\n`);
 

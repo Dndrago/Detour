@@ -49,6 +49,9 @@ export function isRude(name) {
   return false;
 }
 
+/** Six digits or more could be a phone number or a birthday, so those never go on the leaderboard. */
+export const readsLikeNumber = (name) => (String(name).match(/\d/g) || []).length >= 6;
+
 /**
  * Checks a plate name. Returns { ok: true, name } or { ok: false, reason } with a reason a player can act on.
  */

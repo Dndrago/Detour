@@ -97,7 +97,7 @@ test('Lying Sat Nav: truthful until its one lie, which never shows before the ru
     let lies = 0;
     for (let i = 0; i < 10; i++) {
       const asked = await ask(run.id);
-      assert.ok(!JSON.stringify(asked).includes('lie'), 'nothing hints at the lie');
+      assert.ok(!/"lie/.test(JSON.stringify(asked)), 'nothing hints at the lie'); // a field, not a word like "flies"
       const { qs, extra } = raw(run.id);
       const lie = topOf(qs[i]).includes(asked.question.says);
       if (lie) { lies += 1; assert.ok(i >= LIE_FROM); }

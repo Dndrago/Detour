@@ -15,10 +15,12 @@
     // Replace database_id with the one `npx wrangler d1 create road-game` prints.
     { "binding": "DB", "database_name": "road-game", "database_id": "00000000-0000-0000-0000-000000000000", "migrations_dir": "migrations" }
   ],
-  // Counts requests without storing anyone's address in our database.
+  // Counts requests per internet address, without storing it in our database. A whole school can share one, so playing has a high limit.
   "ratelimits": [
-    { "name": "LIMIT_PLAY", "namespace_id": "1001", "simple": { "limit": 120, "period": 60 } },
-    { "name": "LIMIT_SHOP", "namespace_id": "1002", "simple": { "limit": 10, "period": 60 } }
+    { "name": "LIMIT_PLAY", "namespace_id": "1001", "simple": { "limit": 1500, "period": 60 } },
+    { "name": "LIMIT_SHOP", "namespace_id": "1002", "simple": { "limit": 10, "period": 60 } },
+    { "name": "LIMIT_NAMES", "namespace_id": "1004", "simple": { "limit": 30, "period": 60 } },
+    { "name": "LIMIT_LEARN", "namespace_id": "1003", "simple": { "limit": 15, "period": 60 } }
   ],
   "triggers": { "crons": ["17 3 * * *"] },
   "observability": { "enabled": true },
@@ -27,12 +29,17 @@
     "ADS_MODE": "off",
     "ADSENSE_CLIENT": "",
     "ADSENSE_RESULTS_SLOT": "",
-    // "yes" once Google has approved the site for H5 Games Ads (the break between endless drives).
+    // "yes" once Google has approved the site for H5 Games Ads (the break between games).
     "ADSENSE_GAME_BREAKS": "no",
-    // The full Ko-fi page address. The tips link stays hidden while this is empty.
+    // The full Ko-fi page address. The "Support the game" button stays hidden while this is empty.
     "TIP_URL": "",
     // "yes" once Stripe has approved Managed Payments.
-    "MANAGED_PAYMENTS": "no"
+    "MANAGED_PAYMENTS": "no",
+    // Checks words players crash on, so good ones count next time. Off until ANTHROPIC_API_KEY is set.
+    "AI_MODEL": "claude-haiku-5-5",
+    // The most words checked in any 24 hours. This is the lid on the AI bill.
+    "AI_DAILY_LIMIT": "200"
   }
-  // Secrets, set with `npx wrangler secret put NAME`, never here: STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET.
+  // Secrets, set with `npx wrangler secret put NAME`, never here: STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET,
+  // ANTHROPIC_API_KEY.
 }

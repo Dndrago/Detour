@@ -13,7 +13,7 @@ import { prefersReducedMotion, wait } from './ui/motion.js';
 import { startCountdown, formatHMS } from './ui/countdown.js';
 import { sceneHTML, playScene } from './ui/scenes.js';
 import { districtLineHTML } from './ui/route.js';
-import { compareChartHTML, leaderboardHTML } from './ui/placeholders.js';
+import { mountScores } from './ui/scores.js';
 import { carColor } from './ui/city.js';
 import { roadIcons } from './ui/icons.js';
 import { setupAds } from './ui/ads.js';
@@ -100,9 +100,8 @@ startCountdown(document.getElementById('countdown'), (now) => msUntilNextRun(now
 });
 document.getElementById('route-line').innerHTML = districtLineHTML(DISTRICTS);
 
-/* ---------- The Pass: example compare chart + leaderboard ---------- */
-document.getElementById('compare').innerHTML = compareChartHTML(DISTRICTS);
-document.getElementById('board').innerHTML = leaderboardHTML();
+/* ---------- The Pass: how people do, and today's leaderboard ---------- */
+mountScores({ compare: document.getElementById('compare'), board: document.getElementById('board'), districts: DISTRICTS });
 
 /* ---------- The 3D city ---------- */
 const canvas = document.getElementById('world');
