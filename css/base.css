@@ -379,6 +379,15 @@ body.is-intro { overflow: hidden; }
 .intro.is-title .intro__title { visibility: visible; }
 .intro.is-title .intro__title img { animation: title-in 620ms var(--ease-out) both; }
 @keyframes title-in { from { transform: translateX(-100%); } }
+.intro__line { position: absolute; z-index: 2; left: 0; right: 0; bottom: calc(max(9vh, 44px) + 3vh); margin: 0 auto; max-width: 24ch; padding: 0 var(--gutter); text-align: center; text-wrap: balance; color: #fff; font-family: var(--font-display); font-weight: 700; font-size: clamp(1.45rem, 1rem + 1.7vw, 2.5rem); line-height: 1.2; text-shadow: 0 2px 14px rgba(3, 4, 12, 0.95), 0 0 3px rgba(3, 4, 12, 0.8); }
+.intro__line.is-driver { color: var(--amber); font-size: clamp(2.4rem, 1.4rem + 4vw, 5rem); }
+.intro__title::before { content: ""; position: fixed; inset: 0; z-index: -2; background: #000; visibility: visible; opacity: 0; transition: opacity var(--dark-ms, 0ms) ease-in-out; }
+.intro.is-dark .intro__title::before { opacity: 1; }
+.intro.is-dark .intro__line { bottom: 50%; transform: translateY(50%); max-width: 18ch; font-size: clamp(1.9rem, 1.2rem + 3vw, 3.8rem); }
+.intro__eyes { position: absolute; z-index: 3; left: 50%; bottom: calc(50% + 62px); display: flex; gap: 14px; transform: translateX(-50%); }
+.intro__eyes i { width: 62px; height: 32px; border-radius: 31px 31px 0 0; background: radial-gradient(circle at var(--at, 73%) 100%, #14131f 14.5px, transparent 15.5px), #fffdf6; box-shadow: 0 0 34px rgba(255, 236, 196, 0.35); transform-origin: 50% 100%; animation: blink 4.6s ease-in-out 900ms infinite; }
+@keyframes blink { 0%, 3.5%, 100% { transform: none; } 1.8% { transform: scaleY(0.05); } }
+.intro__start { position: absolute; z-index: 3; left: 50%; top: 50%; transform: translate(-50%, -50%); min-width: 200px; }
 .intro.is-out { opacity: 0; transition: opacity 400ms ease-out; pointer-events: none; }
 /* Until the opening has played, the page behind it stays out of sight. If a script fails, it shows itself. */
 body:is(.is-waiting, .is-intro) :is(main, .topbar) { visibility: hidden; }
