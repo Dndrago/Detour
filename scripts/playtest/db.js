@@ -6,7 +6,7 @@ import { dateKey } from '../js/game/daily.js';
 
 const disk = (mode, work) => new Promise((done) => {
   try {
-    const req = indexedDB.open('road-game-test', 1);
+    const req = indexedDB.open(self.TEST.db || 'road-game-test', 1);
     req.onupgradeneeded = () => req.result.createObjectStore('db');
     req.onerror = () => done(null);
     req.onsuccess = () => {
@@ -17,11 +17,11 @@ const disk = (mode, work) => new Promise((done) => {
 });
 export const wipeDb = () => disk('readwrite', (s) => s.delete('file'));
 
-export async function openDb(supporter) {
+export async function openDb(supporter, { players = true } = {}) {
   const SQL = await initSqlJs();
   const saved = await disk('readonly', (s) => s.get('file'));
   const sql = new SQL.Database(saved || undefined);
-  if (!saved) { for (const m of MIGRATIONS) sql.exec(m); fill(sql, supporter); }
+  if (!saved) { for (const m of MIGRATIONS) sql.exec(m); fill(sql, supporter, players); }
   sql.exec('PRAGMA foreign_keys = ON');
 
   const rows = (text, args) => { const st = sql.prepare(text); try { st.bind(args); const out = []; while (st.step()) out.push(st.getAsObject()); return out; } finally { st.free(); } };
@@ -49,10 +49,11 @@ export async function openDb(supporter) {
 }
 
 /** A supporter who has already paid, and 80 pretend players, so the leaderboard and "You beat X%" have something in them. */
-function fill(sql, supporter) {
+function fill(sql, supporter, players) {
   const now = Date.now(); const today = runNumberFor(dateKey(), now);
   sql.run("INSERT INTO purchases (id, code, status, device_id, amount, currency, created_at, paid_at) VALUES ('test', 'TESTTESTTEST', 'paid', ?, 499, 'gbp', ?, ?)", [supporter, now, now]);
   sql.run("INSERT INTO purchase_devices VALUES ('test', ?, ?)", [supporter, now]);
+  if (!players) return;
   const names = ['pretend_1', 'pretend_2', 'pretend_3', 'pretend_4', 'pretend_5', 'pretend_6'];
   const scores = [920, 830, 720, 610, 530, 420];
   names.forEach((name, i) => {

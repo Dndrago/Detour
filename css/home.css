@@ -55,3 +55,4 @@ main { position: relative; z-index: 1; }
 .supporter-note__acts { grid-column: 2; grid-row: 1 / 3; display: grid; gap: var(--s-2); }
 @media (max-width: 620px) { .supporter-note { grid-template-columns: 1fr; } .supporter-note__acts { grid-column: 1; grid-row: auto; margin-top: var(--s-3); justify-self: start; } }
 @media (max-width: 350px) { .board { overflow-x: auto; } }
+.friends-note { margin-top: var(--s-5); display: grid; gap: var(--s-3); max-width: 46ch; font-size: var(--t-lg); }

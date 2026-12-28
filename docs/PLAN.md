@@ -432,3 +432,7 @@ Approved on 28 December 2026. `js/drive/moments.js`. Every other answer stays qu
 - `js/ui/typing.js`: letters drop in as you type. The logo's eyes sit on the box only in Lying Sat Nav and Set the Trap. They follow the typing and never react to whether an answer is good.
 - `js/ui/road.js`: a finished game draws its road. Closer to the top 3 bends harder, a secret road is white, and a top 3 answer is the red sign at the end. Each weekday has its own soft colour. "Share your road" sends a picture with no answers in it.
 - `/roads` is "Game modes": one card per mode over the road.
+
+## The version for friends
+
+`node scripts/build.mjs && node scripts/playtest.mjs <folder> --friends` makes a version that GitHub Pages can host with no server. Everything is unlocked and nothing is for sale. The server code runs in each player's own browser, so scores stay on that device and there's no leaderboard. The answers are in the page, so it's only for a few friends.
