@@ -356,3 +356,20 @@ are the only things laid over it.
 - "No, I'll try something else" under "Did you mean…?" also puts the word forward, at no cost to the player.
 - The check runs after the reply, so nobody waits. Each word is checked once per question, with a daily limit.
 - `server/learned.js` holds the rules and has the last word; `server/judge.js` only asks the AI for an opinion.
+
+## Update 9: real scores and names on the leaderboard (2026-12-28)
+
+- `migrations/0003` adds daily scores, answer counts, first thoughts and plates. `server/scores.js` reads them,
+  `server/plates.js` guards the names, `js/ui/scores.js` draws them.
+- "You beat X%" and "How you compare" are real once 50 players have finished a day. Odds on rare answers are real once a
+  question has 200 answers. Before that they're estimates and say so.
+- A score is counted by a database trigger in the same step that ends the run, so nobody is counted twice.
+- Answers are added up at night, once a day is over everywhere. Only daily runs count, not redemptions or other modes.
+- The leaderboard shows the ten best of the day among players who added their name. Ranks count everyone.
+- Nobody is on it unless they ask. Under-13s need a parent to tick a box. It's the player's word, not proof of age.
+- Three reports hide a name, and nobody can put it back up for 30 days. No accounts means a private window gives another
+  go at the daily run, so never offer prizes for the leaderboard.
+- First thoughts: during a run people avoid the obvious answer, so the real top three can only come from asking outside it.
+  It asks about questions at least three days away that this player hasn't met.
+- Release dates are not in the database. The pages and the server both need them, so they stay in `js/game/releases.js`.
+- Runs are kept for 30 days, down from 13 months.

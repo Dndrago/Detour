@@ -8,11 +8,17 @@ export function makeDb() {
   const sql = new DatabaseSync(':memory:');
   sql.exec('PRAGMA foreign_keys = ON');
   for (const f of readdirSync(dir).sort()) sql.exec(readFileSync(new URL(f, dir), 'utf8'));
+  const total = () => Number(sql.prepare('SELECT total_changes() AS n').get().n);
   const prepare = (text, args = []) => ({
     bind: (...a) => prepare(text, a),
     first: async () => sql.prepare(text).get(...args) ?? null,
     all: async () => ({ results: sql.prepare(text).all(...args) }),
-    run: async () => ({ meta: { changes: Number(sql.prepare(text).run(...args).changes) } }),
+    // Like D1, `changes` includes rows written by triggers.
+    run: async () => {
+      const before = total();
+      sql.prepare(text).run(...args);
+      return { meta: { changes: total() - before } };
+    },
   });
   return {
     prepare: (t) => prepare(t),

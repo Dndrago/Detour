@@ -43,6 +43,15 @@ export const chooseRoad = (id, body) => call('POST', `runs/${id}/choose`, body);
 /** Set the Trap: the friend's word for this question. */
 export const setTrap = (id, body) => call('POST', `runs/${id}/trap`, body);
 
+/** Today's leaderboard, how scores are spread, and where this player stands. */
+export const getScores = () => call('GET', `scores?date=${dateKey()}`);
+/** `ok`: who agreed to show the name, 'self' or 'parent'. Not needed when changing a name that's already shown. */
+export const showPlate = (plate, ok) => call('POST', 'plates', { plate, ok });
+export const removePlate = () => call('POST', 'plates/remove', {});
+export const reportPlate = (plate) => call('POST', 'plates/report', { plate });
+/** The quick question on the results: the first thing that came to mind. */
+export const sendThought = (id, input) => call('POST', 'thoughts', { date: dateKey(), id, input });
+
 export const getShop = () => call('GET', 'shop');
 /** Never retried on its own: the player decides whether to try a payment again. */
 export const openCheckout = () => once('POST', 'shop/checkout', { confirmed: true });

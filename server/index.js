@@ -2,6 +2,8 @@
 import { ApiError, json, log, readJson, checkOrigin, readDevice, deviceCookie, randomHex } from './http.js';
 import { startRun, askQuestion, answer, timeUp, revealAnswers, chooseRoad, setTrap, stateFor, tidy } from './runs.js';
 import { propose, tidyLearned } from './learned.js';
+import { scoresFor, giveThought, countAnswers } from './scores.js';
+import { showPlate, removePlate, reportPlate, tidyPlates } from './plates.js';
 import { judgeFor } from './judge.js';
 import { checkout, claim, redeem, shopFor, webhook, shopState, tipUrl } from './shop.js';
 
@@ -43,6 +45,7 @@ async function api(request, env, ctx, url, now) {
       const state = await stateFor(db, device, url.searchParams.get('date'), now);
       return json({ ...state, ads: adsFor(env, state.tank), shop: shopState(env), tips: tipUrl(env) });
     }
+    if (pathname === '/api/scores') return json(await scoresFor(db, device, url.searchParams.get('date'), now));
     if (pathname === '/api/shop') return json(await shopFor(env, device));
     throw new ApiError(404, 'not_found', 'Nothing here.');
   }
@@ -53,7 +56,8 @@ async function api(request, env, ctx, url, now) {
 
   checkOrigin(request);
   const shop = pathname.startsWith('/api/shop/');
-  await limit(shop ? env.LIMIT_SHOP : env.LIMIT_PLAY, request);
+  const names = pathname.startsWith('/api/plates');
+  await limit(shop ? env.LIMIT_SHOP : names ? env.LIMIT_NAMES : env.LIMIT_PLAY, request);
   const body = await readJson(request);
   let device = readDevice(request);
   const headers = {};
@@ -71,6 +75,10 @@ async function api(request, env, ctx, url, now) {
     if (verb === 'trap') return json(await setTrap(db, device, id, body, now));
     return json(await revealAnswers(db, device, id, now));
   }
+  if (pathname === '/api/thoughts') return json(await giveThought(db, device, body, now, { onNew: (word) => ctx.waitUntil(learn(request, env, word, now)) }), 200, headers);
+  if (pathname === '/api/plates') return json(await showPlate(db, device, body, now), 200, headers);
+  if (pathname === '/api/plates/remove') return json(await removePlate(db, device), 200, headers);
+  if (pathname === '/api/plates/report') return json(await reportPlate(db, device, body, now), 200, headers);
   if (pathname === '/api/shop/checkout') return json(await checkout(env, device, body, url.origin, now), 200, headers);
   if (pathname === '/api/shop/claim') return json(await claim(env, device, body, now));
   if (pathname === '/api/shop/redeem') return json(await redeem(env, device, body, now), 200, headers);
@@ -99,7 +107,11 @@ export default {
     }
   },
   async scheduled(event, env) {
-    await tidy(env.DB, Date.now());
+    const now = Date.now();
+    // Each job stands alone: one failing mustn't stop the others, above all the deleting we promise players.
+    for (const job of [countAnswers, tidy, tidyPlates]) {
+      try { await job(env.DB, now); } catch (e) { log('nightly_failed', { job: job.name, message: e.message }); }
+    }
     await tidyLearned(env, judgeFor(env), Date.now());
   },
 };
