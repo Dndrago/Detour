@@ -61,7 +61,7 @@ export function mountChrome({ store, districts = [], homeHref = './', runNumber,
   wireBar(bar);
   lightPanels();
 
-  const closeBtn = `<button class="sheet__close" type="button" value="close" aria-label="Close">${icons.close}</button>`;
+  const closeBtn = `<button class="sheet__close" type="button" aria-label="Close">${icons.close}</button>`;
 
   const howto = dialog('howto', `
     <div class="sheet__head"><h2 id="howto-title">How to play</h2>${closeBtn}</div>
@@ -207,8 +207,8 @@ function dialog(id, inner) {
     if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
     else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
   });
-  // Click on the backdrop closes.
-  d.addEventListener('click', (e) => { if (e.target === d) d.close(); });
+  // The X closes it, and so does a click on the backdrop.
+  d.addEventListener('click', (e) => { if (e.target === d || e.target.closest('.sheet__close')) d.close(); });
   document.body.appendChild(d);
   return d;
 }
