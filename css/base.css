@@ -382,7 +382,6 @@ body.is-touring main, body.is-touring .topbar, body.is-touring .fastlane { visib
 .tour[data-scene="gridlock"] .tour__grade { opacity: 1; background: radial-gradient(90% 60% at 50% 55%, rgba(230, 40, 60, 0.28), rgba(60, 0, 10, 0.35) 80%); }
 .tour[data-scene="close"] .tour__grade { opacity: 1; background: linear-gradient(90deg, rgba(245, 184, 61, 0.16), transparent 35%, transparent 65%, rgba(245, 184, 61, 0.16)); }
 .tour[data-scene="secret"] .tour__grade { opacity: 1; background: radial-gradient(70% 50% at 50% 30%, rgba(201, 184, 255, 0.24), transparent 72%); }
-.tour[data-scene="modes"] .tour__grade { opacity: 1; background: linear-gradient(to bottom, rgba(15, 18, 44, 0.45), transparent 60%); }
 .tour[data-scene="dawn"] .tour__grade { opacity: 1; background: linear-gradient(to top, rgba(255, 170, 90, 0.18), transparent 60%); }
 .tour.is-still .tour__grade, .tour.is-still .tour__veil { transition: none; }
 .tour__top {
@@ -435,12 +434,6 @@ body.is-touring main, body.is-touring .topbar, body.is-touring .fastlane { visib
   font-family: var(--font-display); font-weight: 800; font-size: 1.05rem; letter-spacing: -0.01em;
 }
 .tour-secret { --sign-bg: var(--green); box-shadow: inset 0 0 0 2px var(--sign-bg), inset 0 0 0 4px rgba(255, 255, 255, 0.92), 0 0 0 2px var(--secret), 0 0 28px rgba(201, 184, 255, 0.45); }
-.tour-modes { display: grid; gap: 6px; font-size: var(--t-sm); }
-.tour-modes li { display: flex; align-items: center; gap: 10px; }
-.tour-modes__dot { width: 10px; height: 10px; border-radius: 50%; flex: none; margin: 0 3px; box-shadow: inset 0 0 0 2px var(--white-soft); }
-.tour-modes__dot.is-daily { background: var(--amber); box-shadow: 0 0 0 3px rgba(245, 184, 61, 0.25); }
-.tour-modes__ico { width: 16px; height: 16px; flex: none; color: var(--white-soft); }
-.tour-modes__ico svg { width: 16px; height: 16px; }
 .tour.is-out { opacity: 0; transition: opacity 240ms ease-out; }
 @media (min-width: 900px) {
   .tour__stage { padding-bottom: calc(var(--s-10) + var(--safe-bottom)); }

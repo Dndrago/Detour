@@ -1,6 +1,5 @@
 // Spoiler-free share text for a finished run (daily or endless).
 import { SITE } from '../site.js';
-import { districtFor, beyondFor } from './districts.js';
 import { estimatePercentile } from './percentile.js';
 
 const ROAD_EMOJI = Object.freeze({ close: '🟧', side: '🟩', alley: '🟦', secret: '⭐' });
@@ -22,9 +21,9 @@ function roadEmoji(summary) {
 const starCount = (summary) => (Number(summary?.stars) || 0) + (Number(summary?.goldStars) || 0);
 
 /**
- * Daily:   'Detour #3\n🟧🟩⭐🟥\nThe Tunnels · 3★ · Beat 72% of drivers[ · Streak N]'
- * Endless: 'Detour Endless\n🟧🟩…(max 20)+N🟥\n14 safe in a row · 3★'
- * Redemption: 'Detour #3 redemption\n…\nThe Tunnels · 3★'; yesterday: 'Detour #2, played a day late\n…'.
+ * Daily:   'Swerved #3\n🟧🟩⭐🟥\n3 out of 10 · 3★ · Beat 72% of players[ · Streak N]'
+ * Endless: 'Swerved Endless\n🟧🟩…(max 20)+N🟥\n14 in a row · 3★'
+ * Redemption: 'Swerved #3 redemption\n…\n3 out of 10 · 3★'; yesterday: 'Swerved #2, played a day late\n…'.
  * `percentile` overrides the estimate (pass the same number the results screen shows).
  */
 export function shareText({ runNumber, summary, streak, percentile } = {}) {
@@ -36,22 +35,20 @@ export function shareText({ runNumber, summary, streak, percentile } = {}) {
     const extra = emoji.length > ENDLESS_CAP ? `+${emoji.length - ENDLESS_CAP}` : '';
     const line = `${emoji.slice(0, ENDLESS_CAP).join('')}${extra}${ending}`;
     const kind = summary.variant === 'rush' ? 'Rush Hour' : summary.variant === 'calm' ? 'Endless, no timer' : 'Endless';
-    return `${SITE.name} ${kind}\n${line}\n${emoji.length} safe in a row · ${stars}`;
+    return `${SITE.name} ${kind}\n${line}\n${emoji.length} in a row · ${stars}`;
   }
 
   if (summary?.mode === 'beyond') {
-    const area = summary.status === 'escaped' ? 'Reached the last star' : beyondFor(emoji.length).name;
-    return `${SITE.name}: Beyond the City #${runNumber}\n${emoji.join('')}${summary.status === 'escaped' ? '🌠' : ending}\n${area} · ${stars}`;
+    return `${SITE.name}: Beyond the City #${runNumber}\n${emoji.join('')}${summary.status === 'escaped' ? '🌠' : ending}\n${emoji.length} out of 10 · ${stars}`;
   }
 
-  const safe = summary?.safeCount || 0;
-  const place = summary?.status === 'escaped' ? 'Left the city' : (summary?.district?.name || districtFor(safe).name);
+  const score = `${summary?.safeCount || 0} out of 10`;
   const pct = Number.isFinite(percentile) ? percentile : estimatePercentile(summary);
   if (summary?.mode === 'redemption' || summary?.mode === 'yesterday') {
     const title = summary.mode === 'redemption' ? `${SITE.name} #${runNumber} redemption` : `${SITE.name} #${runNumber}, played a day late`;
-    return `${title}\n${emoji.join('')}${ending}\n${place} · ${stars}`;
+    return `${title}\n${emoji.join('')}${ending}\n${score} · ${stars}`;
   }
-  let line = `${place} · ${stars} · Beat ${pct}% of drivers`;
+  let line = `${score} · ${stars} · Beat ${pct}% of players`;
   if (streak > 0) line += ` · Streak ${streak}`;
   return `${SITE.name} #${runNumber}\n${emoji.join('')}${ending}\n${line}`;
 }

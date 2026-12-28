@@ -7,8 +7,8 @@ const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '
 /** The plate itself. `plate` comes from plateFor(). */
 export function plateHTML(plate, { big = false } = {}) {
   const name = plate.name || 'YOUR NAME';
-  const foot = plate.gold ? `Escaped ${esc(plate.date)}` : esc(plate.label);
-  return `<div class="plate plate--${esc(plate.tier)}${big ? ' plate--big' : ''}${plate.name ? '' : ' is-blank'}" role="img" aria-label="Licence plate: ${esc(plate.name || 'no name yet')}, ${foot}">
+  const foot = plate.gold ? `All 10 on ${esc(plate.date)}` : esc(plate.label);
+  return `<div class="plate plate--${esc(plate.tier)}${big ? ' plate--big' : ''}${plate.name ? '' : ' is-blank'}" role="img" aria-label="Number plate: ${esc(plate.name || 'no name yet')}, ${foot}">
     <span class="plate__band" aria-hidden="true"><span class="plate__band-mark">${esc(SITE.mark)}</span></span>
     <span class="plate__body" aria-hidden="true">
       <span class="plate__name">${esc(name)}</span>
@@ -28,14 +28,14 @@ export function openNameSheet(store, { current = '', first = false } = {}) {
     d.className = 'sheet name-sheet';
     d.setAttribute('aria-labelledby', 'name-title');
     d.innerHTML = `<form class="sheet__inner" novalidate>
-      <h2 id="name-title">${first ? 'Pick your plate name' : 'Change your plate name'}</h2>
-      <p class="name-sheet__line">Your name goes on your licence plate. It changes colour the further you get. Leave the city and it turns gold.</p>
-      <label class="name-sheet__label" for="name-input">Plate name</label>
+      <h2 id="name-title">${first ? 'Pick a name' : 'Change your name'}</h2>
+      <p class="name-sheet__line">It goes on your number plate. The plate changes colour as your best score goes up.</p>
+      <label class="name-sheet__label" for="name-input">Name</label>
       <input class="name-sheet__input" id="name-input" type="text" maxlength="${NAME_MAX}" autocomplete="off" autocapitalize="characters" spellcheck="false" inputmode="text" value="${esc(current)}" aria-describedby="name-rules name-msg">
       <p class="name-sheet__rules" id="name-rules">${NAME_MIN} to ${NAME_MAX} characters: letters, numbers or underscores (_). Needs at least one number. Don't use your real name.</p>
       <p class="name-sheet__msg" id="name-msg" aria-live="polite"></p>
       <div class="name-sheet__acts">
-        <button class="btn btn--block" type="submit"><span>Save plate</span></button>
+        <button class="btn btn--block" type="submit"><span>Save</span></button>
         <button class="link-btn" type="button" data-skip>${first ? 'Not now' : 'Cancel'}</button>
       </div>
     </form>`;

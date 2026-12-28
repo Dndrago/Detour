@@ -100,7 +100,7 @@ export async function climb(host, { word, rows = [], finalRank, cut = 3, reduced
   wrap.style.setProperty('--rows', n);
   wrap.style.setProperty('--cut', cut);
   wrap.innerHTML = `<ol class="climb__board">${truth.map((_, k) => `<li class="climb__row${k < cut ? ' is-top' : ''}" data-rank="${k + 1}"><span class="climb__rank num">${k + 1}</span><span class="climb__name">${esc(short(others[k] || '', 16))}</span></li>`).join('')}</ol>
-    <span class="climb__line"><span>${cut === 5 ? 'Top five' : 'Top three'}</span></span>
+    <span class="climb__line"><span>${cut === 5 ? 'Top 5' : 'Top 3'}</span></span>
     <span class="climb__chip"><span class="climb__chip-rank num"></span>${esc(short(word, 14))}</span>`;
   host.prepend(wrap);
   const chip = wrap.querySelector('.climb__chip');

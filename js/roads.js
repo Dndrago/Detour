@@ -1,4 +1,4 @@
-// "More roads": a night road you swipe along, one big sign per way to play.
+// "More game modes": a night road you swipe along, one big sign per way to play.
 import { SITE } from './site.js';
 import { getState } from './net.js';
 import { MODES, modeById, modeState } from './game/modes.js';
@@ -31,9 +31,9 @@ let stopScene = () => {};
 function actionHTML(m, st) {
   if (st === 'soon') return '<p class="nsign__soon">Still being built</p>';
   if (st === 'locked') return `<button class="btn" type="button" data-watch="${m.id}"><span>See how it plays</span></button>`;
-  if (st === 'free') return `<a class="btn" href="${m.href}"><span>Play today's free go</span></a>`;
-  if (!m.href) return `<button class="btn" type="button" data-pick="${m.id}"><span>${m.id === 'beyond' ? 'Pick a drive' : 'Pick a run'}</span></button>`;
-  return `<a class="btn" href="${m.href}"><span>${m.who === 'friend' ? 'Play together' : 'Start driving'}</span></a>`;
+  if (st === 'free') return `<a class="btn" href="${m.href}"><span>Play today's free game</span></a>`;
+  if (!m.href) return `<button class="btn" type="button" data-pick="${m.id}"><span>${m.id === 'beyond' ? 'Pick a set' : 'Pick a game'}</span></button>`;
+  return `<a class="btn" href="${m.href}"><span>${'Play'}</span></a>`;
 }
 
 function signHTML(m) {
@@ -155,7 +155,7 @@ function watch(m) {
     ${sceneHTML(m.id)}
     <p class="watch__say" aria-live="polite"></p>
     <div class="watch__end" hidden>
-      <p>${m.name} is part of ${esc(SITE.paidName)}. It's ${esc(SITE.priceLabel)} once, for every road here.</p>
+      <p>${m.name} is part of ${esc(SITE.paidName)}. ${esc(SITE.priceLabel)} once unlocks every mode.</p>
       <div class="watch__acts"><a class="btn btn--quiet" href="/full-tank"><span>See what's in it</span></a><button class="link-btn" type="button" data-again>Watch again</button></div>
     </div>`);
   d.style.setProperty('--neon', m.neon);
@@ -172,29 +172,29 @@ function watch(m) {
 }
 
 const result = (p) => {
-  if (!p) return 'Not driven yet';
+  if (!p) return 'Not played yet';
   const s = p.summary || p;
   if (s.status === 'playing') return 'Part way through';
-  return s.status === 'escaped' ? 'Left the city' : `${s.safeCount} of 10 safe`;
+  return s.status === 'escaped' ? 'You got all 10' : `${s.safeCount} out of 10`;
 };
 const line = (href, name, note, locked = false) => `<li><a href="${href}"><span>${name}${locked ? `<span class="pick__lock">${LOCK}</span>` : ''}</span><span class="pick__note">${note}</span></a></li>`;
 
-/** Past runs and Beyond the City have more than one drive, so their button opens a list. */
+/** Past games and Beyond the City have more than one set, so their button opens a list. */
 function pick(id) {
   if (id === 'beyond') {
-    sheet('pick', `${head('Beyond the City')}<p class="pick__sub">A new drive every week. Three tries at each.</p><ul class="pick">${state.beyond.map((b) => {
+    sheet('pick', `${head('Beyond the City')}<p class="pick__sub">New questions every week. 3 tries at each set.</p><ul class="pick">${state.beyond.map((b) => {
       const left = b.limit - b.tries;
-      const note = b.escaped ? 'You reached the last star' : b.playing ? 'Part way through' : b.tries ? `Best ${b.best} of 10, ${left || 'no'} ${left === 1 ? 'try' : 'tries'} left` : 'Not driven yet';
-      return line(`/play?mode=beyond&run=${b.run}`, `Drive #${b.run}`, note);
+      const note = b.escaped ? 'You got all 10' : b.playing ? 'Part way through' : b.tries ? `Best: ${b.best} out of 10, ${left || 'no'} ${left === 1 ? 'try' : 'tries'} left` : 'Not played yet';
+      return line(`/play?mode=beyond&run=${b.run}`, `Set #${b.run}`, note);
     }).join('')}</ul>`);
     return;
   }
   const y = state.yesterday;
   const older = state.past.filter((p) => p.run < state.today - 1);
-  sheet('pick', `${head('Past runs')}<p class="pick__sub">None of these change your streak.</p><ul class="pick">
-    ${line('/play?mode=yesterday', y.run === 0 ? 'Warm-up run' : 'Yesterday', result(y.played))}
-    ${state.tank ? older.map((p) => line(`/play?mode=past&run=${p.run}`, `Run #${p.run}`, result(p.played))).join('')
-    : older.length ? line('/full-tank', 'Older runs', `Part of ${esc(SITE.paidName)}`, true) : ''}</ul>`);
+  sheet('pick', `${head('Past games')}<p class="pick__sub">These don't count for your streak.</p><ul class="pick">
+    ${line('/play?mode=yesterday', y.run === 0 ? 'Warm-up' : 'Yesterday', result(y.played))}
+    ${state.tank ? older.map((p) => line(`/play?mode=past&run=${p.run}`, `Game #${p.run}`, result(p.played))).join('')
+    : older.length ? line('/full-tank', 'Older games', `Part of ${esc(SITE.paidName)}`, true) : ''}</ul>`);
 }
 
 /* ---------- Start ---------- */

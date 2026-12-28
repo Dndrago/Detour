@@ -72,8 +72,8 @@ export function makeTraffic(S, { sound, scares = () => false } = {}) {
     await S.until(() => car.z <= turnAt);
     onFate();
     const word = res.answer || '';
-    if (banned) { verdict.face.sign(word, { face: S.cb ? 'badcb' : 'bad', note: `Number ${res.rank}`, lines: 1 }); return smash(at); }
-    verdict.face.sign(word, { face: 'safe', note: { close: 'Close call', alley: 'Back alley', secret: res.odds ? `${res.odds}, est.` : 'Secret road' }[kind] || 'Safe', lines: 1, star: kind === 'close' || kind === 'secret' });
+    if (banned) { verdict.face.sign(word, { face: S.cb ? 'badcb' : 'bad', note: `#${res.rank} answer`, lines: 1 }); return smash(at); }
+    verdict.face.sign(word, { face: 'safe', note: { close: 'Just outside top 3', secret: res.odds ? `${res.odds}, est.` : 'Rare answer' }[kind] || 'Safe', lines: 1, star: kind === 'close' || kind === 'secret' });
     const end = at - rows * 6.1 - 4;
     const through = S.until(() => car.z <= end); whoosh(through);
     if (kind === 'secret') await leap(at, end); else {
@@ -148,7 +148,7 @@ export function makeTraffic(S, { sound, scares = () => false } = {}) {
   async function still(res, kind, onFate) {
     ask.hide(); onFate(); const bad = kind === 'banned';
     S.setJam(car.z - (bad ? 6 : 30), { lanes: bad ? LANES : [LANES[0], LANES[2], LANES[3]] }); car.want = car.speed = 0; car.hazard = bad;
-    verdict.hold = 30; verdict.face.sign(res.answer || '', { face: bad ? (S.cb ? 'badcb' : 'bad') : 'safe', note: bad ? `Number ${res.rank}` : 'Safe', lines: 1 });
+    verdict.hold = 30; verdict.face.sign(res.answer || '', { face: bad ? (S.cb ? 'badcb' : 'bad') : 'safe', note: bad ? `#${res.rank} answer` : 'Safe', lines: 1 });
     await S.wait(1500); if (bad) return; verdict.hide(); S.clearJam();
   }
 

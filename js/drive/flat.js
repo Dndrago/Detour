@@ -33,8 +33,12 @@ export function createFlat(S, { sound, scares }) {
 
   return {
     road,
-    /** The start screen: a perfect car, going nowhere in particular. */
-    idle() { S.reset(); hurt = 0; Object.assign(cam, { back: 6.4, up: 1.75, swing: 0.5, ahead: 5, aimY: 1.1 }); car.speed = car.want = 24; },
+    /** The start screen: letters burst one after another. */
+    idle() { S.reset(); hurt = 0; Object.assign(cam, { back: 6.4, up: 1.75, swing: 0.5, ahead: 5, aimY: 1.1 }); car.speed = car.want = 24; if (S.reduced) return;
+      let at = null; const stand = (l) => () => { car.aim = LANES[1]; at = S.standLetter(l, { x: LANES[1], z: car.z - 60 }).z; };
+      S.cycle([[4, stand('A')], [4, stand('E')], [4, stand('T')]]);
+      S.each.add(() => { if (at !== null && car.z - 2.1 <= at) { at = null; S.burstLetter(car.speed); } });
+    },
     /** n is the question, from 0. Anything already broken stays broken when a run is picked up again. */
     begin(n = 0) {
       S.reset(); S.each.add(grind); hurt = 0;

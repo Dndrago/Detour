@@ -386,6 +386,11 @@ export async function createStage(canvas, { reduced = false, color = '#F5B83D', 
   size(); for (const k of [edges, lamps]) k.instanceMatrix.needsUpdate = true;
 
   /** Back to a clean road and a whole car. */
+  /** Plays [seconds, action] steps round and round until the next reset. With reduced motion, only the first. */
+  function cycle(steps) {
+    let i = 0, left = steps[0][0]; steps[0][1](); if (reduced) return;
+    each.add((dt) => { left -= dt; if (left > 0) return; i = (i + 1) % steps.length; left = steps[i][0]; steps[i][1](); });
+  }
   function reset() {
     for (const t of tweens.splice(0)) t.done(); pace = 1; shake.a = 0; sun = 0; each.clear();
     Object.assign(car, { x: LANES[1], aim: LANES[1], vx: 0, y: 0, speed: 22, want: 22, grip: 3.2, turn: 0, pitch: 0, brake: 0, wobble: 0, tilt: 0, nose: 0, heave: 0, free: true, hazard: false, headlights: 1, flicker: 0, scrape: 0, drop: [0, 0, 0, 0], burst: [false, false, false, false] });
@@ -412,7 +417,7 @@ export async function createStage(canvas, { reduced = false, color = '#F5B83D', 
 
   const stage = {
     cb: colourblind,
-    THREE, U, scene, camera, car, cam, root, shell, wheels, parts: { bumper, pipe, plate, body: heroBody }, ask, verdict, jamCars, each, reduced, small: can.small,
+    THREE, U, scene, camera, car, cam, root, shell, wheels, parts: { bumper, pipe, plate, body: heroBody }, ask, verdict, jamCars, each, cycle, reduced, small: can.small,
     ground, points, glowMat, rear, faceBack, solidMat: plainSolid, eye, aim, HEADC,
     /** Where the bridge stops (z), and the hole in its left edge (from z, to z). */
     cutAt(z = -1e7) { cut.value = z; }, openEdge(a = 1e7, b = 1e7) { gap.value.set(a, b); },

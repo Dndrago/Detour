@@ -2,9 +2,9 @@
 // Change `name` here and rebuild: pages, share text, the shop and Stripe all follow.
 // Everything in this file is public. Secret keys never go here.
 export const SITE = Object.freeze({
-  name: 'Detour',
+  name: 'Swerved',
   /** The single letter on the licence plate's band. */
-  mark: 'D',
+  mark: 'S',
   /** The one-off paid version. */
   paidName: 'Full Tank',
   /** Price in pence, VAT included, and how it is shown. */

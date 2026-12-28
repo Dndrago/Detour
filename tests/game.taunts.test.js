@@ -1,24 +1,12 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { tauntFor, placesFromSafe, shouldScare } from '../js/game/taunts.js';
+import { endReason, shouldScare } from '../js/game/taunts.js';
 
-test('no taunt for a run that left the city', () => {
-  assert.equal(tauntFor({ status: 'escaped' }), null);
-});
-
-test('taunts fill in the answer and are stable for a seed', () => {
-  for (let seed = 0; seed < 6; seed++) {
-    const t = tauntFor({ status: 'gridlocked', rank: 3, answer: 'Mushroom', safeCount: 2 }, seed);
-    assert.ok(t && !t.includes('{answer}'));
-    assert.equal(t, tauntFor({ status: 'gridlocked', rank: 3, answer: 'Mushroom', safeCount: 2 }, seed));
-  }
-  assert.ok(tauntFor({ status: 'outoffuel' }, 1));
-});
-
-test('places from safe', () => {
-  assert.equal(placesFromSafe(3), '#3 answer. One place from safe.');
-  assert.equal(placesFromSafe(2), '#2 answer. Two places from safe.');
-  assert.match(placesFromSafe(1), /#1 answer/);
+test('says in one line why the run ended', () => {
+  assert.equal(endReason({ status: 'escaped' }), null);
+  assert.equal(endReason({ status: 'outoffuel' }), 'You ran out of time.');
+  assert.equal(endReason({ status: 'gridlocked', rank: 3, answer: 'Mushroom' }), 'Mushroom is the third most popular answer.');
+  assert.equal(endReason({ status: 'gridlocked', cut: 5 }), 'You said a top 5 answer.');
 });
 
 test('jumpscares are rare and respect the switch, motion and first runs', () => {

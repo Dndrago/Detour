@@ -5,23 +5,23 @@ import { timersFor, DISTRICTS } from './districts.js';
 /** Cars. Locked cars show as a silhouette only: how to earn one is for friends to swap. */
 export const CARS = [
   { id: 'light', name: 'Gold light', color: '#F5B83D', how: 'Your first car.' },
-  { id: 'daredevil', name: 'Daredevil', color: '#FF5A3D', how: 'Three close calls in one run.' },
-  { id: 'skyrunner', name: 'Skyrunner', color: '#C9B8FF', how: 'Three secret roads in one run.' },
-  { id: 'photofinish', name: 'Photo finish', color: '#4FE0B6', how: 'A safe answer with less than 2 seconds of fuel left.' },
-  { id: 'ghost', name: 'Ghost', color: '#DCE6FF', how: 'Leave the city on a redemption run.' },
-  { id: 'nightbus', name: 'Night bus', color: '#6FA8FF', how: '25 in a row in Endless, with the timer on.' },
-  { id: 'legend', name: 'Legend', color: '#FFE7A3', how: 'Leave the city on a daily run.' },
+  { id: 'daredevil', name: 'Daredevil', color: '#FF5A3D', how: 'Give 3 answers just outside the top 3 in one game.' },
+  { id: 'skyrunner', name: 'Skyrunner', color: '#C9B8FF', how: 'Give 3 rare answers in one game.' },
+  { id: 'photofinish', name: 'Photo finish', color: '#4FE0B6', how: 'Answer with less than 2 seconds left.' },
+  { id: 'ghost', name: 'Ghost', color: '#DCE6FF', how: 'Get all 10 on a redemption.' },
+  { id: 'nightbus', name: 'Night bus', color: '#6FA8FF', how: 'Get 25 in a row in Endless with the timer on.' },
+  { id: 'legend', name: 'Legend', color: '#FFE7A3', how: 'Get all 10 on the daily game.' },
 ];
 
 /** Hall of shame. Funny badges for terrible moments. */
 export const BADGES = [
-  { id: 'mushroom', name: 'The Mushroom', how: 'Gridlocked on question one.' },
-  { id: 'sheep', name: 'Sheep', how: 'Said the #1 answer. Baa.' },
-  { id: 'oneaway', name: 'So close', how: 'Caught by the #3 answer.' },
-  { id: 'exitsight', name: 'Exit in sight', how: 'Caught on question 9 or 10.' },
-  { id: 'empty', name: 'Running on empty', how: 'Ran out of fuel.' },
-  { id: 'crashtest', name: 'Crash test dummy', how: 'Crashed five times on one question.' },
-  { id: 'dejavu', name: 'Déjà vu', how: 'Tried an answer you\'d already used.' },
+  { id: 'mushroom', name: 'The Mushroom', how: 'You said a top 3 answer on question 1.' },
+  { id: 'sheep', name: 'Sheep', how: 'You said the #1 answer.' },
+  { id: 'oneaway', name: 'So close', how: 'You said the #3 answer.' },
+  { id: 'exitsight', name: 'Exit in sight', how: 'You lost on question 9 or 10.' },
+  { id: 'empty', name: 'Running on empty', how: 'You ran out of time.' },
+  { id: 'crashtest', name: 'Crash test dummy', how: "You gave 5 answers to one question that weren't on our list." },
+  { id: 'dejavu', name: 'Déjà vu', how: 'You tried an answer you\'d already used.' },
 ];
 
 const CAUGHT = new Set(['gridlocked', 'outoffuel']);

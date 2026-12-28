@@ -5,7 +5,7 @@ export class NetError extends Error {
   constructor(code, message) { super(message); this.code = code; }
 }
 
-const OFFLINE = "Can't reach the city. Check your connection and try again.";
+const OFFLINE = "Can't connect. Check your internet and try again.";
 
 async function once(method, path, body) {
   let res;

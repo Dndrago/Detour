@@ -55,7 +55,7 @@ const push = (o) => window.adsbygoogle.push(o);
 /* ---------- The space on the results page ---------- */
 
 const questionHTML = (where) => `<p class="ad-ask__q">Can we show an ad ${where}?</p>
-  <p class="ad-ask__why">Ads keep the game free. They're never picked based on you. Google saves a cookie to count them. No thanks means no ads.</p>
+  <p class="ad-ask__why">Ads help pay for the game. They aren't based on you. Google saves a cookie to count them.</p>
   <div class="ad-ask__acts">
     <button class="btn btn--quiet btn--small" type="button" data-choice="no"><span>No thanks</span></button>
     <button class="btn btn--quiet btn--small" type="button" data-choice="yes"><span>Yes, show ads</span></button>
@@ -129,7 +129,7 @@ function dialog(html, label) {
 function placeholderBreak() {
   return new Promise((done) => {
     const d = dialog(`<div class="ad-slot ad-slot--break"><span class="ad-slot__label">Ad</span><span class="ad-slot__empty">Empty for now. A full-screen ad goes here.</span></div>
-      <button class="btn btn--block" type="button"><span>Keep driving</span></button>`, 'Advertisement');
+      <button class="btn btn--block" type="button"><span>Keep playing</span></button>`, 'Advertisement');
     d.addEventListener('close', done);
     d.querySelector('button').addEventListener('click', () => d.close());
   });

@@ -29,7 +29,7 @@ html = html.replaceAll('="/', '="./').replace(/<link rel="icon".*\n/, '').replac
   .replace(/<title>.*<\/title>/, '<title>Test drive</title>\n  <meta name="claude:search" content="A private test drive of a road trivia game on a phone. The player types answers while a yellow car drives through a night city in 3D, and letters burst off the keyboard one question at a time. Also: driving quiz, word game, playable prototype.">')
   .replace(/<meta name="description".*\n/, '')
   .replace('<script type="module" src="./js/play.js"></script>', '<script type="module" src="./garage/garage.js"></script>')
-  .replace('<main id="app"', '<section id="garage" class="garage" hidden><h1>Test drive</h1><p>Pick a road. Nothing here counts.</p><ul></ul></section>\n\n  <main id="app"')
+  .replace('<main id="app"', '<section id="garage" class="garage" hidden><h1>Test drive</h1><p>Pick a game mode.</p><ul></ul></section>\n\n  <main id="app"')
   .replace('</head>', '  <style>.garage{position:fixed;inset:0;z-index:50;display:grid;align-content:center;gap:16px;padding:28px;background:var(--night-deep)}.garage[hidden]{display:none}.garage h1,.garage p{margin:0}.garage ul{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:12px;max-width:420px}</style>\n</head>');
 html = html.replace(/\s*<link rel="stylesheet".*/g, '').replace(/\s*<script type="importmap">.*/, '')
   .replace('</head>', '  <link rel="stylesheet" href="./app.css">\n</head>').replace('./garage/garage.js', './app.js');

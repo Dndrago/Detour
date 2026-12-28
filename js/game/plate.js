@@ -100,5 +100,5 @@ export function plateFor({ username = null, bestDistrictId = null, escapedOn = n
 /** One line for share text, e.g. "🚗 ZOOM_42 · Back Streets plate". Null without a name. */
 export function plateShareLine(plate) {
   if (!plate || !plate.name) return null;
-  return plate.gold ? `🏆 ${plate.name} · gold plate, escaped ${plate.date}` : `🚗 ${plate.name} · ${plate.label} plate`;
+  return plate.gold ? `🏆 ${plate.name} · all 10 on ${plate.date}` : `🚗 ${plate.name} · ${plate.label} plate`;
 }

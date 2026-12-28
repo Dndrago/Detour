@@ -31,6 +31,6 @@ test('plates follow the furthest area and turn gold with a date on escape', () =
   assert.equal(gold.gold, true);
   assert.equal(gold.date, '27 Dec 2026');
   assert.equal(plateDate('nope'), null);
-  assert.match(plateShareLine(gold), /gold plate, escaped 27 Dec 2026/);
+  assert.match(plateShareLine(gold), /all 10 on 27 Dec 2026/);
   assert.equal(plateShareLine(plateFor({})), null);
 });

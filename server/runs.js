@@ -35,9 +35,9 @@ const runsOf = async (db, device, mode, runNumber) =>
   (await db.prepare('SELECT * FROM runs WHERE device_id = ? AND mode = ? AND run_number = ? ORDER BY attempt').bind(device, mode, runNumber).all()).results;
 
 async function ownRun(db, device, id) {
-  if (typeof id !== 'string' || !/^[0-9a-f]{32}$/.test(id)) throw new ApiError(404, 'no_run', "We can't find that run.");
+  if (typeof id !== 'string' || !/^[0-9a-f]{32}$/.test(id)) throw new ApiError(404, 'no_run', "We can't find that game.");
   const row = device && await db.prepare('SELECT * FROM runs WHERE id = ? AND device_id = ?').bind(id, device).first();
-  if (!row) throw new ApiError(404, 'no_run', "We can't find that run.");
+  if (!row) throw new ApiError(404, 'no_run', "We can't find that game.");
   return row;
 }
 
@@ -67,7 +67,7 @@ async function save(db, row, patch) {
     `UPDATE runs SET state = ?, status = ?, asked_at = ?, pause_used = ?, revealed = ?, ended_at = ?, extra = ?, version = version + 1
      WHERE id = ? AND version = ?`,
   ).bind(next.state, next.status, next.asked_at, next.pause_used, next.revealed, next.ended_at, next.extra, row.id, row.version).run();
-  if (res.meta.changes !== 1) throw new ApiError(409, 'run_moved_on', 'That run moved on in another tab.');
+  if (res.meta.changes !== 1) throw new ApiError(409, 'run_moved_on', 'That game moved on in another tab.');
   return { ...next, version: row.version + 1 };
 }
 
@@ -191,28 +191,28 @@ export async function startRun(db, device, body, now) {
     const state = redemptionState(daily, tries, tank);
     row = tries.find((r) => r.status === 'playing');
     if (!row) {
-      if (!state.open) throw new ApiError(409, 'no_redemption', 'No redemption run left today.');
+      if (!state.open) throw new ApiError(409, 'no_redemption', 'No redemptions left today.');
       row = await insertRun(db, { device, mode, runNumber: today, attempt: tries.length + 1, ids: dailyIds(today), now });
     }
   } else if (mode === 'past') {
     const n = body.run;
     const warmUp = today === 1 && n === 0;
     if (!warmUp && !pastRuns(today).includes(n)) {
-      if (Number.isInteger(n) && n > 0 && n < today && spoilsDaily(n, today)) throw new ApiError(409, 'run_resting', "That run is resting. Its questions are in this week's daily run.");
-      throw new ApiError(404, 'no_run', "We can't find that run.");
+      if (Number.isInteger(n) && n > 0 && n < today && spoilsDaily(n, today)) throw new ApiError(409, 'run_resting', "You can't play that one yet. Its questions are in this week's daily games.");
+      throw new ApiError(404, 'no_run', "We can't find that game.");
     }
     if (!warmUp && n !== today - 1 && !tank) throw needTank();
     row = (await runsOf(db, device, 'past', n))[0]
       || await insertRun(db, { device, mode, runNumber: n, attempt: 1, ids: dailyIds(n), now });
   } else if (mode === 'endless') {
     const variant = body.variant ?? 'normal';
-    if (!['normal', 'calm', 'rush'].includes(variant)) throw new ApiError(400, 'bad_request', 'Unknown kind of Endless drive.');
+    if (!['normal', 'calm', 'rush'].includes(variant)) throw new ApiError(400, 'bad_request', 'Unknown kind of Endless.');
     if (variant === 'rush' && !tank) throw needTank();
     row = await insertRun(db, { device, mode, runNumber: 0, attempt: await nextAttempt(db, device, mode), variant, ids: endlessIds(today, variant), now });
   } else if (mode === 'beyond') {
     if (!tank) throw needTank();
     const set = body.run;
-    if (!Number.isInteger(set) || set < 1 || set > beyondOut(body.date)) throw new ApiError(404, 'no_run', "That drive isn't out yet.");
+    if (!Number.isInteger(set) || set < 1 || set > beyondOut(body.date)) throw new ApiError(404, 'no_run', "That set isn't out yet.");
     const tries = await runsOf(db, device, 'beyond', set);
     const last = tries[tries.length - 1];
     if (last && (last.status === 'playing' || last.status === 'escaped' || tries.length >= BEYOND_TRIES)) row = last;
@@ -230,7 +230,7 @@ export async function startRun(db, device, body, now) {
       row = await insertRun(db, { device, mode, runNumber: 0, attempt: await nextAttempt(db, device, mode), ...game.deal(today), now });
     }
   } else {
-    throw new ApiError(400, 'bad_request', 'Unknown kind of run.');
+    throw new ApiError(400, 'bad_request', 'Unknown kind of game.');
   }
   return { run: await present(db, row, tank, now) };
 }
@@ -302,7 +302,7 @@ export async function answer(db, device, id, body, now, { onNew = () => {} } = {
   const tank = await hasTank(db, device);
   const input = body.input;
   if (typeof input !== 'string' || input.length > 80) throw new ApiError(400, 'bad_request', 'That answer is too long.');
-  if (body.index !== JSON.parse(row.state).index || row.status !== 'playing') throw new ApiError(409, 'run_moved_on', 'That run moved on in another tab.');
+  if (body.index !== JSON.parse(row.state).index || row.status !== 'playing') throw new ApiError(409, 'run_moved_on', 'That game moved on in another tab.');
   if (row.asked_at === null) throw new ApiError(409, 'not_asked', 'Ask for the question first.');
   if (now > deadline(row) + GRACE_MS) {
     row = await runOut(db, row, now);
@@ -381,8 +381,8 @@ export async function chooseRoad(db, device, id, body, now) {
   let row = await ownRun(db, device, id);
   const extra = extraOf(row);
   // The index stops a repeated tap from answering the next offer.
-  if (row.status !== 'playing' || !extra.offer || body.index !== JSON.parse(row.state).index) throw new ApiError(409, 'run_moved_on', 'That run moved on in another tab.');
-  if (typeof body.leave !== 'boolean') throw new ApiError(400, 'bad_request', 'Choose a road.');
+  if (row.status !== 'playing' || !extra.offer || body.index !== JSON.parse(row.state).index) throw new ApiError(409, 'run_moved_on', 'That game moved on in another tab.');
+  if (typeof body.leave !== 'boolean') throw new ApiError(400, 'bad_request', 'Choose to stop or keep going.');
   const { run, questions } = revive(row, { now });
   if (body.leave) run.bank();
   row = await save(db, { ...row, extra: JSON.stringify({ ...extra, offer: false }) }, finishedPatch(run, now));
@@ -394,7 +394,7 @@ export async function chooseRoad(db, device, id, body, now) {
 export async function setTrap(db, device, id, body, now) {
   let row = await ownRun(db, device, id);
   const extra = extraOf(row);
-  if (row.status !== 'playing' || !GAMES[row.mode]?.needsTrap || extra.trap || row.asked_at !== null || body.index !== JSON.parse(row.state).index) throw new ApiError(409, 'run_moved_on', 'That run moved on in another tab.');
+  if (row.status !== 'playing' || !GAMES[row.mode]?.needsTrap || extra.trap || row.asked_at !== null || body.index !== JSON.parse(row.state).index) throw new ApiError(409, 'run_moved_on', 'That game moved on in another tab.');
   if (typeof body.input !== 'string' || body.input.length > 80) throw new ApiError(400, 'bad_request', 'That word is too long.');
   const { run, questions } = revive(row, { now, learned: await learnedNow(db, row, now) });
   const m = body.as === undefined ? matchAnswer(body.input, run.current()) : null;
@@ -413,7 +413,7 @@ export async function revealAnswers(db, device, id, now) {
   let row = await ownRun(db, device, id);
   if (row.mode !== 'daily' || !CAUGHT.has(row.status)) throw new ApiError(409, 'nothing_to_show', 'There is nothing to show yet.');
   const playing = (await runsOf(db, device, 'redemption', row.run_number)).some((r) => r.status === 'playing');
-  if (playing) throw new ApiError(409, 'redemption_going', 'Finish your redemption run first.');
+  if (playing) throw new ApiError(409, 'redemption_going', 'Finish your redemption first.');
   if (!row.revealed) row = await save(db, row, { revealed: 1 });
   return { run: await present(db, row, await hasTank(db, device), now) };
 }

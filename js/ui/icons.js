@@ -35,10 +35,10 @@ export const roadIcons = {
 
 /** Words for each road kind: the feedback line, the short tag, and a screen-reader phrase. */
 export const ROAD_COPY = Object.freeze({
-  close: { line: 'Close call. One star.', tag: 'Close call', say: 'Close call. One star.' },
-  side: { line: 'Side street.', tag: 'Side street', say: 'Side street.' },
-  alley: { line: 'Back alley.', tag: 'Back alley', say: 'Back alley.' },
-  secret: { line: 'Secret road. Gold star.', tag: 'Secret road', say: 'Secret road. Gold star.' },
+  close: { line: 'Just outside the top 3. You get a star.', tag: 'Just outside top 3', say: 'Just outside the top 3. You get a star.' },
+  side: { line: 'Safe', tag: 'Safe', say: '' },
+  alley: { line: 'Safe. Not many people say that.', tag: 'Uncommon', say: 'Not many people say that.' },
+  secret: { line: 'Rare answer. You get a gold star.', tag: 'Rare answer', say: 'Rare answer. You get a gold star.' },
 });
 
 /** An icon resized for inline use. */
