@@ -108,7 +108,7 @@
 .slam.is-out { animation: slam-out 240ms ease-in both; }
 @keyframes slam { from { opacity: 0; transform: scale(1.7) rotate(-3deg); } 60% { opacity: 1; } }
 @keyframes slam-out { to { opacity: 0; transform: translateY(30px) scale(0.94); } }
-@media (prefers-reduced-motion: reduce) { .slam, .slam.is-out { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .slam, .slam.is-out { animation: none; } .slam.is-out { opacity: 0; } }
 @media (max-height: 480px) { .slam { bottom: 14px; padding: 10px 14px 6px; } .slam__word { font-size: min(110cqw / var(--n), 52px); } }
 /* One line of facts along the top. */
 .is-drive .q__hud { align-items: center; }

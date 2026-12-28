@@ -793,6 +793,8 @@ async function driveOn(res) {
   let sign = null;
   await drive.answer({ ...res, answer: titleCase(res.answer), road }, () => {
     if (!game?.tapped) sign = slam(titleCase(res.answer), banned ? `The number ${res.rank} answer. You're out.` : road === 'secret' && res.odds ? `Only ${res.odds} players say this${res.oddsReal ? '' : ' (estimated)'}` : SLAM_NOTE[road], banned ? 'bad' : road === 'secret' ? 'secret' : 'safe', road === 'secret' ? icons.goldStar : road === 'close' ? icons.star : '');
+    // The crash and the truck need the whole screen, so the sign goes once it's been read.
+    if (banned && (MODE === 'mirror' || MODE === 'flat')) setTimeout(() => { sign?.classList.add('is-out'); }, 1400);
     if (banned) { announce(`${res.answer} is the number ${res.rank} answer. You're out.`); return; }
     announce(`Safe. ${res.answer}. ${ROAD_COPY[road].say} ${run.safeCount} so far.`);
     if (road === 'secret') sound.secret(); else if (road === 'close') sound.star(run.safeCount); else sound.safe(run.safeCount);
