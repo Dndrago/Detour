@@ -68,8 +68,9 @@
   --safe-left: env(safe-area-inset-left, 0px);
   --safe-right: env(safe-area-inset-right, 0px);
 
-  --topbar-h: 60px;
+  --topbar-h: 72px;
 }
+@media (max-width: 859px) { :root { --topbar-h: 102px; } }
 
 /* Colour-blind setting: red to orange, green to blue. */
 :root.cb {

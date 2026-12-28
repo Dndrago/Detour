@@ -1,0 +1,69 @@
+/* The panels: dark glass under street lights. The light (--lx, --ly) is moved by js/ui/travel.js. */
+:is(.glass, .card, .r-panel, .compare, .board, .nsign__board) {
+  --lx: 22%; --ly: 0%;
+  position: relative; isolation: isolate;
+  background: linear-gradient(165deg, rgba(50, 54, 108, 0.9), rgba(24, 26, 58, 0.93) 38%, rgba(14, 15, 36, 0.95));
+  box-shadow: 0 2px 6px rgba(4, 5, 16, 0.4), 0 34px 70px -22px rgba(2, 3, 12, 0.85), inset 0 -18px 40px -24px rgba(6, 7, 20, 0.9);
+}
+/* The edge catches the light where the lamp is. */
+:is(.glass, .card, .r-panel, .compare, .board, .nsign__board)::before {
+  content: ""; position: absolute; inset: 0; z-index: 1; border-radius: inherit; padding: 1.5px; pointer-events: none;
+  background: radial-gradient(420px 260px at var(--lx) var(--ly), rgba(255, 226, 178, 0.95), rgba(255, 196, 143, 0.28) 46%, transparent 78%), linear-gradient(rgba(190, 198, 255, 0.26), rgba(190, 198, 255, 0.06));
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+}
+/* And a soft pool of it falls on the glass, behind the words. */
+:is(.glass, .card, .r-panel, .compare, .board, .nsign__board)::after {
+  content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none;
+  background: radial-gradient(460px 300px at var(--lx) var(--ly), rgba(255, 214, 158, 0.17), rgba(255, 190, 130, 0.05) 50%, transparent 75%);
+}
+@media (hover: hover) and (pointer: fine) {
+  :is(.glass, .card, .r-panel, .compare, .board) { background: linear-gradient(165deg, rgba(58, 63, 124, 0.62), rgba(24, 26, 58, 0.74) 38%, rgba(12, 13, 32, 0.82)); -webkit-backdrop-filter: blur(20px) saturate(1.35); backdrop-filter: blur(20px) saturate(1.35); }
+}
+.come-word { display: inline-block; transform-origin: 50% 100%; }
+[data-tilt] { transform: perspective(900px) rotateX(var(--tx, 0deg)) rotateY(var(--ty, 0deg)); transition: transform 260ms var(--ease-out); }
+
+/* Boxes open with their lines following each other in. */
+@media (prefers-reduced-motion: no-preference) {
+  dialog.sheet[open] :is(.sheet__inner > *, .rule-lines > li) { animation: line-in 520ms var(--ease-out) backwards; }
+  dialog.sheet[open] :is(.sheet__inner > *, .rule-lines > li):nth-child(2) { animation-delay: 60ms; }
+  dialog.sheet[open] :is(.sheet__inner > *, .rule-lines > li):nth-child(3) { animation-delay: 120ms; }
+  dialog.sheet[open] :is(.sheet__inner > *, .rule-lines > li):nth-child(n + 4) { animation-delay: 180ms; }
+}
+@keyframes line-in { from { opacity: 0; transform: perspective(700px) translate3d(0, 34px, -120px) rotateX(18deg); } }
+dialog.sheet { background: linear-gradient(165deg, #2B2F62, #191B3A 36%, #10112A); box-shadow: var(--e3), inset 0 1px 0 rgba(255, 240, 214, 0.28), inset 0 0 0 1px rgba(190, 198, 255, 0.12); }
+
+/* Buttons are lit from above, with their own glow on the road. */
+.btn:not(.btn--quiet):not(:disabled) { background: linear-gradient(color-mix(in srgb, var(--btn-bg) 78%, #fff), var(--btn-bg) 46%, color-mix(in srgb, var(--btn-bg) 90%, #5a1400)); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55), inset 0 -2px 4px rgba(90, 20, 0, 0.25), 0 14px 34px -10px color-mix(in srgb, var(--btn-bg) 62%, transparent); overflow: hidden; }
+.btn:not(.btn--quiet):not(:disabled)::after { content: ""; position: absolute; inset: 0; background: linear-gradient(105deg, transparent 38%, rgba(255, 255, 255, 0.55) 50%, transparent 62%); transform: translateX(-110%); }
+@media (hover: hover) and (pointer: fine) { .btn:not(.btn--quiet):not(:disabled):hover::after { transform: translateX(110%); transition: transform 620ms var(--ease-out); } }
+.btn--quiet { background: linear-gradient(rgba(214, 220, 255, 0.24), rgba(214, 220, 255, 0.11)); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.24), inset 0 0 0 1px rgba(214, 220, 255, 0.1); }
+
+/* ---------- The bar at the top ---------- */
+.topbar { display: grid; grid-template-columns: 1fr auto 1fr; background: none; pointer-events: auto; transition: transform 320ms var(--ease-out); }
+.topbar::before { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(rgba(13, 14, 34, 0.94), rgba(16, 18, 44, 0.8)); -webkit-backdrop-filter: blur(18px) saturate(1.4); backdrop-filter: blur(18px) saturate(1.4); transition: opacity 260ms linear; }
+/* Its bottom edge is a road: the yellow line is drawn as you go down the page. */
+.topbar__road { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: rgba(190, 198, 255, 0.13); }
+.topbar__road::after { content: ""; position: absolute; inset: 0; background: repeating-linear-gradient(to right, var(--amber) 0 18px, transparent 18px 30px); clip-path: inset(0 calc(100% - var(--read, 0) * 100%) 0 0); }
+.topnav { position: relative; display: flex; gap: 2px; justify-content: center; }
+.topnav a { position: relative; display: grid; place-items: center; min-height: 48px; padding: 0 var(--s-5); font-family: var(--font-display); font-weight: 700; font-size: 1.05rem; letter-spacing: -0.01em; text-decoration: none; color: var(--white-soft); transition: color var(--dur-hover) linear; }
+.topnav a:hover, .topnav a[aria-current] { color: #fff; }
+.topnav__mark { position: absolute; left: 0; bottom: 3px; width: 1px; height: 4px; border-radius: 4px; background: var(--orange); box-shadow: 0 0 14px 2px color-mix(in srgb, var(--orange) 70%, transparent); transform-origin: 0 50%; transition: transform 380ms cubic-bezier(0.3, 1.35, 0.5, 1), opacity 160ms linear; }
+.topbar__nav { justify-self: end; }
+.topbar .wordmark { justify-self: start; }
+@media (max-width: 859px) {
+  .topbar { grid-template: 56px 44px / 1fr auto; row-gap: 0; align-content: end; }
+  .topnav { grid-area: 2 / 1 / 3 / 3; justify-content: stretch; }
+  .topnav a { flex: 1; min-height: 44px; padding: 0 4px; font-size: 0.975rem; }
+  /* Reading down the page, the links slide away. They come back as soon as you scroll up. */
+  .topbar.is-tucked { transform: translateY(-44px); }
+  .topbar.is-tucked .topnav { opacity: 0; pointer-events: none; }
+  .topbar.is-tucked > :is(.wordmark, .topbar__nav) { transform: translateY(44px); }
+  .topbar > :is(.wordmark, .topbar__nav, .topnav) { transition: transform 320ms var(--ease-out), opacity 200ms linear; }
+}
+
+/* Panels wait off to the side before they arrive, and that must never widen the page. */
+main { overflow-x: clip; }
+/* Nobody on the board yet: empty number plates, one for each place. */
+.board__places { display: grid; gap: 8px; margin-top: var(--s-4); }
+.board__places li { display: grid; grid-template-columns: 1.4em 1fr; align-items: center; gap: var(--s-3); color: var(--white-faint); font-family: var(--font-display); font-weight: 800; }
+.board__places i { height: 34px; width: calc(74% - var(--i) * 7%); border-radius: 9px; background: linear-gradient(90deg, rgba(214, 220, 255, 0.17), rgba(214, 220, 255, 0.05)); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.13); }

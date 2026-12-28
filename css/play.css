@@ -283,7 +283,6 @@
 .r-panel {
   padding: var(--s-6);
   border-radius: var(--radius-panel);
-  background: rgba(var(--ground), 0.86);
 }
 .r-run { color: var(--white-soft); font-weight: 500; }
 .r-run strong { font-family: var(--font-display); font-weight: 800; color: var(--amber); }

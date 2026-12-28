@@ -297,7 +297,6 @@ dialog.sheet[open] { animation: sheet-in var(--dur-ui) var(--ease-out); }
   margin: 0;
   padding: var(--s-6);
   border-radius: var(--radius-panel);
-  background: rgba(var(--ground), 0.86);
 }
 .compare__sub { color: var(--white-soft); font-size: var(--t-sm); margin-top: 2px; }
 .bars { display: grid; gap: 6px; margin: var(--s-5) 0; }
