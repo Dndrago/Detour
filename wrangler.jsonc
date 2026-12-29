@@ -11,9 +11,11 @@
     "not_found_handling": "404-page",
     "run_worker_first": ["/api/*", "/ads.txt"]
   },
+  // The live address. A route, not a custom domain: it runs in front of the DNS records that came over from IONOS.
+  // Those records must stay, proxied (orange cloud), in Cloudflare.
+  "routes": [{ "pattern": "swerved.uk/*", "zone_name": "swerved.uk" }],
   "d1_databases": [
-    // Replace database_id with the one `npx wrangler d1 create road-game` prints.
-    { "binding": "DB", "database_name": "road-game", "database_id": "00000000-0000-0000-0000-000000000000", "migrations_dir": "migrations" }
+    { "binding": "DB", "database_name": "road-game", "database_id": "9eee1d62-63d1-4e19-8fc2-b85b6e25a59d", "migrations_dir": "migrations" }
   ],
   // Counts requests per internet address, without storing it in our database. A whole school can share one, so playing has a high limit.
   "ratelimits": [
