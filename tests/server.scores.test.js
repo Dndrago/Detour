@@ -8,8 +8,8 @@ import { questionsFor, dailyIds } from '../server/content.js';
 
 console.log = () => {};
 const DAY = 24 * 60 * 60 * 1000;
-const T0 = Date.UTC(2027, 0, 20, 12); // run 25
-const DATE = '2027-01-20';
+const T0 = Date.UTC(2027, 0, 22, 12); // run 25
+const DATE = '2027-01-22';
 const dev = (n) => n.toString(16).padStart(32, '0');
 const refuses = (promise, code) => assert.rejects(promise, (e) => { assert.equal(e.code, code); return true; });
 const safe = (q) => q.used[4].answer;

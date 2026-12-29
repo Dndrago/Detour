@@ -11,7 +11,7 @@ export const SITE = Object.freeze({
   logoWidth: 1077,
   logoHeight: 234,
   /** The first day of the site, as YYYY-MM-DD. Daily game #1, weekly sets and new modes all count from it. */
-  launchDate: '2026-12-27',
+  launchDate: '2026-12-29',
 
   /** What someone becomes by paying once. */
   paidName: 'Supporter',

@@ -187,13 +187,13 @@ test('Beyond the City: three tries, then closed; a new drive each week', async (
   }
   assert.equal((await startRun(db, DEV, { date: DATE, mode: 'beyond', run: 1 }, T0)).run.attempt, 3);
   assert.equal(beyondOut(dateOf(1)), 1);
-  assert.equal(beyondOut('2027-01-03'), 2);
+  assert.equal(beyondOut('2027-01-05'), 2);
   await refuses(startRun(db, DEV, { date: dateOf(1), mode: 'beyond', run: 2 }, noonOf(1)), 'no_run');
 });
 
 test('a changed clock cannot open another day', () => {
   assert.equal(runNumberFor(DATE, T0), 25);
-  for (const d of ['2027-01-18', '2027-01-22', 'tomorrow', undefined]) assert.throws(() => runNumberFor(d, T0));
+  for (const d of ['2027-01-20', '2027-01-24', 'tomorrow', undefined]) assert.throws(() => runNumberFor(d, T0));
 });
 
 test('nightly tidy keeps what the privacy page says', async () => {

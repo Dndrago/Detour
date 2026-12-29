@@ -8,8 +8,8 @@ import { matchAnswer } from '../js/game/match.js';
 
 console.log = () => {};
 const DAY = 24 * 60 * 60 * 1000;
-const T0 = Date.UTC(2027, 0, 20, 12);
-const DATE = '2027-01-20';
+const T0 = Date.UTC(2027, 0, 22, 12);
+const DATE = '2027-01-22';
 const ONE = 'a'.repeat(32);
 const TWO = 'b'.repeat(32);
 const [PIZZA] = questionsFor(['pizza-topping']);
