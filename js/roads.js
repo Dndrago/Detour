@@ -7,9 +7,8 @@ import { modesFor, modeById, modeState } from './game/modes.js';
 import { DISTRICTS } from './game/districts.js';
 import { createStore } from './game/storage.js';
 import { mountChrome, safeCall, esc } from './ui/chrome.js';
-import { loadRoad } from './ui/drive.js';
+import { loadRoad, dress } from './ui/drive.js';
 import { sceneHTML, playScene } from './ui/scenes.js';
-import { carColor } from './ui/city.js';
 import { icons } from './ui/icons.js';
 import { announce } from './ui/announce.js';
 import { prefersReducedMotion } from './ui/motion.js';
@@ -33,6 +32,7 @@ let stopScene = () => {};
 
 /** The one button on a card. */
 function actionHTML(m, st) {
+  if (state?.games?.left === 0 && st !== 'locked' && st !== 'next' && !['past', 'exit'].includes(m.id)) return `<p class="nsign__soon">You've played your ${state.games.limit} free games today. You get ${state.games.limit} more tomorrow.</p><a class="link-btn" href="/supporter">Play without a limit</a>`;
   if (st === 'locked' || st === 'next') return `<button class="btn" type="button" data-watch="${m.id}"><span>See how it plays</span></button>`;
   if (st === 'free-set') return `<a class="btn" href="${m.href}"><span>Play 10 free questions</span></a>`;
   if (!m.href) return `<button class="btn" type="button" data-pick="${m.id}"><span>${m.id === 'beyond' ? 'Pick a set' : 'Pick a game'}</span></button>`;
@@ -102,9 +102,10 @@ let world = null;
 function steer() { world?.setPointer?.(shown.length > 1 ? (at / (shown.length - 1)) * 1.4 - 0.7 : null); }
 loadRoad(document.getElementById('world'), { reduced, store, still: 2 }).then((w) => {
   world = w;
-  w.setHeadColor?.(carColor((safeCall(() => store.getUnlocks(), null) || {}).car || 'light'));
   steer();
 });
+
+addEventListener('detour:car', () => { if (world) dress(world, store); });
 
 let queued = false;
 /** Cards off to the side turn away and drop back, like signs you've passed or haven't reached. */
@@ -234,6 +235,8 @@ async function load() {
   row.classList.remove('is-waiting');
   chrome.setToday(state);
   draw(shown[at].who, shown[at].id);
+  const g = state.games; const left = document.getElementById('games-left');
+  left.hidden = !g; if (g) left.innerHTML = `<strong class="num">${g.left}</strong> of ${g.limit} free games left today`;
 }
 load();
 // Coming back from a drive with the Back button should show today's truth.

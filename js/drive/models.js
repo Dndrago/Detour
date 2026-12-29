@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import '../world/setup.js';
 
-const NONE = 0, TAIL = 1, HEAD = 2, BLINK = 3, LIT = 4;
+export const NONE = 0, TAIL = 1, HEAD = 2, BLINK = 3, LIT = 4;
 const C = (hex) => new THREE.Color(hex);
 const WHITE = C('#ffffff'), BLACK = C('#08090d'), RUBBER = C('#101116'), CHROME = C('#9aa0ad'), GLASS = C('#0c1020'), TRIM = C('#15171f');
 const RED = C('#ff2230'), WARM = C('#fff0d2'), ORANGE = C('#ff9a1f');
@@ -11,7 +11,7 @@ const RED = C('#ff2230'), WARM = C('#fff0d2'), ORANGE = C('#ff9a1f');
 /** Collects shapes into one mesh, so a whole car is a single draw. */
 export class Kit {
   constructor() { this.p = []; this.n = []; this.c = []; this.m = []; this.i = []; }
-  /** Add a three.js geometry. `mat`: { color, light, gloss, paint }. */
+  /** Add a three.js geometry. `mat`: { color, light, gloss, paint: true for the car's colour, 2 for its underglow }. */
   add(geo, { color = WHITE, light = NONE, gloss = 0.2, paint = false } = {}, place = null) {
     if (place) geo.applyMatrix4(place);
     if (!geo.attributes.normal) geo.computeVertexNormals();
@@ -21,7 +21,7 @@ export class Kit {
       this.p.push(position.getX(k), position.getY(k), position.getZ(k));
       this.n.push(normal.getX(k), normal.getY(k), normal.getZ(k));
       this.c.push(color.r, color.g, color.b);
-      this.m.push(light, gloss, paint ? 1 : 0);
+      this.m.push(light, gloss, Number(paint));
     }
     if (geo.index) for (const v of geo.index.array) this.i.push(v + base);
     else for (let k = 0; k < position.count; k++) this.i.push(base + k);
@@ -46,7 +46,7 @@ export class Kit {
  * A smooth shell through cross-sections. Each section: { z, w, y0, y1, top, r } where w is the half width at the bottom,
  * `top` the half width at the top, and r how round the corners are (0 square, 1 soft).
  */
-function loft(sections, { around = 28, along = 5, caps = true } = {}) {
+export function loft(sections, { around = 28, along = 5, caps = true } = {}) {
   const lerpSection = (a, b, t) => Object.fromEntries(Object.keys(a).map((k) => [k, a[k] + (b[k] - a[k]) * t]));
   const cat = (a, b, c, d, t) => 0.5 * ((2 * b) + (-a + c) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (-a + 3 * b - 3 * c + d) * t * t * t);
   const rows = [];
@@ -87,7 +87,7 @@ function loft(sections, { around = 28, along = 5, caps = true } = {}) {
   return g;
 }
 
-const cyl = (r, w, seg = 26) => new THREE.CylinderGeometry(r, r, w, seg).rotateZ(Math.PI / 2);
+export const cyl = (r, w, seg = 26) => new THREE.CylinderGeometry(r, r, w, seg).rotateZ(Math.PI / 2);
 
 /** Tyre and rim apart, so a burst tyre can go and leave the rim. */
 export function wheelParts() {
@@ -100,6 +100,9 @@ export function wheelParts() {
   return { tyre: tyre.build(), rim: rim.build() };
 }
 export const WHEELS = [[-0.8, 0.34, 1.32], [0.8, 0.34, 1.32], [-0.8, 0.34, -1.34], [0.8, 0.34, -1.34]]; // rear left, rear right, front left, front right
+
+/** Where everything that isn't the body goes on heroCar: wheels, lamps, plate and exhaust. */
+export const HERO_FIT = Object.freeze({ wheels: WHEELS, tail: [0.62, 0.86, 2.1], head: [0.52, 0.62, -2.2], blink: [0.56, 0.72, 2.12], plate: [0, 0.63, 2.05], pipe: [0.48, 0.3, 1.8] });
 
 /** Your car: a small rounded hatchback. The boot lid and bumpers are separate so they can come off. */
 export function heroCar() {

@@ -2,7 +2,15 @@
 // under the header, above the answer box, and above the phone's keyboard when it's open.
 import { safeCall } from './chrome.js';
 import { createFallbackWorld } from './fallback.js';
+import { lookOf } from '../game/garage.js';
 import { mountKeys, wantsKeys } from './keys.js';
+
+/** Puts the player's own car on a road, or lights up the drawn city in its colour. `id` and `garage` are only for trying one out. */
+export function dress(world, store, { id, garage } = {}) {
+  const car = id || (safeCall(() => store.getUnlocks(), null) || {}).car || 'light';
+  const look = lookOf(car, garage || safeCall(() => store.getGarage(), null));
+  if (world?.setLook) world.setLook(look); else world?.setHeadColor?.(look.glow || look.paint);
+}
 
 const DIRECTORS = {
   daily: () => import('../drive/daily.js').then((m) => m.createDaily),
@@ -31,6 +39,7 @@ export async function loadDrive(mode, canvas, { reduced, store, sound, scares, s
     });
   } catch (e) { console.warn('[detour] the 3D road could not load', e); }
   if (!stage) return null;
+  dress(stage, store);
   const act = make(stage, { sound, scares, scare });
   let el = null; let screen = ''; let keys = null; let spots = null;
   const vv = window.visualViewport;
@@ -101,8 +110,9 @@ export async function loadRoad(canvas, { reduced, store, still = null }) {
     const settings = safeCall(() => store.getSettings(), {}) || {};
     const stage = await createStage(canvas, { reduced, colourblind: !!settings.colorblind, name: safeCall(() => store.getUsername(), '') || '' });
     if (stage) {
+      dress(stage, store);
       const home = createHome(stage, { still }); home.start();
-      return { stage, start: home.start, setScroll: home.setScroll, setPointer: home.setPointer, setHeadColor: stage.setPaint };
+      return { stage, start: home.start, setScroll: home.setScroll, setPointer: home.setPointer, setLook: stage.setLook, blast: stage.blast };
     }
   } catch (e) { console.warn('[detour] the 3D road could not load', e); }
   canvas.hidden = true;

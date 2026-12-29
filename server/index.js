@@ -5,7 +5,7 @@ import { propose, tidyLearned } from './learned.js';
 import { scoresFor, giveThought, countAnswers } from './scores.js';
 import { showPlate, removePlate, reportPlate, tidyPlates } from './plates.js';
 import { judgeFor } from './judge.js';
-import { checkout, claim, redeem, shopFor, webhook, shopState, tipUrl } from './shop.js';
+import { checkout, claim, redeem, shopFor, webhook, shopState, modeLimit, tipUrl } from './shop.js';
 
 function adsFor(env, supporter) {
   const mode = env.ADS_MODE;
@@ -42,7 +42,7 @@ async function api(request, env, ctx, url, now) {
     const device = readDevice(request);
     if (pathname === '/api/health') { await db.prepare('SELECT 1').first(); return json({ ok: true }); }
     if (pathname === '/api/state') {
-      const state = await stateFor(db, device, url.searchParams.get('date'), now);
+      const state = await stateFor(db, device, url.searchParams.get('date'), now, { modeLimit: modeLimit(env) });
       return json({ ...state, ads: adsFor(env, state.supporter), shop: shopState(env), tips: tipUrl(env) });
     }
     if (pathname === '/api/scores') return json(await scoresFor(db, device, url.searchParams.get('date'), now));
@@ -64,7 +64,7 @@ async function api(request, env, ctx, url, now) {
   if (!device) { device = randomHex(16); headers['set-cookie'] = deviceCookie(device); }
 
   // Sent every time, so the year starts again whenever someone plays.
-  if (pathname === '/api/runs') return json(await startRun(db, device, body, now), 200, { 'set-cookie': deviceCookie(device) });
+  if (pathname === '/api/runs') return json(await startRun(db, device, body, now, { modeLimit: modeLimit(env) }), 200, { 'set-cookie': deviceCookie(device) });
   const m = /^\/api\/runs\/([0-9a-f]{32})\/(question|answer|timeup|reveal|choose|trap)$/.exec(pathname);
   if (m) {
     const [, id, verb] = m;

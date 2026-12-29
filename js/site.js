@@ -22,6 +22,12 @@ export const SITE = Object.freeze({
   currency: 'gbp',
   priceLabel: '£4.99',
 
+  /**
+   * Games a day in all the game modes together, for players without Premium. The daily game never counts.
+   * It only applies while Premium is really on sale (see modeLimit in server/shop.js). 0 means no limit.
+   */
+  freeModeGames: 5,
+
   // UK law asks a seller to show who they are. Live payments stay switched off until all three are filled in.
   sellerName: '',
   sellerAddress: '',

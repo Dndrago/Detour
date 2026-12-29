@@ -26,6 +26,7 @@ export const makeUniforms = () => ({
   uJam: { value: new THREE.Vector4(0, 0, -9999, 0) }, // x, road height, z of the nearest stopped row, brightness
   uChase: { value: new THREE.Vector3(0, 0, 0) }, // headlights of something behind you: x, z of its nose, brightness
   uFlash: { value: 0 },
+  uGlow: { value: new THREE.Color(0, 0, 0) }, // the light under your car; black is off
   uSun: { value: 0 },
   uPx: { value: 800 },
   uGround: { value: new THREE.Vector2() }, // height of the road under your car, and how it climbs ahead
@@ -40,7 +41,7 @@ vec3 bend(vec3 p) { float d = max(0.0, uCam.z - p.z - 14.0); p.xy += uBend * d *
 
 const COMMON = /* glsl */ `
 precision highp float;
-uniform vec3 uCam, uFog, uSkyTop, uSkyMid, uHorizon, uLamp, uCar, uRed;
+uniform vec3 uCam, uFog, uSkyTop, uSkyMid, uHorizon, uLamp, uCar, uRed, uGlow;
 uniform vec2 uCarDir; uniform vec4 uJam; uniform vec3 uChase;
 uniform float uTime, uFogNear, uFogFar, uHead, uTail, uFlash, uSun, uEnd; uniform vec2 uGround, uGap;
 const float GAP = ${LAMP.gap.toFixed(1)}; const float LX = ${LAMP.x.toFixed(1)}; const float LY = ${LAMP.y.toFixed(1)};
@@ -93,11 +94,12 @@ vec3 fogged(vec3 c, float d) { return mix(c, uFog, smoothstep(uFogNear, uFogFar,
 
 /**
  * Solid things. Geometry carries: color, and aMat = (light channel, gloss, painted).
- * Light channels: 0 none, 1 tail lights, 2 headlights, 3 indicators, 4 always lit.
+ * Light channels: 0 none, 1 tail lights, 2 headlights, 3 indicators, 4 always lit. Painted: 1 takes the car's paint, 2 the colour of its underglow.
+ * uMatte: 1 for matt paint, which shows its edges instead of reflections. uMine: 1 for your own car, which its underglow lights up.
  */
 export function solid(U, { instanced = false, own = {}, transparent = false } = {}) {
   return new THREE.ShaderMaterial({
-    uniforms: { ...U, uTint: { value: new THREE.Color('#F5B83D') }, uLit: { value: new THREE.Vector4(0.5, 1, 0, 1) }, uOpacity: { value: 1 }, uFill: { value: 0 }, ...own },
+    uniforms: { ...U, uTint: { value: new THREE.Color('#F5B83D') }, uLit: { value: new THREE.Vector4(0.5, 1, 0, 1) }, uOpacity: { value: 1 }, uFill: { value: 0 }, uMatte: { value: 0 }, uMine: { value: 0 }, ...own },
     defines: instanced ? { MANY: 1 } : {},
     transparent,
     vertexShader: /* glsl */ `
@@ -118,24 +120,26 @@ export function solid(U, { instanced = false, own = {}, transparent = false } = 
       }`,
     fragmentShader: /* glsl */ `
       ${COMMON}
-      uniform vec4 uLit; uniform float uOpacity, uFill;
+      uniform vec4 uLit; uniform float uOpacity, uFill, uMatte, uMine;
       varying vec3 vP, vN, vC, vM, vT; varying float vD;
       void main() {
         if (vP.z < uEnd || (vP.x < 0.0 && vP.z < uGap.x && vP.z > uGap.y)) discard;
         vec3 n = normalize(vN); vec3 v = normalize(vP - uCam);
         if (dot(n, v) > 0.0) n = -n;
-        vec3 base = mix(vC, vC * vT, step(0.5, vM.z));
+        float painted = step(0.5, vM.z), matt = uMatte * painted; vec3 base = vM.z > 1.5 ? uGlow : mix(vC, vC * vT, painted);
         vec3 amb = mix(uFog * 0.55, uSkyMid * 0.9 + 0.05, n.y * 0.5 + 0.5) + vec3(0.05, 0.05, 0.08);
         vec3 light = amb + lampLight(vP, n) + vec3(1.0, 0.95, 0.85) * headLight(vP) * (0.4 + 0.6 * max(0.0, dot(n, vec3(-uCarDir.x, 0.0, -uCarDir.y)))) * 1.6
           + uFill * vec3(0.95, 0.9, 1.0) * max(0.0, dot(n, normalize(vec3(-0.35, 0.75, 0.6))))
           + uRed * jamLight(vP) * (0.35 + 0.65 * max(0.0, n.z)) * 1.1 + vec3(1.0, 0.95, 0.82) * chaseLight(vP) * (0.18 + 1.5 * max(0.0, n.z)) + uFlash;
         vec3 c = base * light;
         float fres = pow(1.0 - max(0.0, -dot(n, v)), 4.0);
-        c += mirrorOf(vP, reflect(v, n), 0.35 - vM.y * 0.3) * vM.y * mix(0.3, 1.0, fres);
+        c += mirrorOf(vP, reflect(v, n), 0.35 - vM.y * 0.3) * vM.y * mix(0.3, 1.0, fres) * (1.0 - 0.72 * matt);
+        c += matt * (min(uSkyMid, vec3(0.24)) * 0.8 + 0.1) * pow(1.0 - max(0.0, -dot(n, v)), 2.5) * (0.35 + 0.65 * max(0.0, n.y));
+        c += uMine * uGlow * (0.1 + 0.55 * max(0.0, 0.35 - n.y)) * smoothstep(0.62, 0.05, vP.y - uCar.y);
         float ch = floor(vM.x + 0.5);
         if (ch > 0.5) {
           float on = ch < 1.5 ? uLit.x : ch < 2.5 ? uLit.y : ch < 3.5 ? uLit.z : uLit.w;
-          c = mix(c * 0.6, base * (0.6 + 1.5 * on) + max(0.0, on - 0.7) * (ch > 3.5 ? 0.0 : 0.35), clamp(on * 2.0, 0.0, 1.0));
+          if (vM.z > 1.5) c = base * 1.05 + 0.12 * step(0.01, base.r + base.g + base.b); else c = mix(c * 0.6, base * (0.6 + 1.5 * on) + max(0.0, on - 0.7) * (ch > 3.5 ? 0.0 : 0.35), clamp(on * 2.0, 0.0, 1.0));
         }
         gl_FragColor = vec4(fogged(c, vD), uOpacity);
       }`,
@@ -200,6 +204,9 @@ export function roadMaterial(U, own = {}) {
         // the shadow under the car
         vec2 sh = abs(vP.xz - uCar.xz) - vec2(0.75, 1.85);
         c *= 1.0 - 0.75 * exp(-pow(max(0.0, max(sh.x, sh.y)) * 3.4, 2.0)) * exp(-max(0.0, uCar.y - uGround.x) * 0.7) * step(-0.1, uCar.y - vP.y + 0.3);
+        // the light under the car, spilling out all round it
+        vec2 gr = vP.xz - uCar.xz; vec2 gl = abs(vec2(dot(gr, vec2(-uCarDir.y, uCarDir.x)), dot(gr, uCarDir))) - vec2(0.72, 1.95);
+        float gd = length(max(gl, 0.0)); c += uGlow * (exp(-gd * 2.1) * 0.75 + exp(-gd * 0.75) * 0.16) * (0.55 + 0.6 * wet + 0.35 * paint) * exp(-max(0.0, uCar.y - uGround.x) * 1.6);
         gl_FragColor = vec4(fogged(c, vD), 1.0);
       }`,
   });

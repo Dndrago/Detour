@@ -7,11 +7,10 @@ import { getState } from './net.js';
 import { DISTRICTS } from './game/districts.js';
 import { createStore } from './game/storage.js';
 import { mountChrome, safeCall, playedRuns } from './ui/chrome.js';
-import { loadRoad } from './ui/drive.js';
+import { loadRoad, dress } from './ui/drive.js';
 import { prefersReducedMotion } from './ui/motion.js';
 import { formatHMS } from './ui/countdown.js';
 import { mountScores } from './ui/scores.js';
-import { carColor } from './ui/city.js';
 import { setupAds } from './ui/ads.js';
 import { mountLegal } from './ui/legal.js';
 import { isBrandNew, markIntroSeen, showIntro } from './ui/intro.js';
@@ -49,7 +48,7 @@ function showToday(state) {
   showModes({ today: state?.today ?? runNumber, supporter });
   if (supporter) {
     document.getElementById('supporter-h').textContent = "You're a supporter";
-    document.getElementById('supporter-line').textContent = 'Thank you. You get new modes a week early, with no ads.';
+    document.getElementById('supporter-line').textContent = 'Thank you. You can play every mode as much as you like, with no ads.';
     document.querySelector('#supporter-link span').textContent = 'Your page';
   }
 }
@@ -90,7 +89,7 @@ function showModes(player) {
   nextTimer = setInterval(tick, 1000);
 }
 showToday(null);
-getState().then((state) => { chrome.setToday(state); showToday(state); setupAds(state); mountLegal(state); applyCar(); }, () => { /* the page works without it */ });
+getState().then((state) => { chrome.setToday(state); showToday(state); setupAds(state); mountLegal(state); worldReady.then((w) => dress(w, store)); }, () => { /* the page works without it */ });
 
 /* ---------- How people do, and today's leaderboard ---------- */
 mountScores({ compare: document.getElementById('compare'), board: document.getElementById('board'), districts: DISTRICTS });
@@ -191,13 +190,8 @@ const worldReady = loadRoad(canvas, { reduced: reducedMotion, store }).then((w) 
   return w;
 });
 
-// Your car's light colour in the city (cars are earned in "Your city").
-function applyCar(id) {
-  const car = id || (safeCall(() => store.getUnlocks(), null) || {}).car || 'light';
-  worldReady.then((w) => { if (w && typeof w.setHeadColor === 'function') w.setHeadColor(carColor(car)); });
-}
-applyCar();
-addEventListener('detour:car', (e) => applyCar(e.detail));
+// Picking a car, or its colours, changes the one on the road straight away.
+addEventListener('detour:car', () => worldReady.then((w) => dress(w, store)));
 
 /* ---------- The opening: a short film, then the tutorial ---------- */
 // Both play by themselves the first time someone opens the game in this browser. Skip is always on screen.

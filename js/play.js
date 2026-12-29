@@ -16,7 +16,7 @@ import { mountTyping } from './ui/typing.js';
 import { createFallbackWorld } from './ui/fallback.js';
 import { prefersReducedMotion, wait } from './ui/motion.js';
 import { announce } from './ui/announce.js';
-import { sound, bonk, startHum, stopHum, scareQuiet, scareHit } from './ui/sound.js';
+import { sound, bonk, motor, startHum, stopHum, scareQuiet, scareHit } from './ui/sound.js';
 import { splitRoads, climb, crashFx, jumpscare } from './ui/reveal.js';
 import { endReason, shouldScare } from './game/taunts.js';
 import { startCountdown } from './ui/countdown.js';
@@ -28,12 +28,11 @@ import { icons, roadIcons, ROAD_COPY, sized } from './ui/icons.js';
 import { isBrandNew } from './ui/intro.js';
 import { plateFor, plateShareLine } from './game/plate.js';
 import { plateHTML, openNameSheet } from './ui/plate.js';
-import { carColor } from './ui/city.js';
 import { modeById, modeState, softFor } from './game/modes.js';
 import { earnedBy, CARS, BADGES } from './game/unlocks.js';
 import { setupAds, mountResultsAd, gameBreak } from './ui/ads.js';
 import { mountLegal } from './ui/legal.js';
-import { loadDrive } from './ui/drive.js';
+import { loadDrive, dress } from './ui/drive.js';
 import { GAME_IDS, createGame, gameShare, memory } from './ui/games.js';
 
 const reducedMotion = prefersReducedMotion();
@@ -480,9 +479,10 @@ function stopRunUI() {
 /** Something went wrong with the connection: say so, and offer the one useful button. */
 function showTrouble(err, retry, label = 'Try again') {
   timer.stop();
-  stopHum();
+  stopHum(); motor.stop();
   lockInput(true);
   show('trouble');
+  $('trouble-title').textContent = err?.code === 'day_limit' ? "That's all for today" : 'Something went wrong';
   $('trouble-text').textContent = err?.message || "Can't connect. Check your internet and try again.";
   const btn = $('trouble-go');
   btn.querySelector('span').textContent = label;
@@ -583,6 +583,11 @@ function runRequest() {
   return { mode: MODE };
 }
 
+/** The Premium car has an engine you can hear, unless its owner has switched it off. */
+const inSupercar = () => !!drive && safeCall(() => store.getUnlocks().car, null) === 'supporter' && safeCall(() => store.getGarage().engine, false);
+/** Right answer: it roars, and spits a little fire. */
+function floorIt(big) { motor.roar(big); W((w) => w.blast?.(big ? 0.9 : 0.6, big ? 1500 : 420)); }
+
 let starting = false;
 async function beginRun() {
   if (starting) return;
@@ -598,7 +603,9 @@ async function beginRun() {
   newBest = false;
   try {
     run = (await startRun(runRequest())).run;
+    if (state?.games && run.mode !== 'daily' && run.mode !== 'redemption' && !run.index && !run.asked) state.games.left = Math.max(0, state.games.left - 1);
   } catch (e) {
+    if (e.code === 'day_limit') { showTrouble(e, () => { location.href = '/roads'; }, 'See all modes'); return; }
     if (e.code === 'supporters_only' || e.code === 'not_out') { location.href = isGame ? `/roads#${MODE}` : '/supporter'; return; }
     showTrouble(e, () => beginRun());
     return;
@@ -612,6 +619,7 @@ async function beginRun() {
   el.callout.hidden = true;
   W((w) => w.goToDistrict(districtIndex(districtOf(run.safeCount)), { instant: true }));
   drive?.begin(run.index, run);
+  if (inSupercar()) motor.start();
   await nextQuestion();
 }
 
@@ -653,6 +661,7 @@ async function nextQuestion() {
   }
   if (!game?.tapped) focusInput();
   if (!game?.tapped) announce(`${endless ? `${run.safeCount} in a row.` : `Question ${run.index + 1}.`} ${prompt}. ${limit === null ? 'No timer.' : `${limit} seconds.`}`);
+  motor.growl(limit === null ? 0 : left ?? limit * 1000);
   if (limit === null) timer.practice(); else timer.start(game?.full ? game.full(data.question) : limit, onOutOfFuel, left, game?.tick);
 }
 
@@ -782,6 +791,7 @@ async function driveOn(res) {
   const banned = res.result === 'banned';
   const road = ROAD_COPY[res.road] ? res.road : 'side';
   await drive.answer({ ...res, answer: titleCase(res.answer), road }, () => {
+    if (banned) motor.die(); else floorIt(road === 'secret');
     if (banned) { announce(`${res.answer} is the number ${res.rank} answer. You're out.`); return; }
     announce(`Safe. ${res.answer}. ${ROAD_COPY[road].say} ${run.safeCount} so far.`);
     if (road === 'secret') sound.secret(); else if (road === 'close') sound.star(run.safeCount); else sound.safe(run.safeCount);
@@ -798,7 +808,7 @@ async function moveOn() {
   const sc = run.safeCount;
   if (run.status === 'escaped') {
     busy = false;
-    if (drive) { document.body.classList.remove('is-driving'); await drive.home(); }
+    if (drive) { document.body.classList.remove('is-driving'); motor.roar(true); W((w) => w.blast?.(1, 4200)); await drive.home(); }
     W((w) => w.goToDistrict(AREAS.length - 1));
     escapeCity(run.summary);
     return;
@@ -926,7 +936,7 @@ async function escapeCity(summary) {
   timer.stop();
   document.body.classList.remove('is-driving');
   W((w) => w.setDim(false));
-  stopHum();
+  stopHum(); motor.stop();
   sound.escape();
   el.escapeRun.textContent = redemption ? `Game #${runNumber}, extra try` : beyond || past || game ? modeTitle() : `Game #${runNumber}`;
   if (beyond) {
@@ -981,7 +991,7 @@ async function refreshState() {
 /** Games finished on this page, for the ad break. */
 let finished = 0;
 async function finishRun(view) {
-  stopHum();
+  stopHum(); motor.stop();
   const { summary } = view;
   if (summary.status === 'gridlocked' && summary.endedOn?.answer && MODE !== 'same') memory.write({ last: summary.endedOn.answer });
   if (game) {
@@ -1323,7 +1333,7 @@ function showEndlessResults(view) {
       <h1 class="r-big" id="r-title" tabindex="-1" aria-label="${esc(endlessHeadline(summary))}"><span class="r-big__n num" aria-hidden="true">${summary.safeCount || 0}</span><span class="r-big__of" aria-hidden="true">in a row</span></h1>${takeReason()}
       <p class="r-rank">Your best: <strong class="num">${endlessBest}</strong> in a row</p>
       <div class="r-actions">
-        <button class="btn" type="button" id="r-again"><span>Play again</span></button>
+        ${againHTML()}
         <button class="btn btn--quiet" type="button" id="r-share">${sized(icons.share, 20)}<span>Share</span></button>
         <span class="r-copied" id="r-copied" role="status" aria-live="polite"></span>
       </div>
@@ -1345,11 +1355,19 @@ function showEndlessResults(view) {
   board.wire();
   livenResults();
   mountResultsAd($('r-ad'));
-  $('r-again').addEventListener('click', async () => { await gameBreak(finished); beginRun(); });
+  wireAgain();
   $('r-share').addEventListener('click', () => share(withOdds(shareText({ summary }), summary), `${SITE.name} Endless`));
   $('r-title').focus({ preventScroll: true });
   announce(`${endlessHeadline(summary)} ${starsSay(summary)}. Best ${endlessBest}.`);
 }
+
+/** "Play again", with how many free games are left today. When there are none it only says so: nothing is sold on this screen. */
+function againHTML(label = 'Play again') {
+  const g = state?.games;
+  if (g?.left === 0) return `<p class="r-left" id="r-left">That was your last free game today. You get ${g.limit} more tomorrow.</p>`;
+  return `<button class="btn" type="button" id="r-again"><span>${label}</span></button>${g ? `<p class="r-left" id="r-left">${g.left} free ${g.left === 1 ? 'game' : 'games'} left today</p>` : ''}`;
+}
+function wireAgain() { $('r-again')?.addEventListener('click', async () => { await gameBreak(finished); beginRun(); }); }
 
 /** Results for a game mode: what happened, big enough to film, then one more go. */
 function showGameResults(view) {
@@ -1364,7 +1382,7 @@ function showGameResults(view) {
       <h1 class="r-say" id="r-title" tabindex="-1">${r.title}</h1>
       <p class="r-rank">${r.line}</p>
       <div class="r-actions">
-        <button class="btn" type="button" id="r-again"><span>${r.again || 'Play again'}</span></button>
+        ${againHTML(r.again)}
         <button class="btn btn--quiet" type="button" id="r-share">${sized(icons.share, 20)}<span>Share</span></button>
         <span class="r-copied" id="r-copied" role="status" aria-live="polite"></span>
       </div>
@@ -1380,7 +1398,7 @@ function showGameResults(view) {
   board.wire();
   livenResults();
   mountResultsAd($('r-ad'));
-  $('r-again').addEventListener('click', async () => { await gameBreak(finished); beginRun(); });
+  wireAgain();
   $('r-share').addEventListener('click', () => share(gameShare(game, view), `${SITE.name}: ${game.title}`));
   $('r-title').focus({ preventScroll: true });
   announce(`${$('r-title').textContent} ${el.results.querySelector('.r-rank').textContent}`);
@@ -1612,13 +1630,8 @@ async function boot() {
   else showStart();
 }
 
-// Your car's light colour in the city (cars are earned in "Your city").
-function applyCar(id) {
-  const car = id || (safeCall(() => store.getUnlocks(), null) || {}).car || 'light';
-  worldReady.then((w) => { if (w && typeof w.setHeadColor === 'function') w.setHeadColor(carColor(car)); });
-}
-applyCar();
-addEventListener('detour:car', (e) => applyCar(e.detail));
+// Picking a car, or its colours, changes the one on the road straight away.
+addEventListener('detour:car', () => worldReady.then((w) => dress(w, store)));
 
 worldReady.finally(() => {});
 const firstVisit = isBrandNew();

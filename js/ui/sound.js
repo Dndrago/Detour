@@ -2,6 +2,8 @@
 // Stylised and game-like. The city hums quietly; the big sounds are saved for the moments that matter.
 // Phones only allow sound after a tap, so the audio starts on the first tap or key press.
 
+import { createEngine } from './engine.js';
+
 let ctx = null;
 let master = null;   // everything goes through here (mute)
 let sfx = null;      // one-shot sounds
@@ -300,6 +302,19 @@ export function setArea(area) {
     tone({ freq: f * 1.1, to: f * 0.9, dur: 0.06, type: 'sine', gain: 0.01, delay: 0.1, out: bed });
   }, 1400);
 }
+
+/* ---------- The Premium car's engine ---------- */
+
+let engine = null;
+const revs = (fn) => { if (engine && ctx) fn(engine); };
+export const motor = {
+  start() { if (!engine && live()) engine = createEngine(ctx, sfx, { kind: 'scream', level: 0.32 }); },
+  /** Works harder over `ms`, as the time to answer runs out. */
+  growl(ms) { revs((e) => { e.growl(0); if (ms > 1500) e.growl(1, ms, 0.7); }); },
+  roar: (big) => revs((e) => e.roar(big)),
+  die: () => revs((e) => e.die()),
+  stop() { revs((e) => e.stop()); engine = null; },
+};
 
 export function stopHum() {
   if (!hum || !ctx) return;

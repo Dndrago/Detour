@@ -7,3 +7,5 @@ STRIPE_WEBHOOK_SECRET=whsec_replace_me
 # For checking new words with a pretend Claude (node tests/e2e/fake-claude.mjs). Without a key, crashes teach nothing.
 # ANTHROPIC_API_KEY=pretend
 # AI_API_BASE=http://127.0.0.1:4791
+# Free players get 5 mode games a day once Premium is really on sale. This tries it with a test shop:
+# MODE_LIMIT=yes

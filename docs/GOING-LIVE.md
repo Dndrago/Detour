@@ -61,6 +61,8 @@ Fill in `sellerName`, `sellerAddress` and `contactEmail` in `js/site.js`. UK law
 players will see them. Use a business or PO box address and a separate email rather than your home ones.
 Read the privacy and terms pages and make sure you're happy to stand by them. They're drafts, not legal advice.
 
+Once live payments and these details are all in place, the limit of 5 free mode games a day starts by itself.
+
 ## 7. Stripe, for real
 
 1. Finish Stripe's identity and bank checks.

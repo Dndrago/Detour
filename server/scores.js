@@ -55,7 +55,8 @@ async function spread(db, runNumber) {
 /** Today's best among players who chose to be shown. The rank counts everyone, so it can skip numbers. */
 async function readBoard(db, runNumber) {
   const { results } = await db.prepare(
-    `SELECT p.plate, r.score, r.device_id, (SELECT COALESCE(SUM(players), 0) + 1 FROM day_scores d WHERE d.run_number = r.run_number AND d.score > r.score) AS rank
+    `SELECT p.plate, r.score, r.device_id,
+       EXISTS (SELECT 1 FROM purchase_devices d JOIN purchases b ON b.id = d.purchase_id WHERE d.device_id = r.device_id AND b.status = 'paid') AS gold, (SELECT COALESCE(SUM(players), 0) + 1 FROM day_scores d WHERE d.run_number = r.run_number AND d.score > r.score) AS rank
      FROM runs r JOIN plates p ON p.device_id = r.device_id
      WHERE r.mode = 'daily' AND r.run_number = ? AND r.score IS NOT NULL AND p.status <> 'hidden'
      ORDER BY r.score DESC, r.ended_at LIMIT ?`,
@@ -85,7 +86,7 @@ export async function scoresFor(db, device, date, now) {
   return {
     run: today,
     spread: await spread(db, today),
-    board: rows.map((r) => ({ plate: r.plate, rank: r.rank, ...readScore(r.score), you: r.device_id === device })),
+    board: rows.map((r) => ({ plate: r.plate, rank: r.rank, ...readScore(r.score), you: r.device_id === device, gold: !!r.gold })),
     you: {
       ...(done ? { ...await standing(db, today, mine.score), ...readScore(mine.score) } : { players: null, rank: null, beat: null }),
       done, plate: plate ? { name: plate.plate, hidden: plate.status === 'hidden' } : null,

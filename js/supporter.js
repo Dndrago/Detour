@@ -8,8 +8,8 @@ import { setupAds } from './ui/ads.js';
 import { mountLegal } from './ui/legal.js';
 import { wait, prefersReducedMotion } from './ui/motion.js';
 import { travel } from './ui/travel.js';
-import { loadRoad } from './ui/drive.js';
-import { carColor } from './ui/city.js';
+import { loadRoad, dress } from './ui/drive.js';
+import { garageHTML, wireGarage } from './ui/garage.js';
 
 const box = document.getElementById('supporter');
 const params = new URLSearchParams(location.search);
@@ -17,11 +17,28 @@ const store = createStore();
 const chrome = mountChrome({ store, districts: DISTRICTS, homeHref: '/' });
 travel();
 
-/* The supporters' pink car, close up. Going down the page lifts the camera over the city. */
+let road = null;
+/** The colours on show. A visitor can try them all; they're kept for when the car is theirs. */
+let tried = null; try { tried = store.getGarage(); } catch { /* the car as it comes */ }
+const picks = document.getElementById('garage');
+picks.querySelector('[data-picks]').innerHTML = garageHTML(tried, { engine: !!store.isSupporter() });
+wireGarage(picks, (part) => {
+  try { tried = store.setGarage(part); } catch { tried = { ...tried, ...part }; }
+  if (road) { dress(road, store, { id: 'supporter', garage: tried }); if (part.flame) road.blast?.(1, 1400); }
+});
+
+/* The Premium car, close up. Going down the page lifts the camera over the city. */
 loadRoad(document.getElementById('world'), { reduced: prefersReducedMotion(), store }).then((w) => {
-  w.setHeadColor?.(carColor('supporter'));
-  const look = () => { const max = Math.max(1, document.documentElement.scrollHeight - innerHeight); w.setScroll(0.5 + Math.min(1, scrollY / max) * 0.5); w.stage?.setFrame(0, scrollY < innerHeight * 0.4 ? innerHeight * 0.34 : 0, 500); };
-  look(); addEventListener('scroll', look, { passive: true }); addEventListener('resize', look);
+  road = w; dress(w, store, { id: 'supporter', garage: tried });
+  // The car stays put, in the space above the panel, for as long as its colours are on screen.
+  let low = null;
+  const look = () => {
+    const end = picks.offsetTop + picks.offsetHeight - innerHeight * 0.6; const max = Math.max(1, document.documentElement.scrollHeight - innerHeight - end);
+    w.setScroll(0.5 + Math.min(1, Math.max(0, scrollY - end) / max) * 0.5);
+    const room = scrollY < innerHeight * 0.4 ? 0.34 : scrollY < end ? 0.4 : 0;
+    if (room !== low) { low = room; w.stage?.setFrame(0, innerHeight * room, 500); }
+  };
+  look(); addEventListener('scroll', look, { passive: true }); addEventListener('resize', () => { low = null; look(); });
 });
 
 let shop = null;
@@ -45,13 +62,16 @@ async function load() {
 /* ---------- Before buying ---------- */
 
 const GETS = [
+  ['Unlimited games', 'Play every game mode as much as you like.'],
+  ['The supercar', 'Choose the paint, the glow underneath and the colour of the flames.'],
+  ['Engine sound', 'It growls while you think and roars when you get one right.'],
+  ['A gold name', 'Your name is gold on the leaderboard.'],
   ["Don't Look Back", 'New questions every game. Everyone else gets the same 10.'],
   ['New modes a week early', 'A new mode becomes free every week. You get it the week before.'],
   ['3 extra tries a day', 'If you lose the daily game, try the same questions again. Everyone else gets 1.'],
   ['Beyond the City', '10 harder questions every week.'],
   ['Past games', 'Play the questions from days you missed.'],
   ['Rush Hour', 'Endless, but the top 5 answers are banned and you get less time.'],
-  ['Your own car and plate', 'A pink car, and a heart on your number plate.'],
   ['No ads', 'Anywhere.'],
 ];
 

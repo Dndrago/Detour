@@ -78,3 +78,9 @@
 
 /* Tall phones have room for a bigger picture. */
 @media (min-height: 780px) and (max-width: 600px) { .nsign .scene { aspect-ratio: 1 / 1.02; } }
+
+/* Free games left today. */
+.games-left { justify-self: center; margin-top: var(--s-2); font-size: var(--t-sm); color: var(--white-soft); }
+.games-left[hidden] { display: none; }
+.games-left strong { color: var(--white); }
+.nsign__act .link-btn { justify-self: center; }

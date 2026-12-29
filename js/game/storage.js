@@ -1,6 +1,7 @@
 // Local profile: daily results, streak, tutorial flag, settings, secrets found and endless best under one JSON key.
 import { DISTRICTS } from './districts.js';
 import { validateUsername } from './plate.js';
+import { readGarage } from './garage.js';
 
 export const STORAGE_KEY = 'detour:v1';
 const DEFAULT_SETTINGS = Object.freeze({ sound: true, colorblind: false, scares: true });
@@ -40,7 +41,7 @@ function sanitize(raw) {
   const supporter = p.supporter === true;
   if (!supporter && unlocks.car === 'supporter') unlocks.car = 'light';
   const username = typeof p.username === 'string' && validateUsername(p.username).ok ? p.username : null;
-  return { results, redemption: byRun(p.redemption), yesterday: byRun(p.yesterday), tutorialSeen: p.tutorialSeen === true, settings, secrets, endlessBest, endlessBests, username, usernameAsked: p.usernameAsked === true, unlocks, supporter };
+  return { garage: readGarage(p.garage), results, redemption: byRun(p.redemption), yesterday: byRun(p.yesterday), tutorialSeen: p.tutorialSeen === true, settings, secrets, endlessBest, endlessBests, username, usernameAsked: p.usernameAsked === true, unlocks, supporter };
 }
 
 export function createStore(backend = defaultBackend()) {
@@ -108,7 +109,14 @@ export function createStore(backend = defaultBackend()) {
     },
     /** Whether the server last said this player is a supporter. Only for looks: the server checks again before every game. */
     isSupporter: () => load().supporter,
-    setSupporter(yes) { const p = load(); if (p.supporter !== !!yes) { p.supporter = !!yes; save(p); } },
+    setSupporter(yes) {
+      const p = load(); if (p.supporter === !!yes) return;
+      p.supporter = !!yes; if (yes) p.unlocks.car = 'supporter'; // they've just got it, so they're in it
+      save(p);
+    },
+    /** The Premium car's colours and sound: { paint, glow, flame, engine }. */
+    getGarage: () => load().garage,
+    setGarage(part) { const p = load(); p.garage = readGarage({ ...p.garage, ...part }); save(p); return { ...p.garage }; },
     /** Adds earned ids; returns only the new ones: { cars, badges }. */
     addUnlocks({ cars = [], badges = [] } = {}) {
       const p = load();

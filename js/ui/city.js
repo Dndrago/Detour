@@ -1,5 +1,7 @@
 // "Your collection": the map of secret roads found, the garage of cars, and the hall of shame.
 import { CARS, BADGES, cityMap } from '../game/unlocks.js';
+import { garageHTML as picksHTML, wireGarage } from './garage.js';
+import { lookOf } from '../game/garage.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -68,6 +70,16 @@ export function mapSVG(map) {
 }
 
 const CAR_PATH = 'M6 30 L10 21 Q13 15 20 14 L34 13 Q40 13 45 18 L52 22 Q60 23 62 27 L62 31 Q62 33 60 33 L56 33 A6 6 0 0 0 44 33 L24 33 A6 6 0 0 0 12 33 L8 33 Q6 33 6 30 Z';
+/** The Premium car: its paint, with its own light under it. */
+function superSVG({ paint, glow }) {
+  return `<svg class="car__art" viewBox="0 0 68 44" aria-hidden="true">
+    ${glow ? `<ellipse cx="34" cy="37" rx="31" ry="4.5" fill="${glow}" opacity="0.75"/>` : ''}
+    <path d="M3 28 L4 22 L2 17 L12 17.5 L20 18.5 Q26 13 36 13.5 L48 20 Q58 21.5 65 27 L65 33 L59 34 A6 6 0 0 0 47 34 L23 34 A6.4 6.4 0 0 0 10.2 34 L4 33 Z" fill="${paint}" stroke="rgba(214,220,255,0.45)" stroke-width="0.8"/>
+    <path d="M22 19 Q28 14.8 35.5 15 L45 20.5 L30 21 Z" fill="rgba(10,12,28,0.85)"/><path d="M24 26 L31 24 L29 29 Z" fill="rgba(5,6,14,0.8)"/>
+    <circle cx="16.6" cy="33.6" r="5" fill="#0b0c14" stroke="#9aa3ba" stroke-width="1.4"/><circle cx="53" cy="33.6" r="5" fill="#0b0c14" stroke="#9aa3ba" stroke-width="1.4"/>
+    <path d="M59 25.5 L64.5 27.5" stroke="#fff" stroke-width="1.6"/><path d="M3.4 24.5 L4 28" stroke="#ff2a35" stroke-width="1.8"/>
+  </svg>`;
+}
 function carSVG(color, locked) {
   return `<svg class="car__art" viewBox="0 0 68 44" aria-hidden="true">
     <path d="${CAR_PATH}" fill="${locked ? '#2A3058' : color}"/>
@@ -77,18 +89,18 @@ function carSVG(color, locked) {
   </svg>`;
 }
 
-function garageHTML(unlocks) {
+function garageHTML(unlocks, garage) {
   const have = new Set(['light', ...unlocks.cars]);
   return `<p class="city__lead">Unlock cars as you play. Tap one to use it.</p>
   <ul class="garage">${CARS.map((c) => {
     const got = have.has(c.id);
     const on = unlocks.car === c.id;
     return `<li><button class="car${got ? '' : ' is-locked'}${on ? ' is-on' : ''}" type="button" data-car="${c.id}" ${got ? '' : 'disabled'} aria-pressed="${on}">
-      ${carSVG(c.color, !got)}
+      ${c.supporters ? superSVG(lookOf('supporter', garage)) : carSVG(c.color, !got)}
       <span class="car__name">${got || c.supporters ? esc(c.name) : 'Locked'}</span>
       <span class="car__how">${got ? (on ? 'In use' : esc(c.how)) : c.supporters ? esc(c.how) : '???'}</span>
     </button></li>`;
-  }).join('')}</ul>`;
+  }).join('')}</ul>${unlocks.car === 'supporter' ? `<h3 class="city__sub">Your garage</h3>${picksHTML(garage)}` : ''}`;
 }
 
 function shameHTML(unlocks) {
@@ -121,7 +133,7 @@ export function openCity(store, { questions = [], bestIndex = -1, tab = 'map', o
       <div class="sheet__head"><h2 id="city-title">Your collection</h2><button class="sheet__close" type="button" data-close aria-label="Close">×</button></div>
       <div class="city__tabs" role="tablist">${tabs.map(([id, label]) => `<button type="button" role="tab" class="city__tab${which === id ? ' is-on' : ''}" aria-selected="${which === id}" data-tab="${id}">${label} <span class="num">${counts[id]}</span></button>`).join('')}</div>
       <div class="city__panel" role="tabpanel">
-        ${which === 'map' ? `<p class="city__lead">Rare answers open secret roads. Each one you find lights up here.</p>${mapSVG(map)}` : which === 'garage' ? garageHTML(unlocks) : shameHTML(unlocks)}
+        ${which === 'map' ? `<p class="city__lead">Rare answers open secret roads. Each one you find lights up here.</p>${mapSVG(map)}` : which === 'garage' ? garageHTML(unlocks, safe(() => store.getGarage(), null)) : shameHTML(unlocks)}
       </div>
     </div>`;
   };
@@ -135,11 +147,14 @@ export function openCity(store, { questions = [], bestIndex = -1, tab = 'map', o
     const c = e.target.closest('[data-car]');
     if (c && !c.disabled) { safe(() => store.setCar(c.dataset.car)); onCar(c.dataset.car); render('garage'); d.querySelector(`[data-car="${c.dataset.car}"]`)?.focus(); }
   });
+  wireGarage(d, (part) => {
+    safe(() => store.setGarage(part)); onCar('supporter');
+    const key = Object.keys(part)[0]; const scroller = d.querySelector('.sheet__inner'); const y = scroller.scrollTop; render('garage');
+    d.querySelector('.sheet__inner').scrollTop = y; d.querySelector(key === 'engine' ? '[data-pick-engine]' : `[data-pick-look="${key}"]:checked`)?.focus({ preventScroll: true });
+  });
   d.addEventListener('close', () => d.remove());
   document.body.appendChild(d);
   d.showModal();
   return d;
 }
 
-/** The colour of a car, for the headlight in the 3D city. */
-export const carColor = (id) => (CARS.find((c) => c.id === id) || CARS[0]).color;

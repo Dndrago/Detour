@@ -337,7 +337,10 @@ dialog.sheet[open] { animation: sheet-in var(--dur-ui) var(--ease-out); }
 .board__table .is-right { text-align: right; padding-left: 10px; padding-right: 0; }
 .board__table tr:last-child td { border-bottom: 0; }
 .board__plate { display: inline-block; padding: 3px 8px 1px; border-radius: 12px; background: var(--white); color: #14172b; font-family: var(--font-display); font-weight: 800; letter-spacing: 0.01em; }
-.board__table tr.is-top .board__plate { background: var(--gold); }
+/* Premium: a gold plate with light running across it now and then. */
+.board__table tr .board__plate.board__plate.is-gold { background: linear-gradient(110deg, rgba(255, 255, 255, 0) 42%, rgba(255, 255, 255, 0.95) 50%, rgba(255, 255, 255, 0) 58%) 130% 0 / 260% 100% no-repeat, linear-gradient(#FFE9A0, #F5BE3A 48%, #D9951A 52%, #FFD766); color: #2A1C00; box-shadow: 0 0 0 1px #FFE9A0, 0 0 14px rgba(255, 190, 60, 0.45); }
+@media (prefers-reduced-motion: no-preference) { .board__table .board__plate.is-gold { animation: gold-shine 4.2s linear infinite; } }
+@keyframes gold-shine { 0%, 62% { background-position: 130% 0, 0 0; } 100% { background-position: -40% 0, 0 0; } }
 .board__table tr.is-you .board__plate { background: var(--amber); }
 .board__table tr.is-you td { color: var(--amber); }
 .board__flag { width: 1%; text-align: right; }
@@ -423,13 +426,13 @@ body.is-waiting:not(.is-intro) :is(main, .topbar) { animation: come-back 0s 9s f
 .plate--tunnels { --p-bg: #E07A1A; --p-ink: #1D1607; --p-band: #8C4300; }
 .plate--pass { --p-bg: #6B4FD8; --p-ink: #FFFFFF; --p-band: #3B2696; }
 .plate--gold { --p-bg: linear-gradient(135deg, #C98A12, #F5B83D 30%, #FFE7A3 50%, #F5B83D 70%, #B9790B); --p-ink: #2A1B02; --p-band: #1D1607; --p-band-ink: #F5B83D; }
-/* After the colours, so a supporter's band is pink on every plate. */
-.plate.is-supporter { --p-band: #FF6FB5; --p-band-ink: #2A0A1B; }
+/* After the colours, so a supporter's band is gold on every plate. */
+.plate.is-supporter { --p-band: #FFC94A; --p-band-ink: #2A1C00; }
 .plate__band-mark svg { display: block; width: 1.25em; }
 .plate__shine { position: absolute; inset: 0; background: linear-gradient(110deg, transparent 35%, rgba(255, 255, 255, 0.55) 50%, transparent 65%); transform: translateX(-100%); animation: plate-shine 3.2s ease-in-out 600ms infinite; pointer-events: none; }
 @keyframes plate-shine { 0%, 60% { transform: translateX(-100%); } 100% { transform: translateX(100%); } }
-@media (prefers-reduced-motion: reduce) { /* After the colours, so a supporter's band is pink on every plate. */
-.plate.is-supporter { --p-band: #FF6FB5; --p-band-ink: #2A0A1B; }
+@media (prefers-reduced-motion: reduce) { /* After the colours, so a supporter's band is gold on every plate. */
+.plate.is-supporter { --p-band: #FFC94A; --p-band-ink: #2A1C00; }
 .plate__band-mark svg { display: block; width: 1.25em; }
 .plate__shine { animation: none; display: none; } }
 
@@ -599,3 +602,18 @@ body.is-touring main, body.is-touring .topbar { visibility: hidden; }
 .tour-card:focus, .tour-card:focus-visible { outline: none; }
 .tour__city { position: absolute; inset: 0; width: 100%; height: 100%; }
 .sheet__more { margin-top: var(--s-6); }
+
+/* ---------- Your garage: colours for the Premium car ---------- */
+.garage-picks { display: grid; gap: var(--s-4); }
+.picks { border: 0; margin: 0; padding: 0; min-width: 0; }
+.picks legend { padding: 0; font-weight: 700; font-size: var(--t-sm); }
+.picks__row { display: flex; gap: 0; margin: 2px 0 0 -4px; }
+.pick-dot { position: relative; flex: 0 1 auto; width: 42px; min-width: 0; height: 44px; display: grid; place-items: center; cursor: pointer; }
+.pick-dot input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
+.pick-dot__c { width: 28px; height: 28px; border-radius: 50%; background: radial-gradient(circle at 34% 28%, rgba(255, 255, 255, 0.5), rgba(255, 255, 255, 0) 46%), var(--c); box-shadow: inset 0 0 0 1.5px rgba(238, 240, 246, 0.4); transition: transform var(--dur-ui) var(--ease-out); }
+.pick-dot__c.is-off { background: linear-gradient(135deg, transparent 47%, var(--white-soft) 47% 53%, transparent 53%); }
+.pick-dot input:checked + .pick-dot__c { transform: scale(0.8); box-shadow: 0 0 0 4px #14162f, 0 0 0 7px var(--white); }
+.pick-dot input:focus-visible + .pick-dot__c { outline: 3px solid var(--amber); outline-offset: 9px; }
+.picks__engine { display: flex; align-items: center; justify-content: space-between; gap: var(--s-4); min-height: 48px; font-weight: 700; font-size: var(--t-sm); }
+.city__sub { margin: var(--s-6) 0 var(--s-3); font-size: 1.25rem; }
+.r-left { flex-basis: 100%; color: var(--white-soft); font-size: var(--t-sm); }

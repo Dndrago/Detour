@@ -10,7 +10,7 @@ export const CARS = [
   { id: 'photofinish', name: 'Photo finish', color: '#4FE0B6', how: 'Answer with less than 2 seconds left.' },
   { id: 'ghost', name: 'Ghost', color: '#DCE6FF', how: 'Get all 10 on a redemption.' },
   { id: 'nightbus', name: 'Night bus', color: '#6FA8FF', how: 'Get 25 in a row in Endless with the timer on.' },
-  { id: 'supporter', name: 'Supporter', color: '#FF6FB5', how: 'For supporters.', supporters: true },
+  { id: 'supporter', name: 'Supercar', color: '#7a3dff', how: 'With Premium.', supporters: true },
   { id: 'legend', name: 'Legend', color: '#FFE7A3', how: 'Get all 10 on the daily game.' },
 ];
 

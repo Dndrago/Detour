@@ -21,7 +21,7 @@ self.fetch = async (url, opts = {}) => {
   return new Response(JSON.stringify(s || { error: {} }), { status: s ? 200 : 404 });
 };
 
-const env = { DB: db, ADS_MODE: 'placeholder', STRIPE_SECRET_KEY: 'sk_test_pretend', STRIPE_WEBHOOK_SECRET: 'whsec_pretend', STRIPE_API_BASE: 'https://pretend.stripe', TIP_URL: 'https://ko-fi.com/pretend' };
+const env = { DB: db, ADS_MODE: 'placeholder', MODE_LIMIT: 'yes', STRIPE_SECRET_KEY: 'sk_test_pretend', STRIPE_WEBHOOK_SECRET: 'whsec_pretend', STRIPE_API_BASE: 'https://pretend.stripe', TIP_URL: 'https://ko-fi.com/pretend' };
 const ORIGIN = 'https://test.invalid';
 console.log = () => {}; // the server's own log lines
 async function serve({ path, method, body }) {

@@ -453,3 +453,18 @@ Approved on 28 December 2026. `js/drive/moments.js`. Every other answer stays qu
 - It waits for a tap on Start the first time, because browsers don't allow sound before one. Every spoken line is also on screen.
 - Voices are MP3s in `audio/`, made with Kokoro (Apache 2.0, free for commercial use) and mixed for this. Without them the opening still plays, silently.
 - People who have asked their device for less motion go straight to the tutorial.
+
+## Update 18: Premium worth buying (29 December 2026)
+
+Agreed by Divine on 29 December. The friends' version doesn't have any of this.
+
+- Free players get 5 games a day in all the game modes together (`freeModeGames` in js/site.js, 0 for no limit). The daily game and
+  extra daily tries never count. The server counts them (`modeGames` in server/runs.js). The limit starts by itself once Premium is
+  really on sale with live payments (`modeLimit` in server/shop.js); `MODE_LIMIT=yes` tries it with a test shop.
+- When the games run out, the results only say so. The Premium link is on the game modes page, never on the losing screen.
+- The pink car is now a supercar (js/drive/supercar.js). Flames come out on right answers and when you leave the city.
+- Your garage (js/game/garage.js, js/ui/garage.js): paint, glow, flames, and an engine sound switch. Anyone can try the colours on
+  the Premium page.
+- The engine (js/ui/engine.js) is made in the browser, with no sound files. It uses `scream`, the high one Divine chose; `deep` is
+  the other one.
+- Premium names are gold on the leaderboard, and the band on the number plate is gold instead of pink.

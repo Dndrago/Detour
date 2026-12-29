@@ -32,6 +32,15 @@ export function shopState(env) {
   return { open: keys && (!isLive(env) || seller), test: keys && !isLive(env) };
 }
 
+/**
+ * Games a day in the game modes for players without Premium, or null for no limit. Only while Premium can really be bought,
+ * so nobody is ever stopped with no way to carry on. MODE_LIMIT=yes switches it on with a test shop, for trying it out.
+ */
+export function modeLimit(env) {
+  const { open, test } = shopState(env);
+  return SITE.freeModeGames > 0 && open && (!test || env.MODE_LIMIT === 'yes') ? SITE.freeModeGames : null;
+}
+
 /* ---------- Stripe ---------- */
 
 async function stripe(env, method, path, { form, idempotencyKey } = {}) {

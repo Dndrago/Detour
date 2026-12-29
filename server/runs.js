@@ -31,6 +31,15 @@ export async function isSupporter(db, device) {
   return !!row;
 }
 
+/* ---------- Games a day ---------- */
+
+/** Mode games started today. Each one remembers its day, because only the player's own clock knows when their day starts. */
+async function modeGames(db, device, today) {
+  if (!device) return 0;
+  const row = await db.prepare("SELECT COUNT(*) AS n FROM runs WHERE device_id = ? AND mode NOT IN ('daily', 'redemption') AND json_extract(extra, '$.day') = ?").bind(device, today).first();
+  return row.n;
+}
+
 /* ---------- Loading and saving ---------- */
 
 const runsOf = async (db, device, mode, runNumber) =>
@@ -183,11 +192,18 @@ async function nextAttempt(db, device, mode) {
 const supportersOnly = () => new ApiError(402, 'supporters_only', 'That one is for supporters.');
 
 /** Starts a run, or returns the one already going (or already finished) for modes with a limit. */
-export async function startRun(db, device, body, now) {
+export async function startRun(db, device, body, now, { modeLimit = null } = {}) {
   const today = runNumberFor(body.date, now);
   const supporter = await isSupporter(db, device);
   const { mode } = body;
   let row;
+  /** A new game in one of the modes. Carrying on with one, or looking at a finished one, never comes through here. */
+  const newGame = async (run) => {
+    if (modeLimit !== null && !supporter && await modeGames(db, device, today) >= modeLimit) {
+      throw new ApiError(403, 'day_limit', `You've played your ${modeLimit} free games today. You get ${modeLimit} more tomorrow.`);
+    }
+    return insertRun(db, { device, mode, now, ...run, extra: { ...run.extra, day: today } });
+  };
 
   if (mode === 'daily') {
     row = (await runsOf(db, device, 'daily', today))[0]
@@ -210,12 +226,12 @@ export async function startRun(db, device, body, now) {
     }
     if (!warmUp && n !== today - 1 && !supporter) throw supportersOnly();
     row = (await runsOf(db, device, 'past', n))[0]
-      || await insertRun(db, { device, mode, runNumber: n, attempt: 1, ids: dailyIds(n), now });
+      || await newGame({ runNumber: n, attempt: 1, ids: dailyIds(n) });
   } else if (mode === 'endless') {
     const variant = body.variant ?? 'normal';
     if (!['normal', 'calm', 'rush'].includes(variant)) throw new ApiError(400, 'bad_request', 'Unknown kind of Endless.');
     if (variant === 'rush' && !supporter) throw supportersOnly();
-    row = await insertRun(db, { device, mode, runNumber: 0, attempt: await nextAttempt(db, device, mode), variant, ids: endlessIds(today, variant), now });
+    row = await newGame({ runNumber: 0, attempt: await nextAttempt(db, device, mode), variant, ids: endlessIds(today, variant) });
   } else if (mode === 'beyond') {
     if (!supporter) throw supportersOnly();
     const set = body.run;
@@ -223,13 +239,13 @@ export async function startRun(db, device, body, now) {
     const tries = await runsOf(db, device, 'beyond', set);
     const last = tries[tries.length - 1];
     if (last && (last.status === 'playing' || last.status === 'escaped' || tries.length >= BEYOND_TRIES)) row = last;
-    else row = await insertRun(db, { device, mode, runNumber: set, attempt: tries.length + 1, ids: beyondIds(set), now });
+    else row = await newGame({ runNumber: set, attempt: tries.length + 1, ids: beyondIds(set) });
   } else if (typeof mode === 'string' && Object.hasOwn(GAMES, mode)) {
     const game = GAMES[mode];
     const { state, days } = accessTo(mode, today, supporter);
     if (state === 'next' || state === 'hidden') throw new ApiError(403, 'not_out', state === 'next' ? `This mode is free ${inDays(days)}.` : "This mode isn't out yet.");
     const going = game.resumes ? await db.prepare("SELECT * FROM runs WHERE device_id = ? AND mode = ? AND status = 'playing' ORDER BY attempt DESC LIMIT 1").bind(device, mode).first() : null;
-    row = going || await insertRun(db, { device, mode, runNumber: 0, attempt: await nextAttempt(db, device, mode), ...game.deal(today, state === 'free-set'), now });
+    row = going || await newGame({ runNumber: 0, attempt: await nextAttempt(db, device, mode), ...game.deal(today, state === 'free-set') });
   } else {
     throw new ApiError(400, 'bad_request', 'Unknown kind of game.');
   }
@@ -426,7 +442,7 @@ export async function revealAnswers(db, device, id, now) {
 
 const brief = (row) => (row ? { status: row.status, safeCount: JSON.parse(row.state).safeCount } : null);
 
-export async function stateFor(db, device, date, now) {
+export async function stateFor(db, device, date, now, { modeLimit = null } = {}) {
   const today = runNumberFor(date, now);
   const supporter = await isSupporter(db, device);
   const rows = device ? (await db.prepare(
@@ -447,6 +463,8 @@ export async function stateFor(db, device, date, now) {
   return {
     today,
     supporter,
+    /** Mode games left today: { limit, left }, or null when there's no limit. */
+    games: modeLimit === null || supporter ? null : { limit: modeLimit, left: Math.max(0, modeLimit - await modeGames(db, device, today)) },
     daily: await show(daily),
     redemption: { ...redemptionState(daily, redemptions, supporter), last: await show(lastRedemption) },
     yesterday: { run: yesterday, ...(await show(of('past', yesterday)[0]) ? { played: await show(of('past', yesterday)[0]) } : { played: null }) },

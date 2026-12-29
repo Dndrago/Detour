@@ -13,12 +13,12 @@ export function makeMate(S, { color = '#45c4ff', plate = 'PLAYER 2' } = {}) {
   const root = new THREE.Group(), shell = new THREE.Group(); root.add(shell);
   const mat = solid(S.U); mat.uniforms.uTint.value.set(color); mat.uniforms.uFill.value = 0.34;
   const add = (geo, to = shell) => { const m = new THREE.Mesh(geo, mat); m.frustumCulled = false; m.renderOrder = 4; to.add(m); return m; };
-  add(S.parts.body.geometry); const bumper = add(S.parts.bumper.geometry), pipe = add(S.parts.pipe.geometry); pipe.position.set(0.48, 0.3, 1.8);
-  const face = makeFace(0.62, 0.145, 620); face.plate(plate); const tag = new THREE.Mesh(new THREE.PlaneGeometry(0.62, 0.145), signMaterial(S.U, face.tex)); tag.position.set(0, 0.63, 2.05); tag.rotation.x = -0.06; tag.renderOrder = 5; tag.frustumCulled = false; shell.add(tag);
-  const wheels = S.wheels.map((w) => { const hub = new THREE.Group(), roll = new THREE.Group(); hub.position.set(w.x, w.y, w.z); add(w.tyre.geometry, roll); add(w.rim.geometry, roll); hub.add(roll); root.add(hub); return { hub, roll }; });
+  add(S.parts.body.geometry); const bumper = add(S.parts.bumper.geometry), pipe = add(S.parts.pipe.geometry); pipe.position.set(...S.fit.pipe);
+  const face = makeFace(0.62, 0.145, 620); face.plate(plate); const tag = new THREE.Mesh(new THREE.PlaneGeometry(0.62, 0.145), signMaterial(S.U, face.tex)); tag.position.set(...S.fit.plate); tag.rotation.x = -0.06; tag.renderOrder = 5; tag.frustumCulled = false; shell.add(tag);
+  const wheels = S.wheels.map((w) => { const hub = new THREE.Group(), roll = new THREE.Group(); hub.position.set(w.x, w.y, w.z); roll.scale.copy(w.roll.scale); add(w.tyre.geometry, roll); add(w.rim.geometry, roll); hub.add(roll); root.add(hub); return { hub, roll }; });
   const shade = patch(S, 2.9, 5.4, (c) => { c.filter = 'blur(12px)'; c.fillStyle = 'rgba(4,5,12,0.85)'; c.fillRect(30, 34, 68, 188); });
   const beam = patch(S, 7, 22, (c) => { const g = c.createLinearGradient(0, 256, 0, 0); g.addColorStop(0, 'rgba(255,236,200,0.34)'); g.addColorStop(1, 'rgba(255,236,200,0)'); c.filter = 'blur(9px)'; c.fillStyle = g; c.beginPath(); c.moveTo(48, 250); c.lineTo(80, 250); c.lineTo(112, 0); c.lineTo(16, 0); c.fill(); });
-  const glow = S.points(6); S.scene.add(root, shade, beam, glow.m);
+  const { tail, head, blink: side } = S.fit; const glow = S.points(6); S.scene.add(root, shade, beam, glow.m);
   const amber = new THREE.Color('#ff9a1f'); let clock = 0;
   const mate = {
     root, shell, bumper, pipe, wheels, x: 1.8, y: 0, z: 0, vx: 0, aim: 1.8, gap: 0, want: 0, grip: 3.2, free: true, turn: 0, tilt: 0, nose: 0, brake: 0, hazard: false, limp: 0, lights: 1,
@@ -33,7 +33,7 @@ export function makeMate(S, { color = '#45c4ff', plate = 'PLAYER 2' } = {}) {
       const yaw = root.rotation.y, cs = Math.cos(yaw), sn = Math.sin(yaw); let i = 0; const up = Math.cos(mate.tilt);
       const put = (lx, ly, lz, c, size, a) => glow.set(i++, mate.x + lx * cs + lz * sn, mate.y + ly * up, mate.z - lx * sn + lz * cs, c, size, a);
       const blink = mate.hazard && (clock * 1.6) % 1 < 0.5 ? 1 : 0;
-      for (const s of [-1, 1]) { put(s * 0.62, 0.86, 2.1, S.U.uRed.value, 1.2 + mate.brake * 1.3, 0.3 + mate.brake * 0.6); put(s * 0.52, 0.62, -2.2, S.HEADC, 1.6, 0.5 * mate.lights); put(s * 0.56, 0.72, 2.12, amber, 0.9, blink * 0.8); } glow.done();
+      for (const s of [-1, 1]) { put(s * tail[0], tail[1], tail[2], S.U.uRed.value, 1.2 + mate.brake * 1.3, 0.3 + mate.brake * 0.6); put(s * head[0], head[1], head[2], S.HEADC, 1.6, 0.5 * mate.lights); put(s * side[0], side[1], side[2], amber, 0.9, blink * 0.8); } glow.done();
       mat.uniforms.uLit.value.set(0.5 + mate.brake * 0.6, mate.lights, blink, 1);
       shade.position.set(mate.x, 0.02, mate.z); shade.rotation.y = yaw; beam.position.set(mate.x - sn * 13, 0.035, mate.z - cs * 13); beam.rotation.y = yaw; beam.visible = mate.lights > 0.5 && mate.free;
     },

@@ -6,7 +6,8 @@ import '../world/setup.js';
 import { PALETTES, makePalette, mixPalette, DAWN } from '../world/layout.js';
 import { createRng } from '../world/rng.js';
 import { makeUniforms, solid, roadMaterial, towerMaterial, waterMaterial, skyMaterial, planetMaterial, glowMaterial, signMaterial, LAMP } from './shade.js';
-import { heroCar, wheelParts, WHEELS, jamCar, lorry, parapet, lampPair, gantryFrame, cube, litCube } from './models.js';
+import { heroCar, wheelParts, HERO_FIT, jamCar, lorry, parapet, lampPair, gantryFrame, cube, litCube } from './models.js';
+import { superCar, superWheel, SUPER_FIT } from './supercar.js';
 import { makeFace, letterCells, lettering } from './signs.js';
 
 export const LANES = [-5.4, -1.8, 1.8, 5.4];
@@ -39,7 +40,7 @@ function budget() {
   return { small, weak, ratio: Math.min(devicePixelRatio || 1, small ? (weak ? 1.5 : 2) : 2) };
 }
 
-export async function createStage(canvas, { reduced = false, color = '#F5B83D', name = '', colourblind = false, place = 'city' } = {}) {
+export async function createStage(canvas, { reduced = false, color = '#F5B83D', shape = 'hatch', name = '', colourblind = false, place = 'city' } = {}) {
   let renderer;
   const can = budget();
   try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' }); } catch { return null; }
@@ -123,27 +124,64 @@ export async function createStage(canvas, { reduced = false, color = '#F5B83D', 
   const HEADC = new THREE.Color('#fff1d6');
 
   /* ---------- your car ---------- */
-  const heroMat = keep(solid(U)); heroMat.uniforms.uTint.value.set(color); heroMat.uniforms.uFill.value = 0.34;
-  const parts = heroCar(); const wheel = wheelParts();
+  const heroMat = keep(solid(U)); heroMat.uniforms.uTint.value.set(color); heroMat.uniforms.uFill.value = 0.34; heroMat.uniforms.uMine.value = 1;
+  // Two shapes of car. Each is built the first time it's needed.
+  const SHAPES = { hatch: [heroCar, HERO_FIT, wheelParts], super: [superCar, SUPER_FIT, superWheel] }; const built = {};
+  const build = (id) => (built[id] ||= { ...SHAPES[id][0](), ...SHAPES[id][2]() });
+  let fit = SHAPES[shape][1];
+  const parts = build(shape);
   const car = {
     x: LANES[1], y: 0, z: 0, vx: 0, aim: LANES[1], speed: 0, want: 0, grip: 3.2, turn: 0, pitch: 0, spin: 0,
-    brake: 0, wobble: 0, limp: 0, tilt: 0, nose: 0, heave: 0, free: true, hazard: false, headlights: 1, flicker: 0,
+    brake: 0, wobble: 0, limp: 0, tilt: 0, nose: 0, heave: 0, free: true, hazard: false, headlights: 1, flicker: 0, flame: 0,
     drop: [0, 0, 0, 0], burst: [false, false, false, false], scrape: 0,
   };
   const root = new THREE.Group(), shell = new THREE.Group();
   root.add(shell);
   const heroBody = mesh(parts.body, heroMat, { order: 4 }), bumper = mesh(parts.bumper, heroMat, { order: 4 }), pipe = mesh(parts.pipe, heroMat, { order: 4 });
-  pipe.position.set(0.48, 0.3, 1.8);
   shell.add(heroBody, bumper, pipe);
   const plateFace = keep(makeFace(0.62, 0.145, 620)); plateFace.plate(name || SITE.name);
   const plate = mesh(new THREE.PlaneGeometry(0.62, 0.145), signMaterial(U, plateFace.tex), { order: 5 });
-  plate.position.set(0, 0.63, 2.05); plate.rotation.x = -0.06; shell.add(plate);
-  const wheels = WHEELS.map(([x, y, z]) => {
-    const hub = new THREE.Group(), roll = new THREE.Group(); hub.position.set(x, y, z);
-    const t = mesh(wheel.tyre, heroMat, { order: 4 }), r = mesh(wheel.rim, heroMat, { order: 4 }); roll.add(t, r); hub.add(roll); root.add(hub);
-    return { hub, roll, tyre: t, rim: r, x, y, z };
+  plate.rotation.x = -0.06; shell.add(plate);
+  const wheels = fit.wheels.map(() => {
+    const hub = new THREE.Group(), roll = new THREE.Group();
+    const t = mesh(parts.tyre, heroMat, { order: 4 }), r = mesh(parts.rim, heroMat, { order: 4 }); roll.add(t, r); hub.add(roll); root.add(hub);
+    return { hub, roll, tyre: t, rim: r, x: 0, y: 0, z: 0 };
   });
+  /** Puts the wheels, plate and exhaust where this shape has them. */
+  function place() {
+    fit.wheels.forEach(([x, y, z, big = 1], i) => { const w = wheels[i]; Object.assign(w, { x, y, z }); w.hub.position.set(x, y, z); w.roll.scale.setScalar(big); });
+    pipe.position.set(...fit.pipe); plate.position.set(...fit.plate);
+  }
+  place();
+  /** Changes the shape of your car: 'hatch' or 'super'. */
+  function setShape(id) {
+    if (!SHAPES[id] || fit === SHAPES[id][1]) return;
+    const p = build(id); fit = SHAPES[id][1]; for (const g of Object.values(p)) keep(g);
+    heroBody.geometry = p.body; bumper.geometry = p.bumper; pipe.geometry = p.pipe; for (const w of wheels) { w.tyre.geometry = p.tyre; w.rim.geometry = p.rim; } place();
+  }
+  /**
+   * How your car looks: { shape, paint, matte, glow, flame }. `glow` is the light under it, or null for none.
+   * `flame` is the colour that comes out of the exhausts, for cars that have it.
+   */
+  let flameTint = null;
+  function setLook({ shape: id = 'hatch', paint = color, matte = false, glow = null, flame = null } = {}) {
+    setShape(id); heroMat.uniforms.uTint.value.set(paint); heroMat.uniforms.uMatte.value = matte ? 1 : 0;
+    U.uGlow.value.set(glow || '#000000'); flameTint = flame ? new THREE.Color(flame) : null;
+  }
+  const blast = { power: 0, left: 0 };
   const carGlow = points(6);
+  const FLAME = 26; const fire = points(FLAME * 2, glowMat, 9); const HOT = new THREE.Color('#fff6e2'), fireC = new THREE.Color();
+  /** Flames from both exhausts, as long as car.flame says (0 to 1). */
+  function burn(t, cs, sn) {
+    const f = flameTint ? car.flame : 0;
+    for (let i = 0; i < FLAME * 2; i++) {
+      if (f < 0.02) { fire.fade(i, 0); continue; }
+      const s = i % 2 ? 1 : -1, k = (i >> 1) / FLAME; const lick = reduced ? 1 : 0.8 + 0.1 * Math.sin(t * 47 + s) + 0.1 * Math.sin(t * 83 + s);
+      const lx = s * 0.11 + Math.sin(t * 39 + k * 9) * 0.035 * k, ly = fit.pipe[1] + 0.05 * k + Math.sin(t * 53 + k * 8 + s) * 0.03 * k, lz = fit.pipe[2] + 0.16 + k * 1.25 * f * lick;
+      fire.set(i, car.x + lx * cs + lz * sn, car.y + ly, car.z - lx * sn + lz * cs, fireC.copy(HOT).lerp(flameTint, Math.min(1, 0.3 + k * 2)), (0.5 + 0.35 * Math.sin(Math.min(1, k * 1.5) * Math.PI) - 0.3 * k) * (0.6 + 0.4 * f), Math.min(1, f * 1.6) * (1 - k) ** 1.4 * 0.7);
+    }
+    fire.done();
+  }
 
   /** The road under the car, for modes that leave the flat. */
   const ground = { x: 0, y: 0, slope: 0 };
@@ -252,7 +290,7 @@ export async function createStage(canvas, { reduced = false, color = '#F5B83D', 
     if (any) m.instanceMatrix.needsUpdate = true;
   }
 
-  scene.add(planets, sky, ...towers, water, deck, other, edges, lamps, lampGlow.m, stream.m, root, carGlow.m, jam, lorries, tags, jamGlow.m, sparkPts.m, smokePts.m, bits, glows);
+  scene.add(planets, sky, ...towers, water, deck, other, edges, lamps, lampGlow.m, stream.m, root, carGlow.m, fire.m, jam, lorries, tags, jamGlow.m, sparkPts.m, smokePts.m, bits, glows);
 
   /* ---------- colours of the night ---------- */
   const pal = makePalette(), from = makePalette(), to = makePalette(); let palT = 1, sun = 0;
@@ -348,8 +386,11 @@ export async function createStage(canvas, { reduced = false, color = '#F5B83D', 
     heroMat.uniforms.uLit.value.set((0.5 + car.brake * 0.6) * dead, car.headlights, blink, 1);
     { const cs = Math.cos(yaw), sn = Math.sin(yaw); let i = 0;
       const put = (lx, ly, lz, col, sz, al) => carGlow.set(i++, car.x + lx * cs + lz * sn, car.y + ly + shell.position.y, car.z - lx * sn + lz * cs, col, sz, al);
-      for (const s of [-1, 1]) { put(s * 0.62, 0.86, 2.1, U.uRed.value, 1.2 + car.brake * 1.3, (0.3 + car.brake * 0.6) * dead); put(s * 0.52, 0.62, -2.2, HEADC, 1.6, 0.5 * car.headlights * dead); put(s * 0.56, 0.72, 2.12, hot[1], 0.9, blink * 0.8); }
-      carGlow.done(); }
+      const { tail, head, blink: side } = fit;
+      for (const s of [-1, 1]) { put(s * tail[0], tail[1], tail[2], U.uRed.value, 1.2 + car.brake * 1.3, (0.3 + car.brake * 0.6) * dead); put(s * head[0], head[1], head[2], HEADC, 1.6, 0.5 * car.headlights * dead); put(s * side[0], side[1], side[2], hot[1], 0.9, blink * 0.8); }
+      carGlow.done(); burn(t, cs, sn); }
+
+    blast.left -= dt; car.flame = damp(car.flame, blast.left > 0 ? blast.power : 0, blast.left > 0 ? 16 : 7, dt);
 
     // camera
     for (const g of [ask, verdict]) if (g.hold !== null) g.place(car.z - g.hold);
@@ -423,7 +464,7 @@ export async function createStage(canvas, { reduced = false, color = '#F5B83D', 
   }
   function reset() {
     for (const t of tweens.splice(0)) t.done(); pace = 1; shake.a = 0; sun = 0; each.clear();
-    Object.assign(car, { x: LANES[1], aim: LANES[1], vx: 0, y: 0, speed: 22, want: 22, grip: 3.2, turn: 0, pitch: 0, brake: 0, wobble: 0, tilt: 0, nose: 0, heave: 0, free: true, hazard: false, headlights: 1, flicker: 0, scrape: 0, drop: [0, 0, 0, 0], burst: [false, false, false, false] });
+    Object.assign(car, { x: LANES[1], aim: LANES[1], vx: 0, y: 0, speed: 22, want: 22, grip: 3.2, turn: 0, pitch: 0, brake: 0, wobble: 0, tilt: 0, nose: 0, heave: 0, free: true, hazard: false, headlights: 1, flicker: 0, flame: 0, scrape: 0, drop: [0, 0, 0, 0], burst: [false, false, false, false] });
     Object.assign(cam, { back: 8.6, up: 2.7, ahead: 14, aimY: 2.3, swing: 0, follow: 0.72, pull: 0, zoom: 1, roll: 0, hold: null, stay: null });
     bumper.visible = pipe.visible = true; for (const p of [bumper, pipe]) p.rotation.set(0, 0, 0); bumper.position.set(0, 0, 0); plate.rotation.z = 0;
     ask.hide(); verdict.hide(); clearJam(); dropLetter(); Object.assign(ground, { x: 0, y: 0, slope: 0 }); cut.value = -1e7; gap.value.set(1e7, 1e7); U.uChase.value.set(0, 0, 0); faceBack(false); rear.live = false;
@@ -468,7 +509,11 @@ export async function createStage(canvas, { reduced = false, color = '#F5B83D', 
     /** The road shows between `top` and `bottom` px from the edges; the keyboard and words have the rest. */
     setFrame(top, bottom, ms = 260, right = 0) { const a = { ...frame }; return tween(ms, (k) => { frame = { top: mix(a.top, top, k), bottom: mix(a.bottom, bottom, k), right: mix(a.right, right, k) }; }, ease.out); },
     setSun(k) { sun = k; }, get sun() { return sun; },
-    setPaint(hex) { try { heroMat.uniforms.uTint.value.set(hex); } catch { /* keep the old paint */ } },
+    setLook,
+    setPaint(hex) { try { heroMat.uniforms.uTint.value.set(hex); heroMat.uniforms.uMatte.value = 0; } catch { /* keep the old paint */ } },
+    /** Flames from the exhausts for `ms`, on cars that have them. */
+    blast(power = 1, ms = 600) { blast.power = power; blast.left = ms / 1000; },
+    get fit() { return fit; },
     setPlate(text) { plateFace.plate(text || SITE.name); },
     setColorblind(on) { stage.cb = !!on; U.uRed.value.set(on ? '#ff8a1f' : '#ff2a35'); },
     setPaused(on) { paused = !!on; if (paused) stop(); else go(); },
