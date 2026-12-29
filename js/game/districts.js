@@ -18,7 +18,7 @@ export function ENDLESS_DISTRICT(safeCount) {
   return DISTRICTS[Math.floor(n / 2) % 5];
 }
 
-const TIMERS = Object.freeze([15, 15, 15, 15, 13, 13, 12, 12, 10, 10]);
+const TIMERS = Object.freeze([15, 15, 15, 15, 14, 14, 14, 13, 13, 12]);
 
 /** The district a player with `safeCount` safe answers is in. */
 export function districtFor(safeCount) {

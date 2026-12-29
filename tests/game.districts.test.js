@@ -30,12 +30,12 @@ test('districtFor clamps out-of-range and bad input', () => {
 });
 
 test('timeLimitFor follows the timer table', () => {
-  assert.deepEqual([0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map(timeLimitFor), [15, 15, 15, 15, 13, 13, 12, 12, 10, 10]);
+  assert.deepEqual([0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map(timeLimitFor), [15, 15, 15, 15, 14, 14, 14, 13, 13, 12]);
 });
 
 test('timeLimitFor clamps out-of-range indexes', () => {
   assert.equal(timeLimitFor(-1), 15);
-  assert.equal(timeLimitFor(12), 10);
+  assert.equal(timeLimitFor(12), 12);
 });
 
 test('DISTRICTS cannot be mutated by callers', () => {

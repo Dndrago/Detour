@@ -133,7 +133,7 @@ test('timeLimit follows the question index', () => {
   const r = started();
   const limits = [];
   for (let i = 0; i < 10; i++) { limits.push(r.timeLimit()); r.submit('purple'); }
-  assert.deepEqual(limits, [15, 15, 15, 15, 13, 13, 12, 12, 10, 10]);
+  assert.deepEqual(limits, [15, 15, 15, 15, 14, 14, 14, 13, 13, 12]);
 });
 
 test('answers record elapsed ms from the injected clock', () => {
@@ -265,7 +265,7 @@ test('endless: timer holds at the question-10 limit', () => {
   r.start();
   const limits = [];
   for (let i = 0; i < 13; i++) { limits.push(r.timeLimit()); r.submit('grape'); }
-  assert.deepEqual(limits, [15, 15, 15, 15, 13, 13, 12, 12, 10, 10, 10, 10, 10]);
+  assert.deepEqual(limits, [15, 15, 15, 15, 14, 14, 14, 13, 13, 12, 12, 12, 12]);
 });
 
 test('unknown mode is treated as daily', () => {

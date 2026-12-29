@@ -468,3 +468,6 @@ Agreed by Divine on 29 December. The friends' version doesn't have any of this.
 - The engine (js/ui/engine.js) is made in the browser, with no sound files. It uses `scream`, the high one Divine chose; `deep` is
   the other one.
 - Premium names are gold on the leaderboard, and the band on the number plate is gold instead of pink.
+
+Later that evening, from Divine: the opening's Start button stays still and the city behind it moves with the mouse. The daily game
+and Endless allow 15, 15, 15, 15, 14, 14, 14, 13, 13, 12 seconds (it was 15 down to 10).

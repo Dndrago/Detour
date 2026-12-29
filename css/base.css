@@ -390,7 +390,11 @@ body.is-intro { overflow: hidden; }
 .intro__eyes { position: absolute; z-index: 3; left: 50%; bottom: calc(50% + 62px); display: flex; gap: 14px; transform: translateX(-50%); }
 .intro__eyes i { width: 62px; height: 32px; border-radius: 31px 31px 0 0; background: radial-gradient(circle at var(--at, 73%) 100%, #14131f 14.5px, transparent 15.5px), #fffdf6; box-shadow: 0 0 34px rgba(255, 236, 196, 0.35); transform-origin: 50% 100%; animation: blink 4.6s ease-in-out 900ms infinite; }
 @keyframes blink { 0%, 3.5%, 100% { transform: none; } 1.8% { transform: scaleY(0.05); } }
-.intro__start { position: absolute; z-index: 3; left: 50%; top: 50%; transform: translate(-50%, -50%); min-width: 200px; }
+/* Centred without a transform: .btn moves with one when it's hovered or pressed, and this button must stay put. */
+.intro__start { position: absolute; z-index: 3; inset: 0; margin: auto; width: 200px; height: fit-content; }
+.intro__start:is(:hover, :active) { transform: none; }
+/* Waiting for Start: the city shows through, dimmed, and moves with the mouse. */
+.intro.is-dark.is-ready .intro__title::before { opacity: 0.45; }
 .intro.is-out { opacity: 0; transition: opacity 400ms ease-out; pointer-events: none; }
 /* Until the opening has played, the page behind it stays out of sight. If a script fails, it shows itself. */
 body:is(.is-waiting, .is-intro) :is(main, .topbar) { visibility: hidden; }
