@@ -526,6 +526,9 @@ body.is-waiting:not(.is-intro) :is(main, .topbar) { animation: come-back 0s 9s f
 .ad-ask__acts .btn { flex: 1 1 140px; }
 .ad-ask__now { margin-top: var(--s-4); }
 .ad-slot { min-height: 124px; display: grid; align-content: start; gap: var(--s-2); overflow: hidden; }
+.ad-results { display: block; width: 100%; height: 250px; }
+@media (min-width: 860px) { .ad-results { height: 90px; } }
+#r-ad:is(.ad-ask, .ad-slot) { margin-block: var(--s-7); }
 .ad-slot__label { color: var(--white-soft); font-size: var(--t-xs); }
 .ad-slot__empty { color: var(--white-soft); font-size: var(--t-sm); display: grid; place-items: center; min-height: 72px; border: 1.5px dashed var(--line-strong); border-radius: var(--radius-s); }
 .ad-slot--break { margin-bottom: var(--s-5); }

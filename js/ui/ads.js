@@ -1,4 +1,4 @@
-// Ads. One space at the bottom of the results, and one break after every third game of anything but the daily one.
+// Ads. One space on the results page, after the answers and away from the buttons, and one break after every third game of anything but the daily one.
 // Never during questions, never on the losing animation, never with the paid version.
 // Nothing from Google loads until the player says yes, and "No thanks" means no ads at all.
 import { SITE } from '../site.js';
@@ -12,6 +12,7 @@ const BREAK_GIVE_UP_MS = 4000;
 let ads = null; // { mode: 'placeholder' | 'live', client, slot, breaks }, or null for none
 let host = null;
 let loaded = null;
+let script = null;
 
 export function adChoice() {
   try { const c = localStorage.getItem(CHOICE_KEY); return c === 'yes' || c === 'no' ? c : null; } catch { return null; }
@@ -28,8 +29,10 @@ function choose(choice) {
 
 export function setupAds(state) {
   ads = state?.supporter ? null : state?.ads || null;
-  if (ads?.mode === 'live' && adChoice() === 'yes') load();
+  // Breaks load ahead of time, and only on the page with the game. The results ad loads when it's needed.
+  if (breaksHere() && adChoice() === 'yes') load();
 }
+const breaksHere = () => ads?.mode === 'live' && ads.breaks && !!document.getElementById('screen-results');
 
 /* ---------- Google ---------- */
 
@@ -39,7 +42,7 @@ function load() {
   window.adsbygoogle = window.adsbygoogle || [];
   // Children play this. Never personalised, and tagged for under-age visitors.
   window.adsbygoogle.requestNonPersonalizedAds = 1;
-  const s = document.createElement('script');
+  const s = script = document.createElement('script');
   s.async = true;
   s.crossOrigin = 'anonymous';
   s.src = `https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${ads.client}`;
@@ -66,39 +69,44 @@ export function mountResultsAd(el) {
   draw();
 }
 
-function draw() {
+/** `justAsked`: they've just pressed a button here, so the ad waits a moment, or a second tap could land on it. */
+function draw(justAsked = false) {
   if (!host) return;
   host.className = '';
   host.innerHTML = '';
   const choice = adChoice();
-  if (!ads || choice === 'no') return;
+  if (!ads || choice === 'no' || (ads.mode === 'live' && !ads.slot)) return;
   if (choice === null) {
     host.className = 'ad-ask';
     host.innerHTML = questionHTML('here');
     host.querySelectorAll('[data-choice]').forEach((b) => b.addEventListener('click', () => {
       choose(b.dataset.choice);
-      if (b.dataset.choice === 'yes' && ads.mode === 'live') load();
-      draw();
+      draw(true);
       announce(b.dataset.choice === 'yes' ? 'Thanks. Ads are on.' : 'No ads, then.');
     }));
     return;
   }
-  if (ads.mode === 'live' && !ads.slot) return;
   host.className = 'ad-slot';
   host.setAttribute('role', 'complementary');
   host.setAttribute('aria-label', 'Advertisement');
   if (ads.mode === 'placeholder') {
-    host.innerHTML = '<span class="ad-slot__label">Ad</span><span class="ad-slot__empty">Empty for now. An ad goes here.</span>';
+    host.innerHTML = '<span class="ad-slot__label">Advertisements</span><span class="ad-slot__empty">Empty for now. An ad goes here.</span>';
     return;
   }
-  load();
-  host.innerHTML = '<span class="ad-slot__label">Ad</span>';
+  host.innerHTML = '<span class="ad-slot__label">Advertisements</span>';
   const ins = document.createElement('ins');
-  ins.className = 'adsbygoogle';
-  ins.style.display = 'block';
-  Object.assign(ins.dataset, { adClient: ads.client, adSlot: ads.slot, adFormat: 'horizontal', fullWidthResponsive: 'false', tagForAgeTreatment: '1' });
+  ins.className = 'adsbygoogle ad-results'; // its size is in css/base.css, so nothing jumps when the ad arrives
+  Object.assign(ins.dataset, { adClient: ads.client, adSlot: ads.slot, tagForAgeTreatment: '1' }); // 1: treat as a child
   host.append(ins);
-  push({});
+  const here = host;
+  const away = () => { if (ins.isConnected) { here.className = ''; here.innerHTML = ''; } };
+  new MutationObserver(() => { if (ins.dataset.adStatus === 'unfilled') away(); }).observe(ins, { attributes: true, attributeFilter: ['data-ad-status'] });
+  setTimeout(() => {
+    if (!ins.isConnected) return;
+    load(); if (loaded === 'failed') { away(); return; }
+    script?.addEventListener('error', away); // an ad blocker, usually
+    try { push({}); } catch { away(); }
+  }, justAsked ? 1200 : 0);
 }
 
 /* ---------- The break between games ---------- */
@@ -128,7 +136,7 @@ function dialog(html, label) {
 
 function placeholderBreak() {
   return new Promise((done) => {
-    const d = dialog(`<div class="ad-slot ad-slot--break"><span class="ad-slot__label">Ad</span><span class="ad-slot__empty">Empty for now. A full-screen ad goes here.</span></div>
+    const d = dialog(`<div class="ad-slot ad-slot--break"><span class="ad-slot__label">Advertisements</span><span class="ad-slot__empty">Empty for now. A full-screen ad goes here.</span></div>
       <button class="btn btn--block" type="button"><span>Keep playing</span></button>`, 'Advertisement');
     d.addEventListener('close', done);
     d.querySelector('button').addEventListener('click', () => d.close());
@@ -142,8 +150,8 @@ export function openAdChoice() {
     <p class="ad-ask__now">${now === 'yes' ? 'Right now: ads are on.' : now === 'no' ? 'Right now: no ads.' : "You haven't chosen yet, so there are no ads."}</p>`, 'Ad choice');
   d.querySelectorAll('[data-choice]').forEach((b) => b.addEventListener('click', () => {
     choose(b.dataset.choice);
-    if (b.dataset.choice === 'yes' && ads?.mode === 'live') load();
-    draw();
+    if (b.dataset.choice === 'yes' && breaksHere()) load();
+    draw(true);
     d.close();
   }));
   d.addEventListener('click', (e) => { if (e.target === d) d.close(); });

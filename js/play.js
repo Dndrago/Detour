@@ -1155,6 +1155,7 @@ function showResults(view, { justPlayed = false, redemptionView = null, justRede
     </section>
 
     ${board.html}
+    <div id="r-ad"></div>
 
     <section class="r-panel r-beat" aria-label="How you compare">
         <p class="r-beat__line">You beat <strong class="num" id="r-pct">0%</strong> of players <span class="r-beat__note" id="r-pct-note">(estimated)</span></p>
@@ -1181,7 +1182,6 @@ function showResults(view, { justPlayed = false, redemptionView = null, justRede
       </div>
     </section>
 
-    <div id="r-ad"></div>
   `;
   show('results');
   arriveResults();
@@ -1285,11 +1285,11 @@ function showSideResults(view, { justPlayed = false } = {}) {
     </section>
 
     ${board.html}
+    <div id="r-ad"></div>
 
     ${unlocksHTML()}
 
     ${nextPanelHTML()}
-    <div id="r-ad"></div>
   `;
   show('results');
   arriveResults();
@@ -1343,11 +1343,11 @@ function showEndlessResults(view) {
     </section>
 
     ${board.html}
+    <div id="r-ad"></div>
 
     ${unlocksHTML()}
 
     ${nextPanelHTML()}
-    <div id="r-ad"></div>
   `;
   show('results');
   arriveResults();
@@ -1389,8 +1389,8 @@ function showGameResults(view) {
       <p class="r-est-note">This doesn't count for your streak or today's score.</p>
     </section>
     ${board.html}
-    ${nextPanelHTML()}
     <div id="r-ad"></div>
+    ${nextPanelHTML()}
   `;
   show('results');
   arriveResults();

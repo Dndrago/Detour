@@ -80,8 +80,10 @@ Open a page and put its full address in `TIP_URL` in `wrangler.jsonc`. Not secre
 Google wants to see a finished site with real visitors.
 
 1. Apply with the domain. Put the publisher id (`ca-pub-...`) in `ADSENSE_CLIENT`. Not secret. `/ads.txt` then works by itself.
-2. Once approved, make one display ad unit, put its number in `ADSENSE_RESULTS_SLOT` and set `ADS_MODE` to `"live"`.
+2. Once approved, make one display ad unit (responsive), put its number in `ADSENSE_RESULTS_SLOT` and set `ADS_MODE` to `"live"`.
 3. Apply separately for H5 Games Ads (the break after every third game of Endless or a game mode), then set `ADSENSE_GAME_BREAKS` to `"yes"`.
+
+Leave Auto ads switched off in AdSense. They pick their own places, which could be over a question.
 
 `ADS_MODE` is `"off"` until then, so nobody sees an empty box.
 
