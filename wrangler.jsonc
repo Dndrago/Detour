@@ -29,7 +29,7 @@
   "vars": {
     // off: no ad spaces at all. placeholder: labelled empty boxes, for testing. live: Google AdSense.
     "ADS_MODE": "off",
-    "ADSENSE_CLIENT": "",
+    "ADSENSE_CLIENT": "ca-pub-8882678938180800",
     "ADSENSE_RESULTS_SLOT": "",
     // "yes" once Google has approved the site for H5 Games Ads (the break between games).
     "ADSENSE_GAME_BREAKS": "no",
