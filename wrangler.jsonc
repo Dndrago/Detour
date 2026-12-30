@@ -1,0 +1,47 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  // The Worker's internal name. Players never see it.
+  "name": "road-game",
+  "main": "server/index.js",
+  "compatibility_date": "2026-12-01",
+  "build": { "command": "node scripts/build.mjs", "watch_dir": ["js", "css", "pages", "img", "index.html", "play.html"] },
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "not_found_handling": "404-page",
+    "run_worker_first": ["/api/*", "/ads.txt"]
+  },
+  // The live address. A route, not a custom domain: it runs in front of the DNS records that came over from IONOS.
+  // Those records must stay, proxied (orange cloud), in Cloudflare.
+  "routes": [{ "pattern": "swerved.uk/*", "zone_name": "swerved.uk" }],
+  "d1_databases": [
+    { "binding": "DB", "database_name": "road-game", "database_id": "9eee1d62-63d1-4e19-8fc2-b85b6e25a59d", "migrations_dir": "migrations" }
+  ],
+  // Counts requests per internet address, without storing it in our database. A whole school can share one, so playing has a high limit.
+  "ratelimits": [
+    { "name": "LIMIT_PLAY", "namespace_id": "1001", "simple": { "limit": 1500, "period": 60 } },
+    { "name": "LIMIT_SHOP", "namespace_id": "1002", "simple": { "limit": 10, "period": 60 } },
+    { "name": "LIMIT_NAMES", "namespace_id": "1004", "simple": { "limit": 30, "period": 60 } },
+    { "name": "LIMIT_LEARN", "namespace_id": "1003", "simple": { "limit": 15, "period": 60 } }
+  ],
+  "triggers": { "crons": ["17 3 * * *"] },
+  "observability": { "enabled": true },
+  "vars": {
+    // off: no ad spaces at all. placeholder: labelled empty boxes, for testing. live: Google AdSense.
+    "ADS_MODE": "off",
+    "ADSENSE_CLIENT": "ca-pub-8882678938180800",
+    "ADSENSE_RESULTS_SLOT": "",
+    // "yes" once Google has approved the site for H5 Games Ads (the break between games).
+    "ADSENSE_GAME_BREAKS": "no",
+    // The full Ko-fi page address. The "Support the game" button stays hidden while this is empty.
+    "TIP_URL": "",
+    // "yes" once Stripe has approved Managed Payments.
+    "MANAGED_PAYMENTS": "no",
+    // Checks words players crash on, so good ones count next time. Off until ANTHROPIC_API_KEY is set.
+    "AI_MODEL": "claude-haiku-5-5",
+    // The most words checked in any 24 hours. This is the lid on the AI bill.
+    "AI_DAILY_LIMIT": "200"
+  }
+  // Secrets, set with `npx wrangler secret put NAME`, never here: STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET,
+  // ANTHROPIC_API_KEY.
+}

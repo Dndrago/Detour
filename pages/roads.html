@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+  <!-- head -->
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Game modes · {{name}}</title>
+  <meta name="description" content="Every other way to play {{name}}, on your own or with a friend.">
+  <link rel="stylesheet" href="/css/scenes.css">
+  <link rel="stylesheet" href="/css/roads.css">
+  <script type="importmap">{"imports":{"three":"/vendor/three.module.min.js"}}</script>
+  <script type="module" src="/js/roads.js"></script>
+</head>
+<body class="roads">
+  <div class="world-host" aria-hidden="true">
+    <canvas class="world" id="world"></canvas>
+  </div>
+
+  <main id="main" class="roads__main">
+    <header class="roads__top">
+      <h1 class="sr-only">Game modes</h1>
+      <div class="lanes" role="tablist" aria-label="How many players">
+        <button class="lanes__tab" type="button" role="tab" id="tab-solo" data-who="solo" aria-controls="row">Solo</button>
+        <button class="lanes__tab" type="button" role="tab" id="tab-friend" data-who="friend" aria-controls="row">With a friend</button>
+      </div>
+      <p class="games-left" id="games-left" hidden></p>
+    </header>
+
+    <div class="row" id="row" role="tabpanel" tabindex="0"></div>
+
+    <nav class="lamps" aria-label="Modes">
+      <button class="lamps__go" type="button" data-go="-1" aria-label="Previous mode"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      <div class="lamps__list" id="lamps"></div>
+      <button class="lamps__go" type="button" data-go="1" aria-label="Next mode"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    </nav>
+  </main>
+</body>
+</html>

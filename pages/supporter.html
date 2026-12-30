@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+  <!-- head -->
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>{{paidPage}} · {{name}}</title>
+  <meta name="description" content="Support {{name}}: unlimited games, no ads and a supercar. {{priceLabel}} once.">
+  <link rel="stylesheet" href="/css/pages.css">
+  <script type="importmap">{"imports":{"three":"/vendor/three.module.min.js"}}</script>
+  <script type="module" src="/js/supporter.js"></script>
+</head>
+<body class="page page--supporter">
+  <div class="world-host" aria-hidden="true">
+    <canvas class="world" id="world"></canvas>
+  </div>
+  <main id="main">
+    <section class="supporter-hero" aria-labelledby="supporter-title">
+      <div class="supporter-hero__copy">
+        <h1 id="supporter-title" data-come="words" data-late="1" data-leaves>{{paidPage}}</h1>
+        <p id="supporter-sub" data-come data-late="5">Pay {{priceLabel}} once. Play every mode as much as you like, with no ads, in this supercar.</p>
+      </div>
+    </section>
+
+    <section class="garage-bar" id="garage" aria-labelledby="garage-h" data-come>
+      <div class="garage-bar__in glass">
+        <h2 id="garage-h">Try the colours</h2>
+        <div data-picks></div>
+      </div>
+    </section>
+
+    <div class="wrap" id="supporter" aria-live="polite"><p class="soft">Loading</p></div>
+    <!-- foot -->
+  </main>
+</body>
+</html>

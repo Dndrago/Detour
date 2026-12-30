@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <title>{{name}} test version</title>
+  <meta name="claude:search" content="A private test version of a whole road trivia game: the daily game, six game modes on a 3D night road, leaderboard, supporter page and settings. A bar at the top switches between a free player and a supporter, and between release weeks. Also: driving quiz, word game, playable prototype.">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="stylesheet" href="./css/fonts.css">
+  <style>
+    :root { color-scheme: dark; }
+    * { box-sizing: border-box; margin: 0; }
+    html, body { height: 100%; }
+    body { display: grid; grid-template-rows: auto minmax(0, 1fr); background: #0D0F26; color: #EEF0F6; font: 500 14px/1.3 Figtree, system-ui, sans-serif; }
+    .bar { display: flex; align-items: center; gap: 8px; padding: 6px 10px; background: #0D0F26; color: #EEF0F6; }
+    fieldset { border: 0; padding: 3px; display: flex; border-radius: 9px; background: #23264C; }
+    label { position: relative; }
+    label input { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; cursor: pointer; }
+    label span { display: block; padding: 9px 11px; border-radius: 7px; }
+    label input:checked + span { background: #4A4F86; color: #fff; }
+    select, button { font: inherit; color: inherit; height: 40px; border: 0; border-radius: 9px; background: #23264C; padding: 0 10px; cursor: pointer; min-width: 0; }
+    button { margin-left: auto; white-space: nowrap; }
+    :is(select, button):focus-visible, label input:focus-visible + span { outline: 3px solid #FF8420; outline-offset: 1px; }
+    .test summary { padding: 3px 12px; font-size: 12px; color: #A9AFD6; cursor: pointer; list-style: none; text-align: center; }
+    .test summary::-webkit-details-marker { display: none; }
+    .test summary:focus-visible { outline: 3px solid #FF8420; outline-offset: -3px; }
+    iframe { width: 100%; height: 100%; border: 0; display: block; }
+    #wait { padding: 24px; }
+    .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  </style>
+</head>
+<body>
+  <details class="test">
+  <summary>Test options</summary>
+  <form class="bar" onsubmit="return false">
+    <fieldset>
+      <legend class="sr">Play as</legend>
+      <label><input type="radio" name="who" value="free" checked><span>Free</span></label>
+      <label><input type="radio" name="who" value="supporter"><span>Supporter</span></label>
+    </fieldset>
+    <select id="when" aria-label="What's out">
+      <option value="4">All modes out</option>
+      <option value="0">Launch week</option>
+      <option value="1">Week 2</option>
+      <option value="2">Week 3</option>
+      <option value="3">Week 4</option>
+    </select>
+    <button type="button" id="again">Start over</button>
+  </form>
+  </details>
+  <p id="wait">Loading the game…</p>
+  <script type="module" src="./shell.js"></script>
+</body>
+</html>

@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+  <!-- head -->
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Privacy · {{name}}</title>
+  <meta name="description" content="What {{name}} keeps about you, which is not much.">
+  <link rel="stylesheet" href="/css/pages.css">
+  <script type="module" src="/js/page.js"></script>
+</head>
+<body class="page">
+  <main id="main">
+    <article class="words">
+      <h1>Privacy</h1>
+      <p class="soft">Last changed {{policyDate}}.</p>
+
+      <section class="card" aria-labelledby="short">
+        <h2 id="short">The short version</h2>
+        <ul>
+          <li>We don't ask for your name, email, age or school. There's no account.</li>
+          <li>We give your browser a random number so the game knows which games are yours.</li>
+          <li>Your name stays on your device unless you add it to the leaderboard. If you do, everyone can see it, so don't use your real name.</li>
+          <li>If you're under 13, a parent or guardian has to agree before your name goes on the leaderboard.</li>
+          <li>You choose whether to see ads. They're never picked based on you.</li>
+          <li>If you're under 18 and something here worries you, show it to an adult you trust.</li>
+        </ul>
+      </section>
+
+      <h2>What we keep</h2>
+      <ul>
+        <li><strong>A random number</strong>, saved in a cookie called "device". It lasts a year from your last game. The game can't work without it.</li>
+        <li><strong>Your games</strong>: which questions you had, the answers you gave and how far you got. Endless and the six game modes are deleted after 7 days. Everything else is deleted after 30 days.</li>
+        <li><strong>Your name on the leaderboard</strong>, only if you add it. Everyone can see it next to your score for the day. We save the name, your random number and when it was agreed. We ask whether you're under 13, but we don't save the answer on our side. If you are, your browser remembers to ask a parent next time. "Take my name off" deletes the name straight away. Otherwise it's deleted once you haven't played for 30 days.</li>
+        <li><strong>Reports</strong>: if you report someone's name, we save the name and your random number for 30 days, so nobody can report twice. A name is hidden after 3 players report it.</li>
+        <li><strong>Totals</strong>: how many players got each score and gave each answer, including the quick question after a game. These are only numbers, with nothing about who said what.</li>
+        <li><strong>If someone becomes a supporter</strong>: the unlock code, the amount, the date, Stripe's reference number and which devices use the code. We keep this for as long as the code works, and for up to 6 years after a sale if tax rules need it. Payments that are started and never finished are deleted after 7 days.</li>
+        <li><strong>Words nobody had said before</strong>: if you type an answer we don't have, we save the word so good ones can count for the next player. It isn't saved with your number, so we can't tell who typed it. Words that don't fit are deleted after 30 days. Never type your name or anything private as an answer.</li>
+      </ul>
+      <p>Your settings, streak, name and ad choice are saved in your browser. They aren't sent to us, except your name if you add it to the leaderboard. Clearing your browser deletes them.</p>
+
+      <h2>Why we're allowed to</h2>
+      <p>We use the random number and your games to provide the game and keep it fair, and purchase details to provide what was bought. That's a contract or our legitimate interest, depending on the case. Your name is only on the leaderboard because you, or your parent, agreed to it. Ads only run if you agree, and you can change your mind whenever you like.</p>
+
+      <h2>Who else is involved</h2>
+      <ul>
+        <li><strong>Cloudflare</strong> runs our website and database. Like any web host, it sees your internet address when you connect. We use it for a moment to stop anyone flooding the game, and we don't save it in our database.</li>
+        <li><strong>Anthropic</strong> makes the AI that checks whether a new word fits the question. It gets the question and the word, and nothing about you.</li>
+        <li><strong>Stripe</strong> takes payments on its own page. It sees the payer's card, name and email. We never see the card.</li>
+        <li><strong>Google</strong> shows ads, only if you said yes. It then sees your internet address and saves cookies to count ads and stop fraud. We tell Google to treat everyone here as a child and not to personalise ads.</li>
+        <li><strong>Ko-fi</strong> handles donations on its own site, if you follow that link.</li>
+      </ul>
+      <p>Some of these companies work outside the UK. They use the safeguards UK law asks for. We don't sell anything about you to anyone.</p>
+
+      <h2>Changing your ad choice</h2>
+      <p>When the site has ads, "Ad choice" at the bottom of every page changes it. "No thanks" means no ads at all, and the game stays the same.</p>
+
+      <h2>Your rights</h2>
+      <p>You, or a parent, can ask to see what we hold, correct it or delete it. Because we don't know who you are, we'll need the unlock code or the value of your "device" cookie to find it. {{contactLine}}</p>
+      <p>If we don't put something right, you can complain to the <a href="https://ico.org.uk/make-a-complaint/" rel="noopener">Information Commissioner's Office</a>.</p>
+      <p>{{sellerLine}}</p>
+    </article>
+    <!-- foot -->
+  </main>
+</body>
+</html>

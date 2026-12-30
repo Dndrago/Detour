@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+  <!-- head -->
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>{{name}}: the daily word game. Don't say what everyone says.</title>
+  <meta name="description" content="Answer 10 questions a day. Say a top 3 answer and you're out.">
+  <link rel="stylesheet" href="./css/scenes.css">
+  <link rel="stylesheet" href="./css/home.css">
+  <script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
+  <script type="module" src="./js/home.js"></script>
+</head>
+<body class="home">
+  <div class="world-host" aria-hidden="true">
+    <canvas class="world" id="world"></canvas>
+  </div>
+
+  <main id="main">
+    <!-- The road, the question on its sign, and one button. -->
+    <section class="hero" data-stop aria-labelledby="hero-title">
+      <h1 class="hero__logo" id="hero-title"><img src="{{logo}}" alt="{{name}}" width="{{logoWidth}}" height="{{logoHeight}}" data-come="road" data-late="0"></h1>
+      <div class="hero__foot">
+        <div class="hero__today" id="hero-today">
+          <p class="hero__rule" data-come="words" data-late="4">Don't be too obvious</p>
+          <p class="hero__line" id="today-line" data-come data-late="10">10 questions a day. Say a top 3 answer and you're out.</p>
+          <p class="hero__act" data-come data-late="12"><a class="btn hero__play" href="./play.html" data-cta><span data-cta-label>Play today's game</span></a></p>
+        </div>
+        <div data-come="right" data-late="15"><a class="newest glass" id="newest" href="/roads" data-tilt></a></div>
+      </div>
+    </section>
+
+    <!-- The modes come up the road one at a time. -->
+    <section class="deck" id="deck" data-stop aria-labelledby="modes-title">
+      <div class="deck__pin">
+        <div class="deck__side">
+          <h2 class="stop__title" id="modes-title" data-come="words">Game modes</h2>
+          <ol class="deck__names" id="deck-names"></ol>
+          <p class="modes__more"><a class="btn btn--quiet" href="/roads"><span>All game modes</span></a><span id="next-mode"></span></p>
+        </div>
+        <ul class="deck__cards" id="modes"></ul>
+      </div>
+    </section>
+
+    <section class="stop stop--last" data-stop aria-labelledby="pass-title">
+      <div class="stop__in">
+        <h2 class="stop__title" id="pass-title" data-come="words" data-leaves>How you compare</h2>
+        <div class="pass">
+          <div id="board" data-come="left" data-late="1"></div>
+          <div id="compare" data-come="right" data-late="2"></div>
+        </div>
+        <section class="supporter-note glass" aria-labelledby="supporter-h" data-come data-late="1">
+          <h2 class="supporter-note__title" id="supporter-h">{{paidPage}}</h2>
+          <p id="supporter-line">Unlimited games, no ads and a supercar. {{priceLabel}} once.</p>
+          <div class="supporter-note__acts">
+            <a class="btn btn--quiet" id="supporter-link" href="/supporter"><span>What you get</span></a>
+          </div>
+        </section>
+      </div>
+      <!-- foot -->
+    </section>
+  </main>
+</body>
+</html>
