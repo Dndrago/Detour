@@ -88,3 +88,12 @@ test('every question still classifies its own answers exactly', () => {
     for (const e of [...q.used, ...q.secret]) assert.equal(matchAnswer(e.answer, q).result, 'safe', `${q.id}: ${e.answer}`);
   }
 });
+
+test('Did you mean offers the word nearly typed, not another word for the same answer', () => {
+  const q = QUESTIONS.find((x) => x.id === 'farm-animal');
+  const words = (s) => matchAnswer(s, q).candidates.map((c) => c.word);
+  assert.deepEqual(words('henn'), ['Hen']);
+  assert.deepEqual(words('roostre'), ['Rooster']);
+  assert.deepEqual(words('chickn'), ['Chicken']);
+  assert.equal(matchAnswer('henn', q).candidates[0].answer, 'Chicken');
+});

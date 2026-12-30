@@ -109,15 +109,20 @@ function entries(question) {
   // Answers other players added by crashing on them. Nobody planned for these, so they're back alleys: safe, no star.
   (question?.found || []).forEach((e) => list.push({ entry: e, banned: false, rank: null, road: 'alley', found: true }));
   const items = list.map((item) => {
-    const names = [item.entry.answer, ...(item.entry.aliases || [])].map(normalize).filter(Boolean);
+    // Which real word each form came from, so "Did you mean…?" offers the word the
+    // player nearly typed ("hen"), never a different word for the same answer ("Chicken").
+    const word = new Map();
+    const say = (f, w) => { if (!word.has(f)) word.set(f, w); };
+    const spelled = [item.entry.answer, ...(item.entry.aliases || [])].filter((w) => normalize(w));
     const raw = new Set();
-    for (const n of names) for (const f of forms(n)) raw.add(f);
+    for (const w of spelled) for (const f of forms(normalize(w))) { raw.add(f); say(f, w); }
+    for (const w of spelled) for (const f of looseOf(forms(normalize(w)))) say(f, w);
     // Synonyms join through any raw form of this answer.
     const syn = new Set();
-    for (const f of raw) for (const m of GROUPS.get(f) || []) for (const g of forms(m)) syn.add(g);
+    for (const f of raw) for (const m of GROUPS.get(f) || []) for (const g of forms(m)) { syn.add(g); say(g, m); for (const l of looseOf([g])) say(l, m); }
     for (const f of raw) syn.delete(f);
     const loose = new Set([...looseOf(raw), ...syn, ...looseOf(syn)]);
-    return { ...item, forms: raw, syn, loose };
+    return { ...item, forms: raw, syn, loose, word };
   });
   // A loose form or synonym that fits two answers is too risky to use for either.
   // An added answer never takes a form away from one of ours: it gives way instead.
@@ -157,8 +162,10 @@ function askTolerance(len) {
 }
 
 /** Order options by spelling only, never by safe or banned. */
-const shuffleSafe = (list) => [...list].sort((a, b) => a.item.entry.answer.localeCompare(b.item.entry.answer));
-const asCandidate = (c) => ({ answer: c.item.entry.answer, banned: c.item.banned, rank: c.item.rank, d: c.d });
+const shuffleSafe = (list) => [...list].sort((a, b) => (a.word || a.item.entry.answer).localeCompare(b.word || b.item.entry.answer));
+const asCandidate = (c) => ({ answer: c.item.entry.answer, word: cap(c.word || c.item.entry.answer), banned: c.item.banned, rank: c.item.rank, d: c.d });
+const cap = (w) => String(w).replace(/^\s*\S/, (x) => x.toUpperCase());
+const wordFor = (item, f) => item.word.get(f) || item.entry.answer;
 const better = (a, b) => a.d - b.d || (a.item.banned === b.item.banned ? a.i - b.i : a.item.banned ? 1 : -1);
 
 /**
@@ -187,7 +194,8 @@ export function matchAnswer(input, question) {
     const bySynonym = [...inputForms].some((f) => item.syn.has(f));
     if (bySynonym) return { ...hit(item), via: 'synonym' };
     // A spelling slip: always check first, safe or not, so the question gives nothing away.
-    const c = asCandidate({ item, d: 0 });
+    const f = [...inputLoose].find((x) => item.loose.has(x) || item.forms.has(x));
+    const c = asCandidate({ item, d: 0, word: wordFor(item, f) });
     return { ...miss('unclear'), via: 'typo', candidates: [c], tol: 0, best: c };
   }
 
@@ -198,15 +206,16 @@ export function matchAnswer(input, question) {
     items.forEach((item, i) => {
       let d = Infinity;
       let tol = 0;
+      let near = null;
       for (const target of item.fuzzy) {
         const max = askTolerance(target.length);
         if (max === 0) continue;
         for (const f of inputForms) {
           const dist = distance(f, target, max);
-          if (dist <= max && dist < d) { d = dist; tol = tolerance(target.length); }
+          if (dist <= max && dist < d) { d = dist; tol = tolerance(target.length); near = target; }
         }
       }
-      if (d !== Infinity) scored.push({ item, i, d, tol });
+      if (d !== Infinity) scored.push({ item, i, d, tol, word: wordFor(item, near) });
     });
   }
   scored.sort(better);
@@ -222,7 +231,8 @@ export function matchAnswer(input, question) {
   const padded = ` ${n} `;
   const inside = items
     .map((item, i) => ({ item, i, d: 0, f: [...item.forms, ...item.loose].filter((f) => f.length >= 3 && f !== n && padded.includes(` ${f} `)) }))
-    .filter((c) => c.f.length);
+    .filter((c) => c.f.length)
+    .map((c) => ({ ...c, word: wordFor(c.item, c.f.sort((a, b) => b.length - a.length)[0]) }));
   if (inside.length) return { ...miss('unclear'), via: 'phrase', candidates: shuffleSafe(inside.sort(better).slice(0, 3)).map(asCandidate) };
   return { ...miss('deadend'), via: null };
 }

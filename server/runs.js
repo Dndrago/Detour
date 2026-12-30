@@ -348,7 +348,7 @@ export async function answer(db, device, id, body, now, { onNew = () => {} } = {
   if (body.as !== undefined) {
     // "Did you mean…?" may only pick something this very input was offered.
     const offered = matchAnswer(input, q).candidates || [];
-    as = offered.find((c) => c.answer === body.as)?.answer;
+    as = offered.find((c) => c.word === body.as || c.answer === body.as)?.answer;
     if (!as) throw new ApiError(400, 'bad_request', 'That was not one of the choices.');
   }
   const special = game?.check?.({ q, extra, input, as });
@@ -369,7 +369,7 @@ export async function answer(db, device, id, body, now, { onNew = () => {} } = {
   if (res.result === 'unclear') {
     const pause = !row.pause_used && limitMs(row) !== null;
     if (pause) await save(db, row, { pause_used: 1 });
-    return { result: 'unclear', candidates: res.candidates.map((c) => c.answer), pause };
+    return { result: 'unclear', candidates: res.candidates.map((c) => c.word), pause };
   }
   if (res.result === 'blocked') return { result: 'blocked', answer: res.answer };
   if (res.result === 'deadend') {
@@ -419,9 +419,9 @@ export async function setTrap(db, device, id, body, now) {
   const { run, questions } = revive(row, { now, learned: await learnedNow(db, row, now) });
   const m = body.as === undefined ? matchAnswer(body.input, run.current()) : null;
   let word = m?.result === 'safe' ? m.answer : null;
-  if (!m) word = (matchAnswer(body.input, run.current()).candidates || []).find((c) => c.answer === body.as && !c.banned)?.answer ?? null;
+  if (!m) word = (matchAnswer(body.input, run.current()).candidates || []).find((c) => (c.word === body.as || c.answer === body.as) && !c.banned)?.answer ?? null;
   if (!word) {
-    if (m?.result === 'unclear') return { result: 'unclear', candidates: m.candidates.map((c) => c.answer) };
+    if (m?.result === 'unclear') return { result: 'unclear', candidates: m.candidates.map((c) => c.word) };
     return { result: m && m.result !== 'banned' ? m.result : 'banned' };
   }
   row = await save(db, row, { extra: JSON.stringify({ ...extra, trap: word }) });
