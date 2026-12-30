@@ -131,7 +131,7 @@ test('used list size matches difficulty', () => {
     if (q.difficulty === 5) {
       assert.ok(n >= 6 && n <= 12, `${q.id}: brutal questions need 6-12 used answers, has ${n}`);
     } else {
-      assert.ok(n >= 20 && n <= 40, `${q.id}: normal questions need 20-40 used answers, has ${n}`);
+      assert.ok(n >= 20 && n <= 45, `${q.id}: normal questions need 20-45 used answers, has ${n}`);
     }
   }
 });

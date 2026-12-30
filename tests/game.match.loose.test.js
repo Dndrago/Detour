@@ -94,6 +94,8 @@ test('Did you mean offers the word nearly typed, not another word for the same a
   const words = (s) => matchAnswer(s, q).candidates.map((c) => c.word);
   assert.deepEqual(words('henn'), ['Hen']);
   assert.deepEqual(words('roostre'), ['Rooster']);
-  assert.deepEqual(words('chickn'), ['Chicken']);
-  assert.equal(matchAnswer('henn', q).candidates[0].answer, 'Chicken');
+  assert.deepEqual(words('chickn'), ['Chick', 'Chicken']);
+  assert.equal(matchAnswer('henn', q).candidates[0].answer, 'Hen');
+  assert.equal(matchAnswer('hen', q).answer, 'Hen');
+  assert.equal(matchAnswer('lamb', q).result, 'safe');
 });

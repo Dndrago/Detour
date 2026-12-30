@@ -41,12 +41,11 @@ export const QUESTIONS = [
     ['Haggis', 'Banana|curry banana']),
 
   q('farm-animal', 'Name a farm animal', 'nature', 1,
-    ['Cow|cattle|bull|calf|ox', 'Pig|hog|piglet|swine|sow', 'Sheep|lamb|ewe|ram'],
+    ['Cow|cattle', 'Pig|hog|swine', 'Sheep'],
     [
-      'Chicken|hen|rooster|cockerel|chick', 'Horse', 'Goat', 'Duck', 'Turkey', 'Donkey', 'Goose', 'Llama', 'Alpaca',
-      'Rabbit', 'Dog|sheepdog', 'Cat|barn cat', 'Pony', 'Mule', 'Buffalo|water buffalo', 'Ostrich', 'Bee|honeybee',
-      'Quail', 'Deer|reindeer', 'Camel', 'Yak', 'Guinea fowl', 'Guinea pig',
-    ],
+      'Chicken', 'Horse', 'Goat', 'Duck', 'Turkey', 'Donkey', 'Goose', 'Llama', 'Alpaca',
+      'Rabbit', 'Dog', 'Cat|barn cat', 'Pony', 'Mule', 'Buffalo|water buffalo', 'Ostrich', 'Bee|honeybee',
+      'Quail', 'Deer', 'Camel', 'Yak', 'Guinea fowl', 'Guinea pig', 'Bull', 'Calf', 'Ox', 'Piglet', 'Sow', 'Lamb', 'Ewe', 'Ram', 'Hen', 'Rooster|cockerel', 'Chick', 'Sheepdog', 'Reindeer',],
     ['Emu', 'Snail|escargot']),
 
   q('fast-food-chain', 'Name a fast food chain', 'brands', 2,
@@ -141,22 +140,20 @@ export const QUESTIONS = [
     [
       'Strawberry', 'Grape', 'Pear', 'Mango', 'Pineapple', 'Watermelon', 'Cherry', 'Peach', 'Lemon', 'Kiwi|kiwi fruit',
       'Blueberry', 'Raspberry', 'Plum', 'Lime', 'Melon|cantaloupe|honeydew', 'Coconut',
-      'Tangerine|mandarin|clementine|satsuma', 'Grapefruit', 'Pomegranate', 'Blackberry', 'Apricot', 'Papaya|pawpaw',
+      'Tangerine|mandarin', 'Grapefruit', 'Pomegranate', 'Blackberry', 'Apricot', 'Papaya|pawpaw',
       'Nectarine', 'Avocado', 'Tomato', 'Fig', 'Passion fruit', 'Lychee|litchi', 'Dragon fruit|pitaya', 'Date',
-      'Cranberry', 'Guava', 'Gooseberry', 'Persimmon', 'Starfruit|carambola', 'Jackfruit', 'Durian',
-    ],
+      'Cranberry', 'Guava', 'Gooseberry', 'Persimmon', 'Starfruit|carambola', 'Jackfruit', 'Durian', 'Clementine', 'Satsuma',],
     ['Cucumber', 'Aubergine|eggplant']),
 
   q('clothing', 'Name an item of clothing', 'everyday', 1,
     ['Shirt|t-shirt|tee', 'Trousers|pants|slacks', 'Socks'],
     [
-      'Jeans', 'Jumper|sweater|pullover', 'Dress', 'Hat|beanie', 'Jacket', 'Coat', 'Shorts', 'Skirt',
-      'Hoodie|hoody|hooded sweatshirt', 'Shoes|trainers|sneakers', 'Scarf', 'Gloves',
-      'Underwear|knickers|boxers|briefs|undies', 'Pyjamas|pajamas|pjs', 'Tie', 'Suit', 'Boots', 'Bra', 'Leggings',
+      'Jeans', 'Jumper|sweater|pullover', 'Dress', 'Hat', 'Jacket', 'Coat', 'Shorts', 'Skirt',
+      'Hoodie|hoody|hooded sweatshirt', 'Shoes', 'Scarf', 'Gloves',
+      'Underwear|undies', 'Pyjamas|pajamas|pjs', 'Tie', 'Suit', 'Boots', 'Bra', 'Leggings',
       'Cap|baseball cap', 'Cardigan', 'Vest|tank top|singlet', 'Blouse', 'Belt', 'Tracksuit', 'Sweatshirt', 'Blazer',
       'Swimsuit|swimming costume|bathing suit', 'Tights|pantyhose', 'Onesie', 'Dressing gown|bathrobe|robe', 'Waistcoat',
-      'Polo shirt', 'Kilt', 'Overalls|dungarees', 'Poncho', 'Sari|saree',
-    ],
+      'Polo shirt', 'Kilt', 'Overalls|dungarees', 'Poncho', 'Sari|saree', 'Beanie', 'Trainers|sneakers', 'Knickers', 'Boxers|boxer shorts', 'Briefs',],
     ['Lederhosen', 'Spacesuit|space suit']),
 
   q('soft-drink', 'Name a soft drink brand', 'brands', 2,
@@ -272,11 +269,10 @@ export const QUESTIONS = [
     ['Shark', 'Dolphin', 'Whale'],
     [
       'Octopus', 'Jellyfish', 'Fish', 'Seal', 'Crab', 'Starfish|sea star', 'Turtle|sea turtle', 'Squid',
-      'Stingray|ray|manta ray', 'Lobster', 'Seahorse', 'Orca|killer whale', 'Shrimp|prawn', 'Clownfish', 'Eel|moray eel',
-      'Sea lion', 'Walrus', 'Penguin', 'Tuna', 'Swordfish', 'Narwhal', 'Sea otter|otter', 'Manatee|sea cow|dugong',
+      'Stingray|ray', 'Lobster', 'Seahorse', 'Orca|killer whale', 'Shrimp|prawn', 'Clownfish', 'Eel|moray eel',
+      'Sea lion', 'Walrus', 'Penguin', 'Tuna', 'Swordfish', 'Narwhal', 'Sea otter|otter', 'Manatee|sea cow',
       'Pufferfish|blowfish', 'Sea urchin', 'Coral', 'Oyster', 'Clam', 'Mussel', 'Cod', 'Plankton', 'Krill', 'Marlin',
-      'Sea anemone|anemone', 'Barracuda',
-    ],
+      'Sea anemone|anemone', 'Barracuda', 'Manta ray', 'Dugong',],
     ['Sea pig', 'Blobfish']),
 
   q('instrument', 'Name a musical instrument', 'entertainment', 2,
@@ -356,11 +352,10 @@ export const QUESTIONS = [
     ['Fridge|refrigerator', 'Oven|cooker|stove', 'Sink'],
     [
       'Kettle', 'Microwave', 'Toaster', 'Knife', 'Table', 'Dishwasher', 'Fork', 'Spoon', 'Plate', 'Freezer',
-      'Pan|frying pan|saucepan', 'Cupboard|cabinet', 'Bowl', 'Cup|mug', 'Bin|trash can|rubbish bin', 'Chair',
+      'Pan|frying pan|saucepan', 'Cupboard|cabinet', 'Bowl', 'Cup', 'Bin|trash can|rubbish bin', 'Chair',
       'Washing machine', 'Tap|faucet', 'Glass', 'Blender', 'Hob|stovetop', 'Air fryer', 'Coffee machine',
       'Chopping board|cutting board', 'Tea towel', 'Kitchen roll|paper towel', 'Spatula', 'Whisk', 'Sponge',
-      'Oven gloves', 'Bread bin', 'Colander', 'Grater', 'Rolling pin', 'Apron',
-    ],
+      'Oven gloves', 'Bread bin', 'Colander', 'Grater', 'Rolling pin', 'Apron', 'Mug',],
     ['Spurtle', 'Mezzaluna']),
 
   q('body-part', 'Name a part of the body', 'everyday', 1,
@@ -400,9 +395,8 @@ export const QUESTIONS = [
       'Bike|bicycle', 'Lorry|truck', 'Plane|aeroplane|airplane', 'Motorbike|motorcycle', 'Van', 'Boat', 'Taxi|cab',
       'Helicopter', 'Tram', 'Ship', 'Scooter', 'Tractor', 'Ambulance', 'Fire engine|fire truck', 'Police car', 'Coach',
       'Submarine', 'Tank', 'Rocket', 'Jeep', 'Caravan', 'Skateboard', 'Hot air balloon', 'Ferry', 'Yacht', 'Canoe',
-      'Digger|excavator', 'Bulldozer', 'Limousine|limo', 'Quad bike', 'Hovercraft', 'Golf cart', 'Rickshaw|tuk tuk',
-      'Segway', 'Spaceship|space shuttle',
-    ],
+      'Digger|excavator', 'Bulldozer', 'Limousine|limo', 'Quad bike', 'Hovercraft', 'Golf cart', 'Rickshaw',
+      'Segway', 'Spaceship|space shuttle', 'Tuk tuk',],
     ['Zamboni|ice resurfacer', 'Penny-farthing']),
 
   q('bathroom-item', 'Name something you find in a bathroom', 'everyday', 2,
@@ -433,10 +427,9 @@ export const QUESTIONS = [
     [
       'Bucket and spade|bucket|spade', 'Swimsuit|swimming costume|bathing suit|swimmers|cozzie',
       'Umbrella|parasol|beach umbrella', 'Hat|sun hat', 'Ball|beach ball', 'Food|snacks|picnic', 'Water|drink',
-      'Book', 'Chair|deckchair|beach chair', 'Flip flops|sandals', 'Bikini', 'Phone', 'Speaker', 'Bag|beach bag',
+      'Book', 'Chair|deckchair|beach chair', 'Flip flops', 'Bikini', 'Phone', 'Speaker', 'Bag|beach bag',
       'Frisbee', 'Kite', 'Windbreak', 'Cool box|cooler', 'Lilo|airbed|inflatable', 'Bodyboard|boogie board',
-      'Rubber ring|swim ring', 'Goggles', 'Snorkel', 'Surfboard', 'Camera', 'Wetsuit', 'Magazine', 'Money|wallet',
-    ],
+      'Rubber ring|swim ring', 'Goggles', 'Snorkel', 'Surfboard', 'Camera', 'Wetsuit', 'Magazine', 'Money|wallet', 'Sandals',],
     ['Metal detector', 'Crabbing line|crab line']),
 
   q('chemical-element', 'Name a chemical element', 'everyday', 3,
@@ -475,12 +468,11 @@ export const QUESTIONS = [
   q('ice-cream-flavour', 'Name a flavour of ice cream', 'food', 2,
     ['Vanilla', 'Chocolate', 'Strawberry'],
     [
-      'Mint choc chip|mint chocolate chip|mint', 'Cookie dough', 'Salted caramel|caramel', 'Cookies and cream|oreo',
+      'Mint choc chip|mint chocolate chip|mint', 'Cookie dough', 'Salted caramel', 'Cookies and cream|oreo',
       'Rum and raisin', 'Pistachio', 'Raspberry ripple|raspberry', 'Coffee', 'Banana', 'Neapolitan', 'Rocky road',
       'Honeycomb', 'Toffee|butterscotch', 'Lemon', 'Mango', 'Coconut', 'Bubblegum', 'Chocolate chip', 'Butter pecan',
       'Hazelnut', 'Cherry', 'Matcha|green tea', 'Tutti frutti', 'Peanut butter', 'Birthday cake', 'Stracciatella',
-      'Peach', 'Blueberry',
-    ],
+      'Peach', 'Blueberry', 'Caramel',],
     ['Garlic', 'Black sesame']),
 
   q('dessert', 'Name a dessert', 'food', 2,
@@ -757,10 +749,9 @@ export const QUESTIONS = [
       'Iguanodon', 'Parasaurolophus', 'Apatosaurus', 'Dilophosaurus', 'Pachycephalosaurus', 'Giganotosaurus',
       'Gallimimus', 'Carnotaurus', 'Argentinosaurus', 'Compsognathus', 'Megalosaurus', 'Baryonyx', 'Oviraptor',
       'Deinonychus', 'Utahraptor', 'Archaeopteryx', 'Therizinosaurus', 'Edmontosaurus', 'Maiasaura', 'Microraptor',
-      'Troodon',
-    ],
+      'Troodon', 'Hen',],
     // Birds are living dinosaurs; Irritator is a real genus named in frustration.
-    ['Chicken|hen', 'Irritator']),
+    ['Chicken', 'Irritator']),
 
   q('weather', 'Name a type of weather', 'nature', 2,
     ['Rain', 'Sun|sunshine|sunny', 'Snow'],
@@ -813,13 +804,12 @@ export const QUESTIONS = [
 
   // ---------------------------------------------------------------- Extra set 1
   q('pet', 'Name a pet', 'nature', 1,
-    ['Dog|puppy', 'Cat|kitten', 'Fish|goldfish'],
+    ['Dog', 'Cat', 'Fish'],
     [
       'Hamster', 'Rabbit|bunny', 'Guinea pig', 'Budgie|budgerigar|parakeet', 'Parrot', 'Tortoise', 'Snake', 'Lizard',
-      'Mouse', 'Rat', 'Gerbil', 'Turtle', 'Horse|pony', 'Ferret', 'Bearded dragon', 'Chinchilla', 'Canary',
-      'Tarantula|spider', 'Chicken', 'Frog', 'Gecko', 'Axolotl', 'Cockatiel', 'Hedgehog', 'Stick insect', 'Pig|micro pig',
-      'Goat', 'Degu', 'Duck', 'Iguana', 'Hermit crab', 'Chameleon', 'Lovebird', 'Sugar glider', 'Giant African land snail|snail',
-    ],
+      'Mouse', 'Rat', 'Gerbil', 'Turtle', 'Horse', 'Ferret', 'Bearded dragon', 'Chinchilla', 'Canary',
+      'Tarantula', 'Chicken', 'Frog', 'Gecko', 'Axolotl', 'Cockatiel', 'Hedgehog', 'Stick insect', 'Pig|micro pig',
+      'Goat', 'Degu', 'Duck', 'Iguana', 'Hermit crab', 'Chameleon', 'Lovebird', 'Sugar glider', 'Giant African land snail|snail', 'Puppy', 'Kitten', 'Goldfish', 'Pony', 'Spider',],
     // Sea-Monkeys are brine shrimp sold as pets; the Pet Rock was a 1975 craze.
     ['Sea-Monkeys|brine shrimp', 'Pet rock']),
 
@@ -1364,7 +1354,7 @@ export const QUESTIONS = [
     ['Gorillaz', 'The Wombles']),
 
   q('chinese-takeaway', 'Name a dish from a Chinese takeaway', 'food', 3,
-    ['Sweet and sour chicken|sweet and sour|sweet and sour pork', 'Chow mein|chicken chow mein', 'Egg fried rice|fried rice'],
+    ['Sweet and sour chicken|sweet and sour', 'Chow mein|chicken chow mein', 'Egg fried rice|fried rice'],
     [
       'Spring rolls', 'Crispy duck|crispy aromatic duck|duck pancakes', 'Prawn crackers', 'Chicken balls',
       'Kung pao chicken|kung po chicken', 'Chop suey', 'Dumplings|dim sum', 'Wonton', 'Orange chicken',
@@ -1373,8 +1363,7 @@ export const QUESTIONS = [
       'Char siu|char siu pork|bbq pork', 'Peking duck', 'Hot and sour soup', 'Crispy chilli beef|crispy shredded beef',
       'Lo mein', 'Egg rolls', 'Fortune cookies', 'Bao|bao buns', 'Mapo tofu', 'Egg foo young|egg fu yung',
       'Curry sauce|chinese curry', 'Chicken and cashew|cashew chicken', 'Spare ribs|ribs', 'Sweet chilli chicken',
-      'Lemon chicken', 'Honey chilli chicken', 'Chicken and sweetcorn soup', 'Beef and broccoli',
-    ],
+      'Lemon chicken', 'Honey chilli chicken', 'Chicken and sweetcorn soup', 'Beef and broccoli', 'Sweet and sour pork',],
     // Takeaway "crispy seaweed" is usually shredded spring greens; bang bang chicken is a Sichuan cold dish.
     ['Crispy seaweed|seaweed', 'Bang bang chicken']),
 
@@ -1434,11 +1423,10 @@ export const QUESTIONS = [
     [
       'Shed', 'Plants', 'Bench|garden bench', 'Gnome|garden gnome', 'Pond', 'Fence', 'Hose|hosepipe',
       'Lawnmower|mower', 'Bird feeder|bird table', 'Swing', 'Trampoline', 'Barbecue|bbq|grill', 'Patio', 'Greenhouse',
-      'Wheelbarrow', 'Watering can', 'Weeds', 'Bushes|hedge|shrubs', 'Worms', 'Snails|slugs', 'Bees', 'Birds', 'Rake',
+      'Wheelbarrow', 'Watering can', 'Weeds', 'Bushes|hedge|shrubs', 'Worms', 'Snails', 'Bees', 'Birds', 'Rake',
       'Spade|shovel', 'Washing line|clothesline', 'Compost heap|compost', 'Vegetable patch|vegetables', 'Path', 'Gate',
       'Garden furniture|table and chairs', 'Fountain', 'Hot tub', 'Paddling pool', 'Statue', 'Bird bath', 'Butterflies',
-      'Hedgehog', 'Sundial', 'Rocks|stones', 'Leaves',
-    ],
+      'Hedgehog', 'Sundial', 'Rocks|stones', 'Leaves', 'Slugs',],
     // A ha-ha is a sunken wall that keeps livestock out without blocking the view; a folly is a purely decorative building.
     ['Ha-ha|haha', 'Folly']),
 
@@ -1462,8 +1450,7 @@ export const QUESTIONS = [
       'Wink murder|murder in the dark', 'Bobbing for apples|apple bobbing', 'Treasure hunt|scavenger hunt', 'Karaoke',
       'Pictionary', 'Heads Up', 'Never have I ever', 'Egg and spoon race', 'Sack race', 'Three-legged race', 'Tag|tig|it',
       'Mafia|werewolf', 'Two truths and a lie', 'Would you rather', 'Chinese whispers|telephone|broken telephone',
-      'Who am I|post-it note game', 'Hangman', 'Corners', "Grandmother's footsteps|what's the time mr wolf",
-    ],
+      'Who am I|post-it note game', 'Hangman', 'Corners', "Grandmother's footsteps", "What's the time Mr Wolf",],
     // The chocolate game: roll a six, then eat a bar with a knife and fork while wearing a hat, scarf and gloves.
     ['Chocolate game|chocolate dice game', 'Squeak piggy squeak']),
 
