@@ -28,9 +28,9 @@
   "observability": { "enabled": true },
   "vars": {
     // off: no ad spaces at all. placeholder: labelled empty boxes, for testing. live: Google AdSense.
-    "ADS_MODE": "off",
+    "ADS_MODE": "live",
     "ADSENSE_CLIENT": "ca-pub-8882678938180800",
-    "ADSENSE_RESULTS_SLOT": "",
+    "ADSENSE_RESULTS_SLOT": "1151722414",
     // "yes" once Google has approved the site for H5 Games Ads (the break between games).
     "ADSENSE_GAME_BREAKS": "no",
     // The full Ko-fi page address. The "Support the game" button stays hidden while this is empty.
